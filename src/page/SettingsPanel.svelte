@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { RestoreMode } from "../backup/backup";
-import { readBackupFile } from "../backup/file";
+import { readJsonFile } from "../backup/file";
 import { readableForeground, rgbaCss, rgbCss } from "../contrast/apca";
 import { plural, t, uiLocale } from "../i18n";
 import { parseBonjourr } from "../import/bonjourr";
@@ -28,6 +28,7 @@ import {
   WIDGET_SIZE_MIN,
   WIDGET_SIZE_STEP,
 } from "../model/types";
+import { parseBackup } from "../model/validate";
 import { releaseIconAccess, requestHostAccess, requestIconAccess, requestWeatherAccess } from "../platform/browser";
 import { clearLog, logFilename, logger, readLog } from "../platform/log";
 import { clearIconCache, deleteWallpaper, putWallpaper } from "../storage/wallpapers";
@@ -101,6 +102,7 @@ let {
 
 let dialog: HTMLDialogElement | undefined = $state();
 let trigger: HTMLButtonElement | undefined = $state();
+let importInput: HTMLInputElement | undefined = $state();
 
 const colour = $derived(settings.background.type === "color" ? settings.background.color : DEFAULT_BACKGROUND);
 const readable = $derived(readableForeground(SURFACE, TARGET_LC));
@@ -368,30 +370,6 @@ function toggleQuoteSource(source: QuoteSource) {
   setQuote({ sources });
 }
 
-let bonjourrMessage = $state<string | null>(null);
-let bonjourrError = $state<string | null>(null);
-
-async function importBonjourr(event: Event) {
-  const input = event.currentTarget as HTMLInputElement;
-  const file = input.files?.[0];
-  if (!file) return;
-
-  input.value = "";
-  bonjourrMessage = null;
-  bonjourrError = null;
-  try {
-    const folders = parseBonjourr(JSON.parse(await file.text()));
-    if (folders.length === 0) {
-      bonjourrError = t("noBonjourrLinks");
-      return;
-    }
-    bonjourrMessage = onimport(folders);
-  } catch (error) {
-    logger.warn("import", "could not read the Bonjourr export", error);
-    bonjourrError = t("couldNotReadBonjourr");
-  }
-}
-
 let pendingBackup = $state<Backup | null>(null);
 
 let backupMessage = $state<string | null>(null);
@@ -452,7 +430,7 @@ async function exportBackup() {
   }
 }
 
-async function chooseBackup(event: Event) {
+async function chooseImport(event: Event) {
   const input = event.currentTarget as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return;
@@ -461,13 +439,28 @@ async function chooseBackup(event: Event) {
   backupMessage = null;
   pendingBackup = null;
   try {
-    pendingBackup = await readBackupFile(file);
+    const data = await readJsonFile(file);
+    if (isJamboBackup(data)) {
+      pendingBackup = parseBackup(data);
+      return;
+    }
+
+    const folders = parseBonjourr(data);
+    if (folders.length === 0) {
+      backupError = t("noBonjourrLinks");
+      return;
+    }
+    backupMessage = onimport(folders);
   } catch (error) {
-    logger.warn("backup", "could not read the backup", error);
+    logger.warn("backup", "could not read the import file", error);
     backupError = error instanceof Error ? error.message : t("couldNotReadBackup");
   } finally {
     input.value = "";
   }
+}
+
+function isJamboBackup(data: unknown): boolean {
+  return typeof data === "object" && data !== null && (data as { app?: unknown }).app === "jambo";
 }
 
 function restore(mode: RestoreMode) {
@@ -809,11 +802,15 @@ async function reset() {
       <legend>{t("backup")}</legend>
       <div class="backup-actions">
         <button type="button" onclick={exportBackup}>{t("exportBackup")}</button>
+        <button type="button" onclick={() => importInput?.click()}>{t("importBackup")}</button>
       </div>
-      <label class="row">
-        <span>{t("importBackup")}</span>
-        <input type="file" accept="application/json,.json" onchange={chooseBackup}>
-      </label>
+      <input
+        class="file"
+        type="file"
+        accept="application/json,.json"
+        bind:this={importInput}
+        onchange={chooseImport}
+      >
       {#if pendingBackup}
         <p class="hint">
           {t("backupSummary", [
@@ -827,22 +824,12 @@ async function reset() {
         </div>
       {/if}
       <p class="hint">{t("backupContentsHint")}</p>
+      <p class="hint">{t("importHint")}</p>
       {#if backupMessage}
         <p class="hint" role="status">{backupMessage}</p>
       {/if}
       {#if backupError}
         <p class="error" role="alert">{backupError}</p>
-      {/if}
-      <label class="row">
-        <span>{t("importBonjourr")}</span>
-        <input type="file" accept="application/json,.json" onchange={importBonjourr}>
-      </label>
-      <p class="hint">{t("bonjourrHint")}</p>
-      {#if bonjourrMessage}
-        <p class="hint" role="status">{bonjourrMessage}</p>
-      {/if}
-      {#if bonjourrError}
-        <p class="error" role="alert">{bonjourrError}</p>
       {/if}
     </fieldset>
 
@@ -1012,6 +999,10 @@ input[type="color"] {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.file {
+  display: none;
 }
 
 .backup-actions .primary {

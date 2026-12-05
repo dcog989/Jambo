@@ -4,7 +4,11 @@ import { parseBackup } from "../model/validate";
 
 const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
 
-export async function readBackupFile(file: File): Promise<Backup> {
+export async function readJsonFile(file: File): Promise<unknown> {
   if (file.size > MAX_BACKUP_BYTES) throw new Error(t("backupTooLarge"));
-  return parseBackup(JSON.parse(await file.text()));
+  return JSON.parse(await file.text());
+}
+
+export async function readBackupFile(file: File): Promise<Backup> {
+  return parseBackup(await readJsonFile(file));
 }

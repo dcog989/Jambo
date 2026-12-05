@@ -128,13 +128,11 @@
   "rotateEvery": { "message": "Rotate every (minutes)" },
   "useImages": { "message": "Use images" },
   "usingImages": { "message": "Using $1." },
-  "importBonjourr": { "message": "Import Bonjourr links" },
-  "bonjourrHint": { "message": "Each Bonjourr group becomes a category." },
   "noBonjourrLinks": { "message": "No links found in that file." },
-  "couldNotReadBonjourr": { "message": "Could not read that Bonjourr export." },
   "backup": { "message": "Backup/Restore" },
   "exportBackup": { "message": "Export backup" },
   "importBackup": { "message": "Import backup" },
+  "importHint": { "message": "Also imports Bonjourr exports; each group becomes a category." },
   "backupContentsHint": {
     "message": "Backups contain link titles, local file paths and wallpaper file names. Wallpaper images are not included."
   },
