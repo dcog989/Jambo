@@ -15,8 +15,8 @@ import {
   emptyBoard,
   type Settings,
 } from "./model/types";
-import { parseBoard, parseSettings } from "./model/validate";
 import { resetUsage } from "./model/usage.svelte.js";
+import { parseBoard, parseSettings } from "./model/validate";
 import BoardView from "./page/Board.svelte";
 import { addCategory, addLink } from "./page/boardOps";
 import Onboarding from "./page/Onboarding.svelte";
@@ -24,7 +24,7 @@ import SettingsPanel from "./page/SettingsPanel.svelte";
 import { hasIconAccess, onStorageChanged, pageStorage, type StorageChange } from "./platform/browser";
 import { clearLog, logger, setLoggingEnabled } from "./platform/log";
 import Quote from "./quotes/Quote.svelte";
-import { clearState, loadState, saveBoard, saveSettings, saveState, STORAGE_KEYS } from "./storage/state";
+import { clearState, loadState, STORAGE_KEYS, saveBoard, saveSettings, saveState } from "./storage/state";
 import { clearIconCache, clearWallpapers, deleteWallpaper } from "./storage/wallpapers";
 import Clock from "./widgets/Clock.svelte";
 import Weather from "./widgets/Weather.svelte";
