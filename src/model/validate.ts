@@ -35,7 +35,20 @@ const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 const HORIZONTAL_ALIGNMENTS: readonly HorizontalAlignment[] = ["left", "centre", "right"];
 const VERTICAL_ALIGNMENTS: readonly VerticalAlignment[] = ["top", "centre", "bottom"];
 const DATE_FORMATS: readonly DateFormat[] = ["system", "iso", "dmy", "mdy", "weekday"];
-const QUOTE_SOURCES: readonly QuoteSource[] = ["bible", "quran", "wisdom", "poetry"];
+const QUOTE_SOURCES: readonly QuoteSource[] = [
+  "bible",
+  "quran",
+  "wisdom",
+  "poetry",
+  "stoics",
+  "eastern",
+  "tao",
+  "persian",
+  "transcendental",
+  "proverbs",
+  "drama",
+  "science",
+];
 const SORT_MODES: readonly SortMode[] = ["manual", "alpha", "most", "recent"];
 
 export class InvalidDataError extends Error {

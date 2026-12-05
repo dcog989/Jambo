@@ -68,6 +68,14 @@ const QUOTE_SOURCES = [
   { value: "quran", label: "quoteQuran" },
   { value: "wisdom", label: "quoteWisdom" },
   { value: "poetry", label: "quotePoetry" },
+  { value: "stoics", label: "quoteStoics" },
+  { value: "eastern", label: "quoteEastern" },
+  { value: "tao", label: "quoteTao" },
+  { value: "persian", label: "quotePersian" },
+  { value: "transcendental", label: "quoteTranscendental" },
+  { value: "proverbs", label: "quoteProverbs" },
+  { value: "drama", label: "quoteDrama" },
+  { value: "science", label: "quoteScience" },
 ] as const;
 
 function dateFormatLabel(value: DateFormat): string {

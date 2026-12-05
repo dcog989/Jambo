@@ -4,11 +4,25 @@ import { pickQuote } from "../src/quotes/select";
 
 describe("quote corpus", () => {
   it("has unique ids and every source", async () => {
-    const quotes = await loadQuotes(["bible", "quran", "wisdom", "poetry"]);
+    const sources = [
+      "bible",
+      "quran",
+      "wisdom",
+      "poetry",
+      "stoics",
+      "eastern",
+      "tao",
+      "persian",
+      "transcendental",
+      "proverbs",
+      "drama",
+      "science",
+    ] as const;
+    const quotes = await loadQuotes([...sources]);
     const ids = new Set(quotes.map((quote) => quote.id));
 
     expect(ids.size).toBe(quotes.length);
-    expect(new Set(quotes.map((quote) => quote.source))).toEqual(new Set(["bible", "quran", "wisdom", "poetry"]));
+    expect(new Set(quotes.map((quote) => quote.source))).toEqual(new Set(sources));
     for (const quote of quotes) {
       expect(quote.text.trim().length).toBeGreaterThan(0);
       expect(quote.attribution.trim().length).toBeGreaterThan(0);

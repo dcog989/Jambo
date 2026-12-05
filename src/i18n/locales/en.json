@@ -176,6 +176,14 @@
   "quoteQuran": { "message": "Qur'an" },
   "quoteWisdom": { "message": "Words of wisdom" },
   "quotePoetry": { "message": "Poetry" },
+  "quoteStoics": { "message": "Stoics" },
+  "quoteEastern": { "message": "Eastern classics" },
+  "quoteTao": { "message": "Tao" },
+  "quotePersian": { "message": "Persian" },
+  "quoteTranscendental": { "message": "Transcendentalists" },
+  "quoteProverbs": { "message": "Proverbs" },
+  "quoteDrama": { "message": "Drama" },
+  "quoteScience": { "message": "Science" },
   "quoteHint": {
     "message": "Bundled public-domain texts; no network."
   },

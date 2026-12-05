@@ -17,7 +17,19 @@ export type SortMode = "manual" | "alpha" | "most" | "recent";
 
 export type Effect = "none" | "particles";
 
-export type QuoteSource = "bible" | "quran" | "wisdom" | "poetry";
+export type QuoteSource =
+  | "bible"
+  | "quran"
+  | "wisdom"
+  | "poetry"
+  | "stoics"
+  | "eastern"
+  | "tao"
+  | "persian"
+  | "transcendental"
+  | "proverbs"
+  | "drama"
+  | "science";
 
 export type IconSource = "monogram" | "duckduckgo";
 

@@ -13,6 +13,15 @@ const LOADERS: Record<QuoteSource, () => Promise<Quote[]>> = {
   quran: () => import("./corpus/quran").then((module) => module.QURAN_QUOTES),
   wisdom: () => import("./corpus/wisdom").then((module) => module.WISDOM_QUOTES),
   poetry: () => import("./corpus/poetry").then((module) => module.POETRY_QUOTES),
+  stoics: () => import("./corpus/stoics").then((module) => module.STOIC_QUOTES),
+  eastern: () => import("./corpus/eastern").then((module) => module.EASTERN_QUOTES),
+  tao: () => import("./corpus/tao").then((module) => module.TAO_QUOTES),
+  persian: () => import("./corpus/persian").then((module) => module.PERSIAN_QUOTES),
+  transcendental: () =>
+    import("./corpus/transcendental").then((module) => module.TRANSCENDENTAL_QUOTES),
+  proverbs: () => import("./corpus/proverbs").then((module) => module.PROVERB_QUOTES),
+  drama: () => import("./corpus/drama").then((module) => module.DRAMA_QUOTES),
+  science: () => import("./corpus/science").then((module) => module.SCIENCE_QUOTES),
 };
 
 const loaded = new Map<QuoteSource, Quote[]>();
