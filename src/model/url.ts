@@ -1,0 +1,87 @@
+import { t } from "../i18n";
+
+const ALLOWED_PROTOCOLS = new Set(["http:", "https:", "file:"]);
+
+export class InvalidLinkError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidLinkError";
+  }
+}
+
+/** Accepts an absolute path or an allowed URL and returns a canonical href. */
+export function normaliseHref(raw: string): string {
+  const value = raw.trim();
+  if (!value) throw new InvalidLinkError(t("errorEmptyAddress"));
+
+  const url = value.startsWith("/") ? fileUrlFromPath(value) : parseUrl(value);
+
+  if (!ALLOWED_PROTOCOLS.has(url.protocol)) {
+    throw new InvalidLinkError(t("errorUnsupportedScheme", [url.protocol]));
+  }
+  if ((url.protocol === "http:" || url.protocol === "https:") && !url.hostname) {
+    throw new InvalidLinkError(t("errorMissingHost"));
+  }
+  if (url.protocol === "file:" && !url.pathname) {
+    throw new InvalidLinkError(t("errorMissingFilePath"));
+  }
+
+  return url.href;
+}
+
+/** Href safe to render, or null when a stored value is not an allowed absolute URL. */
+export function safeHref(raw: string): string | null {
+  try {
+    return normaliseHref(raw);
+  } catch {
+    return null;
+  }
+}
+
+/** Key used to detect duplicate links: host lowercased, trailing slash dropped when there is no query. */
+export function normaliseUrl(href: string): string {
+  const url = parseUrl(href);
+  if (!url.search && url.pathname.length > 1 && url.pathname.endsWith("/")) {
+    url.pathname = url.pathname.replace(/\/+$/, "");
+  }
+  return url.href;
+}
+
+export function titleFromHref(href: string): string {
+  let url: URL;
+  try {
+    url = new URL(href);
+  } catch {
+    return href;
+  }
+
+  if (url.protocol === "file:") {
+    const name = url.pathname.split("/").filter(Boolean).pop();
+    if (name) {
+      try {
+        return decodeURIComponent(name);
+      } catch {
+        // A pasted file URL may carry a stray percent escape; show its raw file name.
+        return name;
+      }
+    }
+  }
+  if (url.hostname) return url.hostname.replace(/^www\./, "");
+  return url.href;
+}
+
+function parseUrl(value: string): URL {
+  try {
+    return new URL(value);
+  } catch {
+    throw new InvalidLinkError(t("errorNotUrl"));
+  }
+}
+
+function fileUrlFromPath(path: string): URL {
+  const encoded = path
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
+  return parseUrl(`file://${encoded}`);
+}

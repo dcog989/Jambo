@@ -1,0 +1,71 @@
+const MAX_BADGE_LENGTH = 4;
+const GOOGLE_HOST = /(^|\.)google\.com$/;
+const GITHUB_HOST = /(^|\.)github\.com$/;
+const GOOGLE_EDITOR_SECTIONS = new Set(["document", "spreadsheets", "presentation", "forms", "drawings"]);
+// GitHub serves a near-black mark by default; the dark variant is white.
+const GITHUB_ICON = "https://github.githubassets.com/favicons/favicon-dark.svg";
+
+export interface LinkIcon {
+  label: string;
+  colour: string;
+  host?: string;
+}
+
+/** Local fallback for a link: a title initial, or a file extension for local files. */
+export function linkIcon(title: string, href: string): LinkIcon {
+  const url = parseHref(href);
+  const host =
+    url && (url.protocol === "http:" || url.protocol === "https:") ? url.hostname.replace(/^www\./, "") : undefined;
+
+  return { label: labelFrom(title, url), colour: colourFrom(host ?? title), host };
+}
+
+/** Remote favicon URL; Google products get their own icons instead of the Google "G". */
+export function googleIconUrl(host: string, href: string): string {
+  const section = parseHref(href)?.pathname.split("/").filter(Boolean)[0];
+  const target = section && GOOGLE_EDITOR_SECTIONS.has(section) ? `https://${host}/${section}/` : `https://${host}`;
+  return `https://www.google.com/s2/favicons?sz=256&domain_url=${encodeURIComponent(target)}`;
+}
+
+export function duckDuckGoIconUrl(host: string): string {
+  return `https://icons.duckduckgo.com/ip3/${host}.ico`;
+}
+
+export function isGoogleHost(host: string): boolean {
+  return GOOGLE_HOST.test(host);
+}
+
+export function isGitHubHost(host: string): boolean {
+  return GITHUB_HOST.test(host);
+}
+
+/**
+ * The icon shown when a site serves it itself. GitHub's default mark is near-black, invisible on
+ * the dark category cards, so it always gets the white variant.
+ */
+export function siteIconUrl(host: string): string {
+  return isGitHubHost(host) ? GITHUB_ICON : `https://${host}/favicon.ico`;
+}
+
+function parseHref(href: string): URL | undefined {
+  try {
+    return new URL(href);
+  } catch {
+    return undefined;
+  }
+}
+
+function labelFrom(title: string, url: URL | undefined): string {
+  if (url?.protocol === "file:") {
+    const name = url.pathname.split("/").filter(Boolean).pop() ?? "";
+    const extension = name.includes(".") ? (name.split(".").pop() ?? "") : "";
+    if (extension.length > 0 && extension.length <= MAX_BADGE_LENGTH) return extension.toUpperCase();
+  }
+  return [...title.trim()][0]?.toUpperCase() ?? "?";
+}
+
+function colourFrom(seed: string): string {
+  let hash = 0;
+  for (const character of seed) hash = (hash * 31 + (character.codePointAt(0) ?? 0)) >>> 0;
+  return `hsl(${hash % 360} 40% 30%)`;
+}

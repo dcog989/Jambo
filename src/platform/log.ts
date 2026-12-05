@@ -1,0 +1,129 @@
+import type { StorageArea } from "../storage/area";
+import { datedFilename } from "./filename";
+
+export type LogLevel = "debug" | "info" | "warn" | "error";
+
+export interface LogEntry {
+  at: number;
+  level: LogLevel;
+  scope: string;
+  message: string;
+  detail?: string;
+}
+
+export const LOG_STORAGE_KEY = "log";
+
+const MAX_ENTRIES = 200;
+const MAX_TEXT = 500;
+const URL_PATTERN = /\b[a-z][a-z0-9+.-]*:\/\/[^\s"'<>]+/gi;
+const QUOTED_PATTERN = /"[^"]*"/g;
+
+let enabled = false;
+let memory: LogEntry[] = [];
+let pending: Promise<void> = Promise.resolve();
+
+export function setLoggingEnabled(value: boolean): void {
+  enabled = value;
+}
+
+/** Removes URLs and quoted names so a shared log never carries browsing data. */
+export function redactLogText(value: string): string {
+  return value.replace(URL_PATTERN, "[url]").replace(QUOTED_PATTERN, '"[redacted]"').slice(0, MAX_TEXT);
+}
+
+export const logger = {
+  debug(scope: string, message: string, error?: unknown): void {
+    write("debug", scope, message, describe(error));
+  },
+  info(scope: string, message: string, detail?: string): void {
+    write("info", scope, message, detail);
+  },
+  warn(scope: string, message: string, error?: unknown): void {
+    write("warn", scope, message, describe(error));
+  },
+  error(scope: string, message: string, error?: unknown): void {
+    write("error", scope, message, describe(error));
+  },
+};
+
+export async function readLog(): Promise<LogEntry[]> {
+  const store = storage();
+  if (!store) return [...memory];
+
+  try {
+    const values = await store.get([LOG_STORAGE_KEY]);
+    return readEntries(values[LOG_STORAGE_KEY]);
+  } catch {
+    return [];
+  }
+}
+
+export async function clearLog(): Promise<void> {
+  memory = [];
+  const store = storage();
+  if (!store) return;
+
+  await pending.catch(() => {});
+  try {
+    await store.remove([LOG_STORAGE_KEY]);
+  } catch {}
+}
+
+export function logFilename(date = new Date()): string {
+  return datedFilename("jambo-log", date);
+}
+
+function write(level: LogLevel, scope: string, message: string, detail?: string): void {
+  if (!enabled) return;
+
+  const entry: LogEntry = {
+    at: Date.now(),
+    level,
+    scope,
+    message: redactLogText(message),
+    ...(detail ? { detail: redactLogText(detail) } : {}),
+  };
+
+  console[level](`[jambo:${scope}] ${entry.message}`, ...(entry.detail ? [entry.detail] : []));
+
+  const store = storage();
+  if (!store) {
+    memory = [...memory, entry].slice(-MAX_ENTRIES);
+    return;
+  }
+
+  pending = pending
+    .then(async () => {
+      const values = await store.get([LOG_STORAGE_KEY]);
+      const entries = [...readEntries(values[LOG_STORAGE_KEY]), entry].slice(-MAX_ENTRIES);
+      await store.set({ [LOG_STORAGE_KEY]: entries });
+    })
+    .catch(() => {});
+}
+
+function describe(error: unknown): string | undefined {
+  if (error === undefined) return undefined;
+  if (error instanceof Error) return `${error.name}: ${error.message}`;
+  return String(error);
+}
+
+function storage(): StorageArea | undefined {
+  return (globalThis as { browser?: { storage?: { local?: StorageArea } } }).browser?.storage?.local;
+}
+
+function readEntries(value: unknown): LogEntry[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isEntry).slice(-MAX_ENTRIES);
+}
+
+function isEntry(value: unknown): value is LogEntry {
+  if (typeof value !== "object" || value === null) return false;
+  const entry = value as Record<string, unknown>;
+  return (
+    typeof entry.at === "number" &&
+    typeof entry.scope === "string" &&
+    typeof entry.message === "string" &&
+    (entry.level === "debug" || entry.level === "info" || entry.level === "warn" || entry.level === "error") &&
+    (entry.detail === undefined || typeof entry.detail === "string")
+  );
+}

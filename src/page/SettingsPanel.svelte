@@ -1,0 +1,1087 @@
+<script lang="ts">
+import type { RestoreMode } from "../backup/backup";
+import { readableForeground, rgbaCss, rgbCss } from "../contrast/apca";
+import { plural, t, uiLocale } from "../i18n";
+import { parseBonjourr } from "../import/bonjourr";
+import type { ImportFolder } from "../import/bookmarks";
+import {
+  type Backup,
+  type ClockSettings,
+  type Columns,
+  type DateFormat,
+  DEFAULT_BACKGROUND,
+  type Effect,
+  type HorizontalAlignment,
+  ICON_SIZE_MAX,
+  ICON_SIZE_MIN,
+  ICON_SIZE_STEP,
+  type IconSource,
+  MAX_PERIOD_MINUTES,
+  normalisePeriodMinutes,
+  type QuoteSettings,
+  type QuoteSource,
+  type Settings,
+  type VerticalAlignment,
+  type WeatherSettings,
+  WIDGET_SIZE_MAX,
+  WIDGET_SIZE_MIN,
+  WIDGET_SIZE_STEP,
+} from "../model/types";
+import { parseBackup } from "../model/validate";
+import { releaseIconAccess, requestHostAccess, requestIconAccess, requestWeatherAccess } from "../platform/browser";
+import { clearLog, logFilename, logger, readLog } from "../platform/log";
+import { clearIconCache, deleteWallpaper, putWallpaper } from "../storage/wallpapers";
+import { geocodeCity } from "../weather/client";
+import { formatDate } from "../widgets/format";
+import BookmarkImport from "./BookmarkImport.svelte";
+
+const SURFACE = { r: 23, g: 23, b: 26 };
+const TARGET_LC = 75;
+const DEFAULT_SLIDESHOW_PERIOD_MINUTES = 60;
+const REVEAL_STEPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
+const REVEAL_ROWS = [
+  { key: "categories", label: "revealCategories" },
+  { key: "links", label: "revealLinks" },
+  { key: "clock", label: "revealClock" },
+  { key: "weather", label: "revealWeather" },
+  { key: "quote", label: "revealQuote" },
+  { key: "settings", label: "revealSettings" },
+  { key: "settingsPanel", label: "revealSettingsPanel" },
+] as const;
+const SORTED_REVEAL_ROWS = [...REVEAL_ROWS].sort((left, right) =>
+  t(left.label).localeCompare(t(right.label), uiLocale(), { sensitivity: "base" }),
+);
+const DATE_FORMAT_VALUES: DateFormat[] = ["system", "iso", "dmy", "mdy", "weekday"];
+const HORIZONTAL_ALIGNMENTS = [
+  { value: "left", label: "alignLeft" },
+  { value: "centre", label: "alignCentre" },
+  { value: "right", label: "alignRight" },
+] as const;
+const VERTICAL_ALIGNMENTS = [
+  { value: "top", label: "alignTop" },
+  { value: "centre", label: "alignCentre" },
+  { value: "bottom", label: "alignBottom" },
+] as const;
+const DATE_SAMPLE = new Date(2026, 11, 5);
+const QUOTE_SOURCES = [
+  { value: "bible", label: "quoteBible" },
+  { value: "quran", label: "quoteQuran" },
+  { value: "wisdom", label: "quoteWisdom" },
+  { value: "poetry", label: "quotePoetry" },
+] as const;
+
+function dateFormatLabel(value: DateFormat): string {
+  return value === "system" ? t("dateFormatSystem") : formatDate(DATE_SAMPLE, value, uiLocale());
+}
+
+let {
+  settings,
+  current,
+  onchange,
+  onimport,
+  onexport,
+  onrestore,
+  onreset,
+}: {
+  settings: Settings;
+  current: { categories: number; links: number };
+  onchange: (next: Settings) => void;
+  onimport: (folders: ImportFolder[]) => string;
+  onexport: () => void;
+  onrestore: (backup: Backup, mode: RestoreMode) => string;
+  onreset: () => Promise<void>;
+} = $props();
+
+let dialog: HTMLDialogElement | undefined = $state();
+let trigger: HTMLButtonElement | undefined = $state();
+
+const colour = $derived(settings.background.type === "color" ? settings.background.color : DEFAULT_BACKGROUND);
+const readable = $derived(readableForeground(SURFACE, TARGET_LC));
+const panelStyle = $derived(`background-color: ${rgbCss(SURFACE)}; color: ${rgbCss(readable.text)};`);
+const scrimStyle = $derived(
+  readable.scrim > 0 ? `background-color: ${rgbaCss(readable.scrimColor, readable.scrim)};` : "",
+);
+
+function open() {
+  const current = settings.background;
+  if (current.type === "image") {
+    periodMinutes = current.periodMinutes;
+    imageUrlsText = current.source === "remote" ? current.imageUrls.join("\n") : "";
+  } else {
+    imageUrlsText = "";
+  }
+  dialog?.showModal();
+}
+
+function close() {
+  dialog?.close();
+}
+
+function restoreFocus() {
+  trigger?.focus();
+}
+
+function closeOnBackdrop(event: PointerEvent) {
+  const target = dialog;
+  if (!target || event.target !== target) return;
+  const rect = target.getBoundingClientRect();
+  const outside =
+    event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+  if (outside) close();
+}
+
+function setColumns(event: Event) {
+  const value = (event.currentTarget as HTMLSelectElement).value;
+  onchange({ ...settings, columns: value === "auto" ? "auto" : (Number(value) as Columns) });
+}
+
+function setHorizontalAlignment(event: Event) {
+  const horizontal = (event.currentTarget as HTMLSelectElement).value as HorizontalAlignment;
+  onchange({ ...settings, alignment: { ...settings.alignment, horizontal } });
+}
+
+function setVerticalAlignment(event: Event) {
+  const vertical = (event.currentTarget as HTMLSelectElement).value as VerticalAlignment;
+  onchange({ ...settings, alignment: { ...settings.alignment, vertical } });
+}
+
+function toggleIcons(event: Event) {
+  onchange({ ...settings, showIcons: (event.currentTarget as HTMLInputElement).checked });
+}
+
+function setIconSize(event: Event) {
+  onchange({ ...settings, iconSize: Number((event.currentTarget as HTMLInputElement).value) });
+}
+
+let iconError = $state<string | null>(null);
+
+async function setIconSource(event: Event) {
+  const select = event.currentTarget as HTMLSelectElement;
+  const source: IconSource = select.value === "duckduckgo" ? "duckduckgo" : "monogram";
+  iconError = null;
+
+  if (source === "duckduckgo" && !(await requestIconAccess())) {
+    select.value = settings.iconSource;
+    iconError = t("iconAccessDenied");
+    return;
+  }
+  if (source === "monogram") await releaseIconAccess();
+  onchange({ ...settings, iconSource: source });
+}
+
+let iconCacheMessage = $state<string | null>(null);
+
+async function clearIcons() {
+  iconCacheMessage = null;
+  try {
+    await clearIconCache();
+    iconCacheMessage = t("iconCacheCleared");
+  } catch (error) {
+    logger.warn("icon", "could not clear the icon cache", error);
+    iconCacheMessage = t("couldNotClearIconCache");
+  }
+}
+
+function setBackground(event: Event) {
+  onchange({ ...settings, background: { type: "color", color: (event.currentTarget as HTMLInputElement).value } });
+}
+
+let imageUrlsText = $state("");
+let periodMinutes = $state(0);
+let imageError = $state<string | null>(null);
+
+async function storeLocalFiles(files: File[], period: number, emptyMessage: string) {
+  imageError = null;
+  const ids: string[] = [];
+  try {
+    const images = files.filter((file) => file.type.startsWith("image/"));
+    if (images.length === 0) throw new Error(emptyMessage);
+
+    for (const file of images) {
+      const id = crypto.randomUUID();
+      await putWallpaper({ id, source: "local", blob: file, fetchedAt: Date.now() });
+      ids.push(id);
+    }
+
+    onchange({
+      ...settings,
+      background: { type: "image", source: "local", imageIds: ids, periodMinutes: period },
+    });
+    periodMinutes = period;
+  } catch (error) {
+    await Promise.all(ids.map((id) => deleteWallpaper(id).catch(() => {})));
+    logger.warn("wallpaper", "could not store the local images", error);
+    imageError = error instanceof Error ? error.message : t("couldNotStoreImage");
+  }
+}
+
+async function useLocalFiles(event: Event) {
+  const input = event.currentTarget as HTMLInputElement;
+  const files = [...(input.files ?? [])].sort((left, right) =>
+    left.name.localeCompare(right.name, undefined, { numeric: true }),
+  );
+  try {
+    const period = files.length > 1 ? normalisePeriodMinutes(periodMinutes) || DEFAULT_SLIDESHOW_PERIOD_MINUTES : 0;
+    await storeLocalFiles(files, period, t("chooseImages"));
+  } finally {
+    input.value = "";
+  }
+}
+
+function applyPeriod() {
+  const background = settings.background;
+  if (background.type !== "image") return;
+  const period = normalisePeriodMinutes(periodMinutes);
+  periodMinutes = period;
+  onchange({ ...settings, background: { ...background, periodMinutes: period } });
+}
+
+async function useRemoteImages(event: SubmitEvent) {
+  event.preventDefault();
+  imageError = null;
+
+  const urls: string[] = [];
+  for (const line of imageUrlsText.split(/\s+/)) {
+    if (!line) continue;
+    try {
+      const url = new URL(line);
+      if (url.protocol !== "https:") throw new Error();
+      urls.push(url.href);
+    } catch {
+      imageError = t("notHttpsImageUrl", [line]);
+      return;
+    }
+  }
+
+  if (urls.length === 0) {
+    imageError = t("addAtLeastOneImage");
+    return;
+  }
+  if (!(await requestHostAccess(urls))) {
+    imageError = t("allowImageHosts");
+    return;
+  }
+
+  const period = normalisePeriodMinutes(periodMinutes);
+  periodMinutes = period;
+  onchange({ ...settings, background: { type: "image", source: "remote", imageUrls: urls, periodMinutes: period } });
+}
+
+function setReveal(key: keyof Settings["reveal"], event: Event) {
+  const value = Number((event.currentTarget as HTMLSelectElement).value);
+  onchange({ ...settings, reveal: { ...settings.reveal, [key]: value } });
+}
+
+/** Keeps an imported value visible even when it is between the offered steps. */
+function revealSteps(value: number): number[] {
+  return REVEAL_STEPS.includes(value) ? REVEAL_STEPS : [...REVEAL_STEPS, value].sort((left, right) => left - right);
+}
+
+function setClock<K extends keyof ClockSettings>(key: K, value: ClockSettings[K]) {
+  onchange({ ...settings, clock: { ...settings.clock, [key]: value } });
+}
+
+function setClockFace(event: Event) {
+  setClock("face", (event.currentTarget as HTMLSelectElement).value as ClockSettings["face"]);
+}
+
+function setDateFormat(event: Event) {
+  setClock("dateFormat", (event.currentTarget as HTMLSelectElement).value as DateFormat);
+}
+
+let city = $state("");
+let weatherError = $state<string | null>(null);
+let searching = $state(false);
+
+function setWeather(patch: Partial<WeatherSettings>) {
+  onchange({ ...settings, weather: { ...settings.weather, ...patch } });
+}
+
+async function toggleWeather(event: Event) {
+  const input = event.currentTarget as HTMLInputElement;
+  const enabled = input.checked;
+  weatherError = null;
+
+  if (!enabled) {
+    setWeather({ enabled: false });
+    return;
+  }
+  if (!(await requestWeatherAccess())) {
+    input.checked = false;
+    weatherError = t("weatherAccessDenied");
+    return;
+  }
+  setWeather({ enabled: true });
+}
+
+async function submitCity(event: SubmitEvent) {
+  event.preventDefault();
+  weatherError = null;
+  searching = true;
+
+  try {
+    if (!(await requestWeatherAccess())) {
+      weatherError = t("weatherAccessDenied");
+      return;
+    }
+    const place = await geocodeCity(city);
+    setWeather({
+      enabled: true,
+      latitude: place.latitude,
+      longitude: place.longitude,
+      place: place.place,
+      cached: undefined,
+    });
+    city = "";
+  } catch (error) {
+    logger.warn("weather", "city search failed", error);
+    weatherError = error instanceof Error ? error.message : t("citySearchFailed");
+  } finally {
+    searching = false;
+  }
+}
+
+function setWeatherUnit(event: Event) {
+  const unit = (event.currentTarget as HTMLSelectElement).value;
+  setWeather({ unit: unit === "f" || unit === "k" ? unit : "c" });
+}
+
+function setEffect(event: Event) {
+  onchange({ ...settings, effect: (event.currentTarget as HTMLSelectElement).value as Effect });
+}
+
+function setQuote(patch: Partial<QuoteSettings>) {
+  onchange({ ...settings, quote: { ...settings.quote, ...patch } });
+}
+
+function toggleQuoteSource(source: QuoteSource) {
+  const sources = settings.quote.sources.includes(source)
+    ? settings.quote.sources.filter((value) => value !== source)
+    : [...settings.quote.sources, source];
+  setQuote({ sources });
+}
+
+let bonjourrMessage = $state<string | null>(null);
+let bonjourrError = $state<string | null>(null);
+
+async function importBonjourr(event: Event) {
+  const input = event.currentTarget as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+
+  input.value = "";
+  bonjourrMessage = null;
+  bonjourrError = null;
+  try {
+    const folders = parseBonjourr(JSON.parse(await file.text()));
+    if (folders.length === 0) {
+      bonjourrError = t("noBonjourrLinks");
+      return;
+    }
+    bonjourrMessage = onimport(folders);
+  } catch (error) {
+    logger.warn("import", "could not read the Bonjourr export", error);
+    bonjourrError = t("couldNotReadBonjourr");
+  }
+}
+
+let pendingBackup = $state<Backup | null>(null);
+let backupFile: HTMLInputElement | undefined = $state();
+
+let backupMessage = $state<string | null>(null);
+let backupError = $state<string | null>(null);
+let resetting = $state(false);
+let resetMessage = $state<string | null>(null);
+let resetError = $state<string | null>(null);
+let logStatus = $state<string | null>(null);
+
+function toggleDebugLog(event: Event) {
+  onchange({ ...settings, debugLog: (event.currentTarget as HTMLInputElement).checked });
+}
+
+async function exportLog() {
+  logStatus = null;
+
+  try {
+    const entries = await readLog();
+    if (entries.length === 0) {
+      logStatus = t("logEmpty");
+      return;
+    }
+
+    const blob = new Blob([JSON.stringify(entries, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = logFilename();
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+    logStatus = t("logExported");
+  } catch (error) {
+    logger.error("diagnostics", "could not export the log", error);
+    logStatus = t("couldNotExportLog");
+  }
+}
+
+async function clearLogEntries() {
+  logStatus = null;
+  await clearLog();
+  logStatus = t("logCleared");
+}
+
+const pendingLinks = $derived(
+  pendingBackup?.board.categories.reduce((total, category) => total + category.links.length, 0) ?? 0,
+);
+
+function exportBackup() {
+  backupError = null;
+  try {
+    onexport();
+    backupMessage = t("backupDownloaded");
+  } catch (error) {
+    logger.error("backup", "could not create the backup", error);
+    backupError = t("couldNotCreateBackup");
+  }
+}
+
+async function chooseBackup(event: Event) {
+  const input = event.currentTarget as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+
+  backupError = null;
+  backupMessage = null;
+  pendingBackup = null;
+  try {
+    if (file.size > 5 * 1024 * 1024) throw new Error(t("backupTooLarge"));
+    pendingBackup = parseBackup(JSON.parse(await file.text()));
+  } catch (error) {
+    logger.warn("backup", "could not read the backup", error);
+    backupError = error instanceof Error ? error.message : t("couldNotReadBackup");
+  } finally {
+    input.value = "";
+  }
+}
+
+function restore(mode: RestoreMode) {
+  if (!pendingBackup) return;
+  backupError = null;
+
+  if (mode === "replace") {
+    const message = t("replaceConfirm", [
+      plural("categoryCount", current.categories),
+      plural("linkCount", current.links),
+    ]);
+    if (!confirm(message)) return;
+  }
+
+  backupMessage = onrestore(pendingBackup, mode);
+  pendingBackup = null;
+}
+
+async function reset() {
+  if (!confirm(t("resetConfirm"))) return;
+
+  resetting = true;
+  resetError = null;
+  resetMessage = null;
+  try {
+    await onreset();
+    resetMessage = t("jamboReset");
+  } catch (error) {
+    logger.error("storage", "could not reset the data", error);
+    resetError = t("couldNotReset");
+  } finally {
+    resetting = false;
+  }
+}
+</script>
+
+<button
+  class="trigger"
+  bind:this={trigger}
+  type="button"
+  aria-label={t("settings")}
+  title={t("settings")}
+  onclick={open}
+>
+  ⚙
+</button>
+
+<dialog
+  bind:this={dialog}
+  aria-labelledby="settings-title"
+  style={panelStyle}
+  onpointerdown={closeOnBackdrop}
+  onclose={restoreFocus}
+>
+  <div class="scrim" style={scrimStyle}></div>
+  <div class="panel">
+    <header>
+      <h2 id="settings-title">{t("settings")}</h2>
+      <button type="button" aria-label={t("closeSettings")} onclick={close}>×</button>
+    </header>
+
+    <fieldset>
+      <legend>{t("layout")}</legend>
+      <label class="row">
+        <span>{t("columns")}</span>
+        <select onchange={setColumns}>
+          <option value="auto" selected={settings.columns === "auto"}>{t("auto")}</option>
+          {#each [1, 2, 3, 4, 5, 6] as value}
+            <option {value} selected={settings.columns === value}>{value}</option>
+          {/each}
+        </select>
+      </label>
+      <label class="row">
+        <span>{t("horizontal")}</span>
+        <select onchange={setHorizontalAlignment}>
+          {#each HORIZONTAL_ALIGNMENTS as option (option.value)}
+            <option value={option.value} selected={settings.alignment.horizontal === option.value}>
+              {t(option.label)}
+            </option>
+          {/each}
+        </select>
+      </label>
+      <label class="row">
+        <span>{t("vertical")}</span>
+        <select onchange={setVerticalAlignment}>
+          {#each VERTICAL_ALIGNMENTS as option (option.value)}
+            <option value={option.value} selected={settings.alignment.vertical === option.value}>
+              {t(option.label)}
+            </option>
+          {/each}
+        </select>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>{t("categories")}</legend>
+      <label class="row">
+        <span>{t("iconsInsteadOfTitles")}</span>
+        <input type="checkbox" checked={settings.showIcons} onchange={toggleIcons}>
+      </label>
+      <label class="row">
+        <span>{t("iconSource")}</span>
+        <select disabled={!settings.showIcons} onchange={setIconSource}>
+          <option value="monogram" selected={settings.iconSource === "monogram"}>{t("monogram")}</option>
+          <option value="duckduckgo" selected={settings.iconSource === "duckduckgo"}>{t("remote")}</option>
+        </select>
+      </label>
+      <label class="row">
+        <span>{t("iconSize")}</span>
+        <input
+          type="range"
+          min={ICON_SIZE_MIN}
+          max={ICON_SIZE_MAX}
+          step={ICON_SIZE_STEP}
+          value={settings.iconSize}
+          disabled={!settings.showIcons}
+          oninput={setIconSize}
+        >
+        <output>{settings.iconSize}rem</output>
+      </label>
+      {#if settings.showIcons && settings.iconSource === "duckduckgo"}
+        <p class="hint">{t("iconPrivacyHint")}</p>
+      {/if}
+      <button type="button" onclick={clearIcons}>{t("clearIconCache")}</button>
+      {#if iconCacheMessage}
+        <p class="hint" role="status">{iconCacheMessage}</p>
+      {/if}
+      {#if iconError}
+        <p class="error" role="alert">{iconError}</p>
+      {/if}
+    </fieldset>
+
+    <fieldset>
+      <legend>{t("opacityLegend")}</legend>
+      {#each SORTED_REVEAL_ROWS as row (row.key)}
+        <label class="row">
+          <span>{t(row.label)}</span>
+          <select onchange={(event) => setReveal(row.key, event)}>
+            {#each revealSteps(settings.reveal[row.key]) as step}
+              <option value={step} selected={settings.reveal[row.key] === step}>{Math.round(step * 100)}%</option>
+            {/each}
+          </select>
+        </label>
+      {/each}
+    </fieldset>
+
+    <fieldset>
+      <legend>{t("clock")}</legend>
+      <label class="row">
+        <span>{t("size")}</span>
+        <input
+          type="range"
+          min={WIDGET_SIZE_MIN}
+          max={WIDGET_SIZE_MAX}
+          step={WIDGET_SIZE_STEP}
+          value={settings.clock.size}
+          oninput={(event) => setClock("size", Number((event.currentTarget as HTMLInputElement).value))}
+        >
+        <output>{Math.round(settings.clock.size * 100)}%</output>
+      </label>
+      <label class="row">
+        <span>{t("face")}</span>
+        <select onchange={setClockFace}>
+          <option value="digital" selected={settings.clock.face === "digital"}>{t("digital")}</option>
+          <option value="analog" selected={settings.clock.face === "analog"}>{t("analog")}</option>
+        </select>
+      </label>
+      <label class="row">
+        <span>{t("twelveHour")}</span>
+        <input
+          type="checkbox"
+          checked={settings.clock.hour12}
+          onchange={(event) => setClock("hour12", (event.currentTarget as HTMLInputElement).checked)}
+        >
+      </label>
+      <label class="row">
+        <span>{t("seconds")}</span>
+        <input
+          type="checkbox"
+          checked={settings.clock.seconds}
+          onchange={(event) => setClock("seconds", (event.currentTarget as HTMLInputElement).checked)}
+        >
+      </label>
+      <label class="row">
+        <span>{t("date")}</span>
+        <input
+          type="checkbox"
+          checked={settings.clock.date}
+          onchange={(event) => setClock("date", (event.currentTarget as HTMLInputElement).checked)}
+        >
+      </label>
+      <label class="row">
+        <span>{t("dateFormat")}</span>
+        <select disabled={!settings.clock.date} onchange={setDateFormat}>
+          {#each DATE_FORMAT_VALUES as format (format)}
+            <option value={format} selected={settings.clock.dateFormat === format}>{dateFormatLabel(format)}</option>
+          {/each}
+        </select>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>{t("weather")}</legend>
+      <label class="row">
+        <span>{t("enabled")}</span>
+        <input type="checkbox" checked={settings.weather.enabled} onchange={toggleWeather}>
+      </label>
+      <form class="search" onsubmit={submitCity}>
+        <input
+          bind:value={city}
+          placeholder={settings.weather.place ?? t("city")}
+          aria-label={t("cityForWeather")}
+          autocomplete="off"
+        >
+        <button type="submit" disabled={searching}>{t("search")}</button>
+      </form>
+      {#if settings.weather.place}
+        <p class="hint">{settings.weather.place}</p>
+      {/if}
+      <label class="row">
+        <span>{t("unit")}</span>
+        <select onchange={setWeatherUnit}>
+          <option value="c" selected={settings.weather.unit === "c"}>°C</option>
+          <option value="f" selected={settings.weather.unit === "f"}>°F</option>
+          <option value="k" selected={settings.weather.unit === "k"}>K</option>
+        </select>
+      </label>
+      <label class="row">
+        <span>{t("size")}</span>
+        <input
+          type="range"
+          min={WIDGET_SIZE_MIN}
+          max={WIDGET_SIZE_MAX}
+          step={WIDGET_SIZE_STEP}
+          value={settings.weather.size}
+          oninput={(event) => setWeather({ size: Number((event.currentTarget as HTMLInputElement).value) })}
+        >
+        <output>{Math.round(settings.weather.size * 100)}%</output>
+      </label>
+      {#if weatherError}
+        <p class="error" role="alert">{weatherError}</p>
+      {/if}
+    </fieldset>
+
+    <fieldset>
+      <legend>{t("effect")}</legend>
+      <label class="row">
+        <span>{t("ambientEffect")}</span>
+        <select onchange={setEffect}>
+          <option value="none" selected={settings.effect === "none"}>{t("none")}</option>
+          <option value="particles" selected={settings.effect === "particles"}>{t("particles")}</option>
+        </select>
+      </label>
+      <p class="hint">{t("particlesHint")}</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>{t("quote")}</legend>
+      <div class="checks">
+        {#each QUOTE_SOURCES as source (source.value)}
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={settings.quote.sources.includes(source.value)}
+              onchange={() => toggleQuoteSource(source.value)}
+            >
+            <span>{t(source.label)}</span>
+          </label>
+        {/each}
+      </div>
+      <p class="hint">{t("quoteHint")}</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>{t("background")}</legend>
+      <label class="row">
+        <span>{t("backgroundColour")}</span>
+        <input type="color" value={colour} onchange={setBackground}>
+      </label>
+      <label class="row">
+        <span>{t("localImages")}</span>
+        <input type="file" accept="image/*" multiple onchange={useLocalFiles}>
+      </label>
+      <label class="row">
+        <span>{t("rotateEvery")}</span>
+        <input
+          type="number"
+          min="0"
+          max={MAX_PERIOD_MINUTES}
+          step="5"
+          bind:value={periodMinutes}
+          onchange={applyPeriod}
+        >
+      </label>
+      <form class="image-form" onsubmit={useRemoteImages}>
+        <label>
+          {t("imageUrlsLabel")}
+          <textarea bind:value={imageUrlsText} rows="3" placeholder="https://…"></textarea>
+        </label>
+        <button type="submit">{t("useImages")}</button>
+      </form>
+      {#if settings.background.type === "image"}
+        <p class="hint">
+          {settings.background.source === "local"
+            ? t("usingImages", [plural("localImageCount", settings.background.imageIds.length)])
+            : t("usingImages", [plural("remoteImageCount", settings.background.imageUrls.length)])}
+        </p>
+      {/if}
+      {#if imageError}
+        <p class="error" role="alert">{imageError}</p>
+      {/if}
+    </fieldset>
+
+    <fieldset>
+      <legend>{t("bookmarks")}</legend>
+      <BookmarkImport {onimport} />
+    </fieldset>
+
+    <fieldset>
+      <legend>{t("diagnostics")}</legend>
+      <label class="row">
+        <span>{t("debugLogging")}</span>
+        <input type="checkbox" checked={settings.debugLog} onchange={toggleDebugLog}>
+      </label>
+      <div class="backup-actions">
+        <button type="button" onclick={exportLog}>{t("exportLog")}</button>
+        <button type="button" onclick={clearLogEntries}>{t("clearLog")}</button>
+      </div>
+      <p class="hint">{t("logHint")}</p>
+      {#if logStatus}
+        <p class="hint" role="status">{logStatus}</p>
+      {/if}
+    </fieldset>
+
+    <fieldset>
+      <legend>{t("backup")}</legend>
+      <div class="backup-actions">
+        <button type="button" onclick={exportBackup}>{t("exportBackup")}</button>
+        <button type="button" onclick={() => backupFile?.click()}>{t("importBackup")}</button>
+      </div>
+      <input bind:this={backupFile} type="file" accept="application/json,.json" hidden onchange={chooseBackup}>
+      {#if pendingBackup}
+        <p class="hint">
+          {t("backupSummary", [
+            plural("categoryCount", pendingBackup.board.categories.length),
+            plural("linkCount", pendingLinks),
+          ])}
+        </p>
+        <div class="backup-actions">
+          <button type="button" class="primary" onclick={() => restore("merge")}>{t("merge")}</button>
+          <button type="button" onclick={() => restore("replace")}>{t("replace")}</button>
+        </div>
+      {/if}
+      <p class="hint">{t("backupContentsHint")}</p>
+      {#if backupMessage}
+        <p class="hint" role="status">{backupMessage}</p>
+      {/if}
+      {#if backupError}
+        <p class="error" role="alert">{backupError}</p>
+      {/if}
+      <label class="row">
+        <span>{t("importBonjourr")}</span>
+        <input type="file" accept="application/json,.json" onchange={importBonjourr}>
+      </label>
+      <p class="hint">{t("bonjourrHint")}</p>
+      {#if bonjourrMessage}
+        <p class="hint" role="status">{bonjourrMessage}</p>
+      {/if}
+      {#if bonjourrError}
+        <p class="error" role="alert">{bonjourrError}</p>
+      {/if}
+    </fieldset>
+
+    <fieldset>
+      <legend>{t("reset")}</legend>
+      <div class="backup-actions">
+        <button type="button" class="destructive" onclick={reset} disabled={resetting}>{t("resetJambo")}</button>
+      </div>
+      <p class="hint">{t("resetHint")}</p>
+      {#if resetMessage}
+        <p class="hint" role="status">{resetMessage}</p>
+      {/if}
+      {#if resetError}
+        <p class="error" role="alert">{resetError}</p>
+      {/if}
+    </fieldset>
+
+    <footer>
+      <button type="button" onclick={close}>{t("done")}</button>
+    </footer>
+  </div>
+</dialog>
+
+<style>
+.trigger {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: var(--layer-settings);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.4rem;
+  opacity: var(--reveal-settings, 1);
+  transition: opacity var(--fade-duration) ease;
+}
+
+.trigger:hover,
+.trigger:focus-visible {
+  opacity: max(0.9, var(--reveal-settings, 1));
+}
+
+dialog {
+  width: min(48rem, 94vw);
+  max-height: 85vh;
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-large);
+  opacity: 0;
+  transition:
+    opacity var(--fade-duration) ease,
+    display var(--fade-duration) allow-discrete,
+    overlay var(--fade-duration) allow-discrete;
+}
+
+dialog[open] {
+  opacity: var(--reveal-settings-panel, 1);
+}
+
+dialog[open]:has(.panel:hover) {
+  opacity: max(0.9, var(--reveal-settings-panel, 1));
+}
+
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+  }
+}
+
+dialog::backdrop {
+  backdrop-filter: blur(8px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog,
+  dialog::backdrop {
+    transition: none;
+  }
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.panel {
+  position: relative;
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.25rem;
+  /* Match Firefox's menu text instead of the 16px page default. */
+  font-size: 0.8125rem;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.1em;
+}
+
+header button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.25em;
+}
+
+.panel button {
+  justify-self: start;
+}
+
+.panel fieldset button,
+footer button {
+  min-width: var(--button-min-width);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+fieldset {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: var(--radius-medium);
+}
+
+legend {
+  padding: 0 0.25rem;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+output {
+  min-width: 3ch;
+  text-align: right;
+}
+
+input[type="range"] {
+  flex: 1;
+}
+
+input[type="color"] {
+  width: 3rem;
+  padding: 0.1rem;
+}
+
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.backup-actions .primary {
+  border-color: rgba(255, 255, 255, 0.55);
+  font-weight: 600;
+}
+
+/* White on #b91c1c is APCA Lc 85, well above the 60 needed at this size. */
+.destructive {
+  border-color: var(--danger-surface);
+  background: var(--danger-surface);
+  color: #ffffff;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+
+.search {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.image-form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.image-form label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+}
+
+input[type="number"] {
+  width: 5rem;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.8rem;
+}
+
+footer {
+  display: flex;
+  justify-content: end;
+}
+
+footer button {
+  padding: 0.35rem 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trigger {
+    transition: none;
+  }
+}
+</style>

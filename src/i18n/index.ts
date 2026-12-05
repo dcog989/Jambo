@@ -1,0 +1,47 @@
+import messages from "./locales/en.json";
+
+export type MessageKey = keyof typeof messages;
+
+interface I18nApi {
+  getMessage(key: string, substitutions?: string | string[]): string;
+  getUILanguage(): string;
+}
+
+function i18n(): I18nApi | undefined {
+  return (globalThis as { browser?: { i18n?: I18nApi } }).browser?.i18n;
+}
+
+/** Firefox UI language, or the page language in `vite dev` and tests. */
+export function uiLocale(): string {
+  const api = i18n();
+  const tag = api ? api.getUILanguage() : typeof navigator === "undefined" ? "" : navigator.language;
+  return tag || "en";
+}
+
+/** Base language tag for APIs that do not accept a full locale. */
+export function language(): string {
+  return uiLocale().split(/[-_]/)[0] || "en";
+}
+
+function message(key: string, substitutions: string[]): string | undefined {
+  const translated = i18n()?.getMessage(key, substitutions);
+  if (translated) return translated;
+
+  const entry = (messages as Record<string, { message: string } | undefined>)[key];
+  return entry ? substitute(entry.message, substitutions) : undefined;
+}
+
+export function t(key: MessageKey, substitutions: string[] = []): string {
+  return message(key, substitutions) ?? key;
+}
+
+/** Picks the message variant for the locale's plural category, falling back to `other`. */
+export function plural(key: string, count: number, substitutions: string[] = []): string {
+  const values = [String(count), ...substitutions];
+  const category = new Intl.PluralRules(uiLocale()).select(count);
+  return message(`${key}_${category}`, values) ?? message(`${key}_other`, values) ?? String(count);
+}
+
+function substitute(template: string, substitutions: string[]): string {
+  return template.replace(/\$(\d+)/g, (_, position: string) => substitutions[Number(position) - 1] ?? "");
+}

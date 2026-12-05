@@ -1,0 +1,104 @@
+import { t } from "../i18n";
+
+export interface WallpaperRecord {
+  id: string;
+  source: "local" | "remote";
+  blob: Blob;
+  fetchedAt: number;
+}
+
+export interface IconRecord {
+  url: string;
+  blob: Blob;
+  /** Larger natural dimension in pixels; unbounded for vector images. Missing on old records. */
+  pixels?: number;
+  fetchedAt: number;
+}
+
+const DB_NAME = "jambo";
+const DB_VERSION = 3;
+const WALLPAPER_STORE = "wallpapers";
+const ICON_STORE = "icons";
+
+let database: Promise<IDBDatabase> | undefined;
+const iconMemory = new Map<string, IconRecord>();
+
+function openDatabase(): Promise<IDBDatabase> {
+  database ??= new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(WALLPAPER_STORE)) {
+        db.createObjectStore(WALLPAPER_STORE, { keyPath: "id" });
+      }
+      if (!db.objectStoreNames.contains(ICON_STORE)) {
+        db.createObjectStore(ICON_STORE, { keyPath: "url" });
+      }
+    };
+    request.onblocked = () => reject(request.error ?? new Error(t("wallpaperStorageUnavailable")));
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error(t("wallpaperStorageUnavailable")));
+  });
+  return database;
+}
+
+async function run<T>(
+  storeName: string,
+  mode: IDBTransactionMode,
+  action: (store: IDBObjectStore) => IDBRequest<T>,
+): Promise<T> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(storeName, mode);
+    const request = action(transaction.objectStore(storeName));
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error(t("wallpaperRequestFailed")));
+    transaction.onerror = () => reject(transaction.error ?? new Error(t("wallpaperTransactionFailed")));
+  });
+}
+
+export function putWallpaper(record: WallpaperRecord): Promise<IDBValidKey> {
+  return run(WALLPAPER_STORE, "readwrite", (store) => store.put(record));
+}
+
+export function getWallpaper(id: string): Promise<WallpaperRecord | undefined> {
+  return run(WALLPAPER_STORE, "readonly", (store) => store.get(id)) as Promise<WallpaperRecord | undefined>;
+}
+
+export function deleteWallpaper(id: string): Promise<undefined> {
+  return run(WALLPAPER_STORE, "readwrite", (store) => store.delete(id)) as Promise<undefined>;
+}
+
+export function clearWallpapers(): Promise<undefined> {
+  return run(WALLPAPER_STORE, "readwrite", (store) => store.clear()) as Promise<undefined>;
+}
+
+export async function putIcon(record: IconRecord): Promise<IDBValidKey> {
+  const key = await run(ICON_STORE, "readwrite", (store) => store.put(record));
+  iconMemory.set(record.url, record);
+  return key;
+}
+
+export function getIcon(url: string): Promise<IconRecord | undefined> {
+  return run(ICON_STORE, "readonly", (store) => store.get(url)) as Promise<IconRecord | undefined>;
+}
+
+export function cachedIcon(url: string): IconRecord | undefined {
+  return iconMemory.get(url);
+}
+
+export async function clearIconCache(): Promise<undefined> {
+  const cleared = (await run(ICON_STORE, "readwrite", (store) => store.clear())) as undefined;
+  iconMemory.clear();
+  return cleared;
+}
+
+/** Most recently cached image among the configured URLs, for fetch failures. */
+export async function newestCached(urls: string[]): Promise<WallpaperRecord | null> {
+  let newest: WallpaperRecord | null = null;
+  for (const url of urls) {
+    const record = await getWallpaper(url);
+    if (record && (!newest || record.fetchedAt > newest.fetchedAt)) newest = record;
+  }
+  return newest;
+}

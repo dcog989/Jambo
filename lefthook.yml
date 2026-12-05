@@ -1,0 +1,13 @@
+pre-commit:
+  parallel: true
+  commands:
+    biome:
+      run: bunx biome check {staged_files}
+      glob: "*.{js,ts,svelte,json,css,html}"
+    typos:
+      run: just lint-typos-staged {staged_files}
+
+commit-msg:
+  commands:
+    conventional-commits:
+      run: cog verify --file {1}

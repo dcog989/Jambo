@@ -1,0 +1,43 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { defineConfig, type Plugin } from "vite";
+import manifest from "./src/manifest.json";
+
+const LOCALES_DIR = fileURLToPath(new URL("./src/i18n/locales", import.meta.url));
+const JSON_SUFFIX = ".json";
+
+// The manifest lives with the source; Firefox needs it at the root of dist.
+function copyManifest(): Plugin {
+  return {
+    name: "jambo-manifest",
+    apply: "build",
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "manifest.json", source: JSON.stringify(manifest, null, 2) });
+    },
+  };
+}
+
+// _locales must follow the WebExtension layout; the JSON also feeds the dev fallback.
+function copyLocales(): Plugin {
+  return {
+    name: "jambo-locales",
+    apply: "build",
+    generateBundle() {
+      for (const file of readdirSync(LOCALES_DIR)) {
+        if (!file.endsWith(JSON_SUFFIX)) continue;
+        this.emitFile({
+          type: "asset",
+          fileName: `_locales/${file.slice(0, -JSON_SUFFIX.length)}/messages.json`,
+          source: readFileSync(join(LOCALES_DIR, file), "utf8"),
+        });
+      }
+    },
+  };
+}
+
+export default defineConfig({
+  base: "./",
+  plugins: [svelte(), copyManifest(), copyLocales()],
+});

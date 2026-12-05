@@ -1,0 +1,207 @@
+import { describe, expect, it } from "bun:test";
+import { visibleLinks } from "../src/model/sort";
+import { defaultSettings, SCHEMA_VERSION, WIDGET_SIZE_MAX, WIDGET_SIZE_MIN } from "../src/model/types";
+import { parseBackup, parseBoard, parseLink, parseSettings } from "../src/model/validate";
+
+describe("parseLink", () => {
+  it("normalises the href and derives a title", () => {
+    const link = parseLink({ href: "HTTPS://Example.COM" });
+    expect(link.href).toBe("https://example.com/");
+    expect(link.title).toBe("example.com");
+    expect(link.id).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("rejects an unsafe address and names the link", () => {
+    expect(() => parseLink({ title: "Bad", href: "javascript:alert(1)" })).toThrow(/Bad/);
+  });
+});
+
+describe("parseBoard", () => {
+  it("repairs duplicate category and link ids", () => {
+    const board = parseBoard({
+      categories: [
+        {
+          id: "category",
+          name: "First",
+          links: [
+            { id: "link", title: "One", href: "https://one.test" },
+            { id: "link", title: "Two", href: "https://two.test" },
+          ],
+        },
+        {
+          id: "category",
+          name: "Second",
+          links: [{ id: "link", title: "Three", href: "https://three.test" }],
+        },
+      ],
+    });
+
+    expect(new Set(board.categories.map((category) => category.id)).size).toBe(2);
+    expect(new Set(board.categories.flatMap((category) => category.links.map((link) => link.id))).size).toBe(3);
+  });
+
+  it("rejects a category whose links are not a list", () => {
+    expect(() => parseBoard({ categories: [{ name: "Broken", links: "nope" }] })).toThrow(/links must be a list/);
+  });
+});
+
+describe("sort", () => {
+  const board = parseBoard({
+    categories: [
+      {
+        name: "Docs",
+        links: [
+          { title: "Zulu", href: "https://a.test" },
+          { title: "alpha", href: "https://b.test" },
+        ],
+      },
+    ],
+  });
+  const category = board.categories[0];
+
+  it("sorts alpha without touching stored order", () => {
+    const sorted = visibleLinks({ ...category, sort: "alpha" });
+    expect(sorted.map((link) => link.title)).toEqual(["alpha", "Zulu"]);
+    expect(category.links.map((link) => link.title)).toEqual(["Zulu", "alpha"]);
+  });
+
+  it("keeps the stored order in manual mode", () => {
+    expect(visibleLinks({ ...category, sort: "manual" }).map((link) => link.title)).toEqual(["Zulu", "alpha"]);
+  });
+
+  it("sorts by usage without touching stored order", () => {
+    const [zulu, alpha] = category.links;
+    const usage = {
+      [zulu.id]: { visits: 1, lastUsed: 10 },
+      [alpha.id]: { visits: 3, lastUsed: 5 },
+    };
+
+    expect(visibleLinks({ ...category, sort: "most" }, usage).map((link) => link.title)).toEqual(["alpha", "Zulu"]);
+    expect(visibleLinks({ ...category, sort: "recent" }, usage).map((link) => link.title)).toEqual(["Zulu", "alpha"]);
+  });
+});
+
+describe("parseSettings", () => {
+  it("clamps values to their allowed ranges", () => {
+    const settings = parseSettings({
+      columns: 9,
+      alignment: { horizontal: "diagonal", vertical: "up" },
+      iconSize: 9,
+      reveal: { links: 0.05, clock: -1 },
+      effect: "matrix",
+      clock: { dateFormat: "bogus" },
+    });
+
+    expect(settings.columns).toBe("auto");
+    expect(settings.alignment).toEqual({ horizontal: "left", vertical: "top" });
+    expect(settings.iconSize).toBe(6);
+    expect(settings.reveal.links).toBe(0.05);
+    expect(settings.reveal.clock).toBe(0);
+    expect(settings.effect).toBe("none");
+    expect(settings.clock.dateFormat).toBe("system");
+  });
+
+  it("drops non-https image URLs", () => {
+    const settings = parseSettings({
+      background: {
+        type: "image",
+        source: "remote",
+        imageUrls: ["https://x.test/a.png", "http://x.test/b.png", "javascript:alert(1)"],
+        periodMinutes: 30,
+      },
+    });
+
+    expect(settings.background).toEqual({
+      type: "image",
+      source: "remote",
+      imageUrls: ["https://x.test/a.png"],
+      periodMinutes: 30,
+    });
+  });
+
+  it("migrates a single local image to a list", () => {
+    const settings = parseSettings({
+      background: { type: "image", source: "local", imageId: "abc", periodMinutes: 0 },
+    });
+    expect(settings.background).toEqual({
+      type: "image",
+      source: "local",
+      imageIds: ["abc"],
+      periodMinutes: 0,
+    });
+  });
+
+  it("raises short rotation periods to five minutes", () => {
+    const settings = parseSettings({
+      background: { type: "image", source: "remote", imageUrls: [], periodMinutes: 2 },
+    });
+    expect(settings.background).toMatchObject({ periodMinutes: 5 });
+  });
+
+  it("clamps clock and weather sizes", () => {
+    const settings = parseSettings({ clock: { size: 9 }, weather: { size: 0 } });
+    expect(settings.clock.size).toBe(WIDGET_SIZE_MAX);
+    expect(settings.weather.size).toBe(WIDGET_SIZE_MIN);
+  });
+
+  it("maps the old single-axis alignment", () => {
+    expect(parseSettings({ alignment: "left" }).alignment).toEqual({ horizontal: "left", vertical: "centre" });
+    expect(parseSettings({ alignment: "bottom" }).alignment).toEqual({ horizontal: "left", vertical: "bottom" });
+  });
+
+  it("defaults to titles with monograms and keeps the DuckDuckGo choice", () => {
+    expect(parseSettings({})).toMatchObject({ showIcons: false, iconSource: "monogram" });
+    expect(parseSettings({ showIcons: true, iconSource: "duckduckgo" })).toMatchObject({
+      showIcons: true,
+      iconSource: "duckduckgo",
+    });
+  });
+});
+
+describe("parseBackup", () => {
+  const board = parseBoard({
+    categories: [{ name: "Docs", links: [{ title: "Jambo", href: "https://example.com" }] }],
+  });
+
+  it("round-trips settings and board", () => {
+    const backup = parseBackup({ app: "jambo", schema: SCHEMA_VERSION, settings: defaultSettings(), board });
+    expect(backup.app).toBe("jambo");
+    expect(backup.schema).toBe(SCHEMA_VERSION);
+    expect(backup.board.categories[0].links[0].href).toBe("https://example.com/");
+  });
+
+  it("migrates a schema 1 zero reveal to fully visible", () => {
+    const backup = parseBackup({
+      app: "jambo",
+      schema: 1,
+      settings: { reveal: { categories: 0 } },
+      board,
+    });
+    expect(backup.settings.reveal.categories).toBe(1);
+  });
+
+  it("accepts a board larger than one import run", () => {
+    const links = Array.from({ length: 5_001 }, (_, index) => ({
+      title: `Link ${index}`,
+      href: `https://example.com/${index}`,
+    }));
+    const backup = parseBackup({
+      app: "jambo",
+      schema: SCHEMA_VERSION,
+      settings: defaultSettings(),
+      board: { categories: [{ name: "Big", links }] },
+    });
+
+    expect(backup.board.categories[0]?.links).toHaveLength(5_001);
+  });
+
+  it("rejects a foreign file or a newer schema", () => {
+    expect(() => parseBackup({ app: "other", schema: 1, settings: defaultSettings(), board })).toThrow(/not a jambo/);
+    expect(() => parseBackup({ app: "jambo", schema: 99, settings: defaultSettings(), board })).toThrow(/newer/);
+  });
+
+  it("rejects an invalid link with its title", () => {
+    const badBoard = { categories: [{ name: "Docs", links: [{ title: "Bad", href: "javascript:x" }] }] };
+    expect(() => parseBackup({ app: "jambo", schema: 1, settings: defaultSettings(), board: badBoard })).toThrow(/Bad/);
+  });
+});

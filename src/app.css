@@ -1,0 +1,58 @@
+:root {
+  color-scheme: dark light;
+  --page: #1b1b1f;
+  --text: #f2f2f2;
+  --text-muted: rgba(255, 255, 255, 0.7);
+  --text-faint: rgba(255, 255, 255, 0.45);
+  --danger: #fca5a5;
+  --danger-surface: #b91c1c;
+  --surface: rgb(24, 24, 28);
+  --surface-raised: #1a1a1e;
+  --surface-active: rgb(40, 40, 46);
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.2);
+  --overlay: rgba(255, 255, 255, 0.06);
+  --overlay-hover: rgba(255, 255, 255, 0.1);
+  --overlay-active: rgba(255, 255, 255, 0.14);
+  --radius-large: 0.75rem;
+  --radius-medium: 0.5rem;
+  --radius-small: 0.375rem;
+  --radius-x-small: 0.25rem;
+  --button-min-width: 7rem;
+  --shadow-large: 0 6px 18px rgba(0, 0, 0, 0.35);
+  --fade-duration: 300ms;
+  --hover-duration: 150ms;
+  --layer-background: 0;
+  --layer-content: 1;
+  --layer-popover: 2;
+  --layer-widget: 5;
+  --layer-settings: 20;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+input,
+select,
+textarea {
+  padding: 0.25rem 0.375rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: var(--radius-small);
+  background: rgba(0, 0, 0, 0.35);
+  color: inherit;
+}

@@ -1,0 +1,159 @@
+export const SCHEMA_VERSION = 3;
+
+export type Columns = "auto" | 1 | 2 | 3 | 4 | 5 | 6;
+
+export type HorizontalAlignment = "left" | "centre" | "right";
+
+export type VerticalAlignment = "top" | "centre" | "bottom";
+
+export interface Alignment {
+  horizontal: HorizontalAlignment;
+  vertical: VerticalAlignment;
+}
+
+export type DateFormat = "system" | "iso" | "dmy" | "mdy" | "weekday";
+
+export type SortMode = "manual" | "alpha" | "most" | "recent";
+
+export type Effect = "none" | "particles";
+
+export type QuoteSource = "bible" | "quran" | "wisdom" | "poetry";
+
+export type IconSource = "monogram" | "duckduckgo";
+
+export type TemperatureUnit = "c" | "f" | "k";
+
+export const ICON_SIZE_MIN = 1.5;
+export const ICON_SIZE_MAX = 6;
+export const ICON_SIZE_STEP = 0.25;
+
+export const WIDGET_SIZE_MIN = 0.5;
+export const WIDGET_SIZE_MAX = 2;
+export const WIDGET_SIZE_STEP = 0.1;
+
+export const MIN_PERIOD_MINUTES = 5;
+export const MAX_PERIOD_MINUTES = 1440;
+
+/** 0 means a fixed image; short periods are raised to the minimum for fairness to image hosts. */
+export function normalisePeriodMinutes(value: number): number {
+  const raw = Math.min(MAX_PERIOD_MINUTES, Math.max(0, Math.trunc(value)));
+  return raw > 0 && raw < MIN_PERIOD_MINUTES ? MIN_PERIOD_MINUTES : raw;
+}
+
+export type Background =
+  | { type: "color"; color: string }
+  | { type: "image"; source: "local"; imageIds: string[]; periodMinutes: number }
+  | { type: "image"; source: "remote"; imageUrls: string[]; periodMinutes: number };
+
+export interface RevealSettings {
+  categories: number;
+  links: number;
+  clock: number;
+  weather: number;
+  settings: number;
+  settingsPanel: number;
+  quote: number;
+}
+
+export interface ClockSettings {
+  face: "digital" | "analog";
+  hour12: boolean;
+  seconds: boolean;
+  date: boolean;
+  dateFormat: DateFormat;
+  size: number;
+}
+
+export interface WeatherCache {
+  temperatureC: number;
+  code: number;
+  fetchedAt: number;
+}
+
+export interface WeatherSettings {
+  enabled: boolean;
+  latitude?: number;
+  longitude?: number;
+  place?: string;
+  unit: TemperatureUnit;
+  cached?: WeatherCache;
+  size: number;
+}
+
+export interface QuoteSettings {
+  sources: QuoteSource[];
+}
+
+export interface Settings {
+  columns: Columns;
+  alignment: Alignment;
+  showIcons: boolean;
+  iconSize: number;
+  iconSource: IconSource;
+  debugLog: boolean;
+  reveal: RevealSettings;
+  background: Background;
+  effect: Effect;
+  clock: ClockSettings;
+  weather: WeatherSettings;
+  quote: QuoteSettings;
+}
+
+export interface Link {
+  id: string;
+  title: string;
+  href: string;
+}
+
+export interface LinkUsage {
+  visits: number;
+  lastUsed: number;
+}
+
+export type UsageMap = Record<string, LinkUsage | undefined>;
+
+export interface Category {
+  id: string;
+  name: string;
+  span: number;
+  sort: SortMode;
+  links: Link[];
+}
+
+export interface Board {
+  categories: Category[];
+}
+
+export interface Backup {
+  app: "jambo";
+  schema: number;
+  settings: Settings;
+  board: Board;
+}
+
+export function defaultQuoteSettings(): QuoteSettings {
+  return { sources: [] };
+}
+
+export const DEFAULT_BACKGROUND = "#1b1b1f";
+
+export function defaultSettings(): Settings {
+  return {
+    columns: "auto",
+    alignment: { horizontal: "left", vertical: "top" },
+    showIcons: false,
+    iconSize: 2,
+    iconSource: "monogram",
+    debugLog: false,
+    reveal: { categories: 1, links: 1, clock: 1, weather: 1, settings: 1, settingsPanel: 1, quote: 1 },
+    background: { type: "color", color: DEFAULT_BACKGROUND },
+    effect: "none",
+    clock: { face: "digital", hour12: false, seconds: false, date: false, dateFormat: "system", size: 1 },
+    weather: { enabled: false, unit: "c", size: 1 },
+    quote: defaultQuoteSettings(),
+  };
+}
+
+export function emptyBoard(): Board {
+  return { categories: [] };
+}

@@ -1,0 +1,118 @@
+# jambo
+
+Firefox homepage: fat on features, slim on weight.
+
+<!-- screenshots -->
+
+## Features
+
+- Categories with configurable columns, alignment and per-category widths, manual, A–Z, most-used or recently-used order, and drag or keyboard reordering.
+- Links to URLs or local files, with edit, delete and move between categories.
+- Optional icon view with adjustable size: local monograms by default, or remote favicons from DuckDuckGo and Google cached locally, with the site's own icon as fallback.
+- Import bookmark folders, merged into existing categories without duplicates.
+- Plain colour or image backgrounds: local image files or folders, or HTTPS URLs, with deterministic rotation.
+- Optional particle effect that pauses when the tab is hidden.
+- Digital or analog clock with adjustable size, optional seconds and five date formats.
+- Weather from Open-Meteo, cached for offline display, in °C, °F or K, with adjustable size.
+- Optional quotes from bundled public-domain sources.
+- JSON backup export, merge or replace restore, and a full reset.
+- UI text and manifest strings load from Firefox `_locales`, ready for translation.
+- Optional local debug log with URL and title redaction; export or clear it in Settings.
+- Local-first: no account, no telemetry, no remote code.
+
+## Install
+
+Install from [Add-ons for Firefox](https://addons.mozilla.org/) once published.
+
+To run the current source in a temporary Firefox profile:
+
+```bash
+git clone https://github.com/dcog989/jambo.git
+cd jambo
+just init
+just run
+```
+
+`just run` builds the extension and opens it with a temporary profile; the add-on is removed when Firefox closes.
+
+> [!NOTE]
+> jambo targets Firefox 153 or newer on desktop. Local file links also need file URL access granted in the add-on's permissions.
+
+### Homepage (optional)
+
+Firefox does not let an add-on set the homepage. To also open jambo when Firefox starts:
+
+1. Open a new tab and copy the `moz-extension://…/index.html` address from the address bar.
+2. Open Settings → Home and set **Homepage and new windows** to that address.
+
+## Usage
+
+1. Open a new tab.
+2. Add a link or import bookmark folders on the first-run panel.
+3. Use the top-right settings button for layout, backgrounds, clock, weather, quotes, backup and reset.
+
+---
+
+## Development
+
+### Tech Stack
+
+| Layer | Stack |
+| ----- | ----- |
+| UI | Svelte 5 + Vite 6 |
+| Extension | WebExtension MV3, `chrome_url_overrides.newtab` |
+| Storage | `browser.storage.local`, IndexedDB |
+| Tests | `bun test` |
+
+### Localisation
+
+UI strings live in `src/i18n/locales/en.json`. The build copies every locale file to `_locales/<locale>/messages.json`, and the manifest uses `__MSG_*__` keys. Copy the English file to add a language; missing keys fall back to English. Quote texts stay in their published language; only the UI chrome is translated.
+
+### Build & Run
+
+#### Quick Start
+
+```bash
+git clone https://github.com/dcog989/jambo.git
+cd jambo
+just init      # install or lock dependencies
+just setup     # install git hooks
+just check     # lint, format check, tests, build and workflow lint
+```
+
+Common recipes:
+
+- `just dev` — Vite preview without extension APIs.
+- `just icons` — regenerate the PNG icons from `assets/logo.svg`.
+- `just run` — build and load a temporary add-on in Firefox.
+- `just package` — write `artifacts/jambo-<version>.zip` for AMO.
+- `just sign` — submit the build to AMO when `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` are set.
+
+Upload the packaged zip to AMO; AMO signs it and returns the installable `.xpi`.
+
+## Project Structure
+
+- `.github/` — CI, tag-driven release and Dependabot
+- `.docs/` — local architecture and planning notes, not committed
+- `public/` — extension icons, generated from `assets/logo.svg` with `just icons`
+- `scripts/` — setup and utility scripts
+- `src/` — source code
+  - `i18n/` — locale messages and translation helpers
+  - `model/`, `storage/` — schema, validation and persistence
+  - `page/`, `widgets/`, `quotes/` — Svelte UI
+  - `backup/`, `import/` — JSON backup and bookmark import
+  - `bg/`, `contrast/`, `weather/`, `platform/` — supporting modules
+- `tests/` — unit tests
+- `assets/` — source artwork
+
+## LLM Use
+
+Large Language Models were used to assist with code generation, refactoring, and documentation. All output was subject to human code review, automated testing, manual testing, and adversarial reviews.
+
+---
+
+## License
+
+[GNU GPL v3](LICENSE)
+
+Copyright (C) dcog989

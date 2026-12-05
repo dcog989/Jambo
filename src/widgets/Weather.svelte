@@ -1,0 +1,167 @@
+<script lang="ts">
+import { parseHex, readableForeground, rgbaCss, rgbCss } from "../contrast/apca";
+import { t } from "../i18n";
+import type { WeatherSettings } from "../model/types";
+import { logger } from "../platform/log";
+import {
+  describeCode,
+  fetchWeather,
+  formatAge,
+  formatTemperature,
+  isStale,
+  REFRESH_MS,
+  requestDue,
+} from "../weather/client";
+
+const LAST_ATTEMPT_KEY = "jambo.weather.lastAttempt";
+
+let {
+  settings,
+  background,
+  onupdate,
+}: { settings: WeatherSettings; background: string; onupdate: (next: WeatherSettings) => void } = $props();
+
+let visible = $state(true);
+
+const readable = $derived(readableForeground(parseHex(background), 60));
+const style = $derived(
+  `color: ${rgbCss(readable.text)};` +
+    (readable.scrim > 0 ? ` background-color: ${rgbaCss(readable.scrimColor, readable.scrim)};` : ""),
+);
+
+function readLastAttempt(latitude: number, longitude: number): number {
+  try {
+    const raw = globalThis.localStorage?.getItem(LAST_ATTEMPT_KEY);
+    if (!raw) return 0;
+    const separator = raw.lastIndexOf("|");
+    if (separator < 0 || raw.slice(0, separator) !== `${latitude},${longitude}`) return 0;
+    const value = Number(raw.slice(separator + 1));
+    return Number.isFinite(value) ? value : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function rememberAttempt(latitude: number, longitude: number): void {
+  try {
+    globalThis.localStorage?.setItem(LAST_ATTEMPT_KEY, `${latitude},${longitude}|${Date.now()}`);
+  } catch {
+    return;
+  }
+}
+
+async function refresh() {
+  if (!settings.enabled || settings.latitude === undefined || settings.longitude === undefined) return;
+  if (document.visibilityState !== "visible") return;
+  if (!requestDue(readLastAttempt(settings.latitude, settings.longitude))) {
+    if (isStale(settings.cached)) visible = false;
+    return;
+  }
+
+  rememberAttempt(settings.latitude, settings.longitude);
+
+  try {
+    const cached = await fetchWeather(settings.latitude, settings.longitude);
+    visible = true;
+    onupdate({ ...settings, cached });
+  } catch (error) {
+    logger.warn("weather", "refresh failed", error);
+    if (isStale(settings.cached)) visible = false;
+  }
+}
+
+$effect(() => {
+  if (!settings.enabled) return;
+
+  let timer: ReturnType<typeof setInterval> | undefined;
+
+  const stop = () => {
+    if (timer !== undefined) {
+      clearInterval(timer);
+      timer = undefined;
+    }
+  };
+  const start = () => {
+    if (timer !== undefined || document.visibilityState !== "visible") return;
+    timer = setInterval(refresh, REFRESH_MS);
+  };
+  const onVisibility = () => {
+    if (document.visibilityState === "visible") {
+      if (isStale(settings.cached)) refresh();
+      start();
+    } else {
+      stop();
+    }
+  };
+
+  if (document.visibilityState === "visible") {
+    if (isStale(settings.cached)) refresh();
+    start();
+  }
+  document.addEventListener("visibilitychange", onVisibility);
+
+  return () => {
+    stop();
+    document.removeEventListener("visibilitychange", onVisibility);
+  };
+});
+</script>
+
+{#if settings.enabled && settings.cached && visible}
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex (reveal-on-focus requires the widget itself to be focusable) -->
+  <aside class="weather" {style} tabindex="0">
+    <span class="temperature">{formatTemperature(settings.cached.temperatureC, settings.unit)}</span>
+    <span class="condition">{describeCode(settings.cached.code)}</span>
+    {#if settings.place}
+      <span class="place">{settings.place}</span>
+    {/if}
+    <span class="age">{t("updatedAgo", [formatAge(settings.cached.fetchedAt)])}</span>
+  </aside>
+{/if}
+
+<style>
+.weather {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  padding: 0.5em 0.75em;
+  border-radius: 0.75em;
+  font-size: calc(1rem * var(--weather-size, 1));
+  text-align: right;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  opacity: var(--reveal-weather, 1);
+  transform-origin: right center;
+  transition:
+    opacity var(--fade-duration) ease,
+    transform var(--hover-duration) ease;
+}
+
+.weather:hover,
+.weather:focus-within {
+  opacity: max(0.9, var(--reveal-weather, 1));
+  transform: scale(1.15);
+}
+
+.temperature {
+  font-size: 1.5em;
+  font-weight: 300;
+  line-height: 1.1;
+}
+
+.condition {
+  font-size: 0.85em;
+}
+
+.place,
+.age {
+  font-size: 0.7em;
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weather {
+    transition: none;
+  }
+}
+</style>
