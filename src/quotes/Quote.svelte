@@ -50,8 +50,8 @@ $effect(() => {
   position: fixed;
   top: var(--quote-top, auto);
   right: var(--quote-right, auto);
-  bottom: var(--quote-bottom, 1.5rem);
-  left: var(--quote-left, 1.5rem);
+  bottom: var(--quote-bottom, 2rem);
+  left: var(--quote-left, 2rem);
   z-index: var(--layer-widget);
   box-sizing: border-box;
   width: min(26rem, calc(100vw - 6rem));

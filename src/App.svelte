@@ -131,39 +131,39 @@ function addError(message: string): void {
 function layoutVars({ horizontal, vertical }: Alignment): string {
   if (vertical === "top") {
     // A centred board leaves the add-category button in the bottom-left corner.
-    const quoteLeft = horizontal === "centre" ? "4.5rem" : "1.5rem";
+    const quoteLeft = horizontal === "centre" ? "4.5rem" : "2rem";
     return (
-      ` --quote-top: auto; --quote-bottom: 1.5rem; --quote-left: ${quoteLeft}; --quote-right: auto;` +
+      ` --quote-top: auto; --quote-bottom: 2rem; --quote-left: ${quoteLeft}; --quote-right: auto;` +
       " --quote-origin: left bottom;" +
-      " --widgets-top: auto; --widgets-bottom: 1.5rem; --widgets-left: auto; --widgets-right: 1.5rem;"
+      " --widgets-top: auto; --widgets-bottom: 2rem; --widgets-left: auto; --widgets-right: 2rem;"
     );
   }
   if (vertical === "bottom") {
     return (
-      " --quote-top: 1.5rem; --quote-bottom: auto; --quote-left: 1.5rem; --quote-right: auto;" +
+      " --quote-top: 2rem; --quote-bottom: auto; --quote-left: 2rem; --quote-right: auto;" +
       " --quote-origin: left top;" +
-      " --widgets-top: 4.5rem; --widgets-bottom: auto; --widgets-left: auto; --widgets-right: 1.5rem;"
+      " --widgets-top: 4.5rem; --widgets-bottom: auto; --widgets-left: auto; --widgets-right: 2rem;"
     );
   }
   if (horizontal === "left") {
     return (
-      " --quote-top: 4.5rem; --quote-bottom: auto; --quote-left: auto; --quote-right: 1.5rem;" +
+      " --quote-top: 4.5rem; --quote-bottom: auto; --quote-left: auto; --quote-right: 2rem;" +
       " --quote-origin: right top;" +
-      " --widgets-top: auto; --widgets-bottom: 1.5rem; --widgets-left: auto; --widgets-right: 1.5rem;"
+      " --widgets-top: auto; --widgets-bottom: 2rem; --widgets-left: auto; --widgets-right: 2rem;"
     );
   }
   if (horizontal === "right") {
     return (
-      " --quote-top: 1.5rem; --quote-bottom: auto; --quote-left: 1.5rem; --quote-right: auto;" +
+      " --quote-top: 2rem; --quote-bottom: auto; --quote-left: 2rem; --quote-right: auto;" +
       " --quote-origin: left top;" +
-      " --widgets-top: auto; --widgets-bottom: 1.5rem; --widgets-left: 1.5rem; --widgets-right: auto;"
+      " --widgets-top: auto; --widgets-bottom: 2rem; --widgets-left: 2rem; --widgets-right: auto;"
     );
   }
   // Bottom-left quote clears the new-category button.
   return (
-    " --quote-top: auto; --quote-bottom: 1.5rem; --quote-left: 4.5rem; --quote-right: auto;" +
+    " --quote-top: auto; --quote-bottom: 2rem; --quote-left: 4.5rem; --quote-right: auto;" +
     " --quote-origin: left bottom;" +
-    " --widgets-top: auto; --widgets-bottom: 1.5rem; --widgets-left: auto; --widgets-right: 1.5rem;"
+    " --widgets-top: auto; --widgets-bottom: 2rem; --widgets-left: auto; --widgets-right: 2rem;"
   );
 }
 
@@ -440,8 +440,8 @@ async function resetAll(): Promise<void> {
 .widgets {
   position: fixed;
   top: var(--widgets-top, auto);
-  right: var(--widgets-right, 1.5rem);
-  bottom: var(--widgets-bottom, 1.5rem);
+  right: var(--widgets-right, 2rem);
+  bottom: var(--widgets-bottom, 2rem);
   left: var(--widgets-left, auto);
   z-index: var(--layer-widget);
   display: flex;
