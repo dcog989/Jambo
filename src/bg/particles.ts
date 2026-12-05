@@ -15,7 +15,7 @@ export interface Particle {
   color: string;
 }
 
-const COLORS = ["249 115 22", "251 191 36", "255 255 255"];
+const COLORS = ["249 115 22", "251 191 36", "253 224 71", "244 63 94", "168 85 247", "125 211 252", "255 255 255"];
 const MARGIN = 6;
 const MIN_LIFE = 8;
 const MAX_LIFE = 22;
@@ -23,8 +23,10 @@ const MAX_FADE_IN = 2;
 const MAX_FADE_OUT = 3;
 const MIN_PEAK = 0.06;
 const PEAK_RANGE = 0.55;
-const SPEED_X = 18;
-const SPEED_Y = 14;
+const MIN_RADIUS = 1;
+const RADIUS_RANGE = 6;
+const SPEED_X = 45;
+const SPEED_Y = 35;
 
 export function particleCount(width: number, height: number): number {
   return Math.round(Math.min(80, Math.max(30, (width * height) / 32_000)));
@@ -68,7 +70,8 @@ function createParticle(width: number, height: number, random: () => number): Pa
     y: random() * height,
     vx: (random() - 0.5) * SPEED_X,
     vy: (random() - 0.5) * SPEED_Y,
-    radius: 0.8 + random() * 1.8,
+    // Squaring skews most spots small and leaves a few large ones.
+    radius: MIN_RADIUS + random() ** 2 * RADIUS_RANGE,
     age: 0,
     life,
     peak,

@@ -480,7 +480,7 @@ export const EASTERN_QUOTES: Quote[] = [
   {
     id: "eastern-069",
     source: "eastern",
-    text: "Arjuna. Thy birth, dear Lord, was in these later days, And bright Vivaswata's preceded time! How shall I comprehend this thing thou sayest, \"From the beginning it was I who taught?\"",
+    text: 'Arjuna. Thy birth, dear Lord, was in these later days, And bright Vivaswata\'s preceded time! How shall I comprehend this thing thou sayest, "From the beginning it was I who taught?"',
     attribution: "Bhagavad Gita",
     note: "trans. Edwin Arnold",
   },
@@ -627,7 +627,7 @@ export const EASTERN_QUOTES: Quote[] = [
   {
     id: "eastern-090",
     source: "eastern",
-    text: "For in this world Being is twofold: the Divided, one; The Undivided, one. All things that live Are \"the Divided.\" That which sits apart, \"The Undivided.\"",
+    text: 'For in this world Being is twofold: the Divided, one; The Undivided, one. All things that live Are "the Divided." That which sits apart, "The Undivided."',
     attribution: "Bhagavad Gita",
     note: "trans. Edwin Arnold",
   },
@@ -662,7 +662,7 @@ export const EASTERN_QUOTES: Quote[] = [
   {
     id: "eastern-095",
     source: "eastern",
-    text: "The gift lovingly given, when one shall say \"Now must I gladly give!\" when he who takes Can render nothing back; made in due place, Due time, and to a meet recipient, Is gift of Sattwan, fair and profitable.",
+    text: 'The gift lovingly given, when one shall say "Now must I gladly give!" when he who takes Can render nothing back; made in due place, Due time, and to a meet recipient, Is gift of Sattwan, fair and profitable.',
     attribution: "Bhagavad Gita",
     note: "trans. Edwin Arnold",
   },

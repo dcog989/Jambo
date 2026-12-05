@@ -249,9 +249,7 @@ function importFirstRun(folders: ImportFolder[]): string {
 async function exportBackup() {
   const background = settings.background;
   const localImages =
-    background.type === "image" && background.source === "local"
-      ? await localImageNames(background.imageIds)
-      : [];
+    background.type === "image" && background.source === "local" ? await localImageNames(background.imageIds) : [];
   const payload = serializeBackup(buildBackup(settings, board, localImages));
   const blob = new Blob([payload], { type: "application/json" });
   const url = URL.createObjectURL(blob);

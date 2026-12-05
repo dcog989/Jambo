@@ -361,7 +361,7 @@ export const TRANSCENDENTAL_QUOTES: Quote[] = [
   {
     id: "transcendental-052",
     source: "transcendental",
-    text: "And with Caesar to take in his hand the army, the empire, and Cleopatra, and say, \"All these will I relinquish if you will show me the fountain of the Nile.\"",
+    text: 'And with Caesar to take in his hand the army, the empire, and Cleopatra, and say, "All these will I relinquish if you will show me the fountain of the Nile."',
     attribution: "Ralph Waldo Emerson",
     note: "New England Reformers.",
   },
@@ -480,7 +480,7 @@ export const TRANSCENDENTAL_QUOTES: Quote[] = [
   {
     id: "transcendental-069",
     source: "transcendental",
-    text: "When Shakespeare is charged with debts to his authors, Landor replies, \"Yet he was more original than his originals. He breathed upon dead bodies and brought them into life.\"",
+    text: 'When Shakespeare is charged with debts to his authors, Landor replies, "Yet he was more original than his originals. He breathed upon dead bodies and brought them into life."',
     attribution: "Ralph Waldo Emerson",
     note: "Letters and Social Aims. Quotation and Originality.",
   },

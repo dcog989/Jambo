@@ -120,11 +120,7 @@ export function isStale(cached: WeatherCache | undefined, now = Date.now(), inte
 
 /** Readings cached before day/night or sun times existed must be fetched again. */
 export function needsRefresh(cached: WeatherCache | undefined, requireSunTimes = false): boolean {
-  return (
-    isStale(cached) ||
-    cached?.isDay === undefined ||
-    (requireSunTimes && (!cached.sunrise || !cached.sunset))
-  );
+  return isStale(cached) || cached?.isDay === undefined || (requireSunTimes && (!cached.sunrise || !cached.sunset));
 }
 
 /** Best-effort day/night fallback while a legacy reading is being refreshed. */

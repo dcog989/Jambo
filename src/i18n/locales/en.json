@@ -130,8 +130,7 @@
   "usingImages": { "message": "Using $1." },
   "noBonjourrLinks": { "message": "No links found in that file." },
   "backup": { "message": "Backup/Restore" },
-  "exportBackup": { "message": "Export backup" },
-  "importBackup": { "message": "Import backup" },
+  "exportSettings": { "message": "Export settings" },
   "importHint": { "message": "Also imports Bonjourr exports; each group becomes a category." },
   "backupContentsHint": {
     "message": "Backups contain link titles, local file paths and wallpaper file names. Wallpaper images are not included."

@@ -801,16 +801,10 @@ async function reset() {
     <fieldset>
       <legend>{t("backup")}</legend>
       <div class="backup-actions">
-        <button type="button" onclick={exportBackup}>{t("exportBackup")}</button>
-        <button type="button" onclick={() => importInput?.click()}>{t("importBackup")}</button>
+        <button type="button" onclick={exportBackup}>{t("exportSettings")}</button>
+        <button type="button" onclick={() => importInput?.click()}>{t("importSettings")}</button>
       </div>
-      <input
-        class="file"
-        type="file"
-        accept="application/json,.json"
-        bind:this={importInput}
-        onchange={chooseImport}
-      >
+      <input class="file" type="file" accept="application/json,.json" bind:this={importInput} onchange={chooseImport}>
       {#if pendingBackup}
         <p class="hint">
           {t("backupSummary", [

@@ -39,7 +39,7 @@ export const STOIC_QUOTES: Quote[] = [
   {
     id: "stoics-006",
     source: "stoics",
-    text: "No state sorrier than that of the man who keeps up a continual round, and pries into \"the secrets of the nether world,\" as saith the poet, and is curious in conjecture of what is in his neighbour's heart.",
+    text: 'No state sorrier than that of the man who keeps up a continual round, and pries into "the secrets of the nether world," as saith the poet, and is curious in conjecture of what is in his neighbour\'s heart.',
     attribution: "Marcus Aurelius",
     note: "Meditations. ii. 13.",
   },
@@ -221,7 +221,7 @@ export const STOIC_QUOTES: Quote[] = [
   {
     id: "stoics-032",
     source: "stoics",
-    text: "\"Let thine occupations be few,\" saith the sage, \"if thou wouldst lead a tranquil life.\"",
+    text: '"Let thine occupations be few," saith the sage, "if thou wouldst lead a tranquil life."',
     attribution: "Marcus Aurelius",
     note: "Meditations. iv. 24.",
   },
@@ -298,7 +298,7 @@ export const STOIC_QUOTES: Quote[] = [
   {
     id: "stoics-043",
     source: "stoics",
-    text: "In the morning, when thou art sluggish at rousing thee, let this thought be present; \"I am rising to a man's work.\"",
+    text: 'In the morning, when thou art sluggish at rousing thee, let this thought be present; "I am rising to a man\'s work."',
     attribution: "Marcus Aurelius",
     note: "Meditations. v. 1.",
   },
@@ -662,14 +662,14 @@ export const STOIC_QUOTES: Quote[] = [
   {
     id: "stoics-095",
     source: "stoics",
-    text: "Shall I show you the muscular training of a philosopher? \"What muscles are those?\"--A will undisappointed; evils avoided; powers daily exercised; careful resolutions; unerring decisions.",
+    text: 'Shall I show you the muscular training of a philosopher? "What muscles are those?"--A will undisappointed; evils avoided; powers daily exercised; careful resolutions; unerring decisions.',
     attribution: "Epictetus",
     note: "Wherein consists the Essence of Good. Chap. viii.",
   },
   {
     id: "stoics-096",
     source: "stoics",
-    text: "Dare to look up to God and say, \"Make use of me for the future as Thou wilt. I am of the same mind; I am one with Thee. I refuse nothing which seems good to Thee. Lead me whither Thou wilt. Clothe me in whatever dress Thou wilt.\"",
+    text: 'Dare to look up to God and say, "Make use of me for the future as Thou wilt. I am of the same mind; I am one with Thee. I refuse nothing which seems good to Thee. Lead me whither Thou wilt. Clothe me in whatever dress Thou wilt."',
     attribution: "Epictetus",
     note: "That we do not study to make Use of the established Principles concerning Good and Evil. Chap. xvi.",
   },

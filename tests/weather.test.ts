@@ -123,5 +123,4 @@ describe("weather helpers", () => {
     expect(requestDue(0, REFRESH_MS - 1)).toBe(false);
     expect(requestDue(0, REFRESH_MS)).toBe(true);
   });
-
 });

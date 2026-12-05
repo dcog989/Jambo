@@ -17,8 +17,7 @@ const LOADERS: Record<QuoteSource, () => Promise<Quote[]>> = {
   eastern: () => import("./corpus/eastern").then((module) => module.EASTERN_QUOTES),
   tao: () => import("./corpus/tao").then((module) => module.TAO_QUOTES),
   persian: () => import("./corpus/persian").then((module) => module.PERSIAN_QUOTES),
-  transcendental: () =>
-    import("./corpus/transcendental").then((module) => module.TRANSCENDENTAL_QUOTES),
+  transcendental: () => import("./corpus/transcendental").then((module) => module.TRANSCENDENTAL_QUOTES),
   proverbs: () => import("./corpus/proverbs").then((module) => module.PROVERB_QUOTES),
   drama: () => import("./corpus/drama").then((module) => module.DRAMA_QUOTES),
   science: () => import("./corpus/science").then((module) => module.SCIENCE_QUOTES),
