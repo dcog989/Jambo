@@ -196,7 +196,7 @@ describe("parseBackup", () => {
   });
 
   it("rejects a foreign file or a newer schema", () => {
-    expect(() => parseBackup({ app: "other", schema: 1, settings: defaultSettings(), board })).toThrow(/not a jambo/);
+    expect(() => parseBackup({ app: "other", schema: 1, settings: defaultSettings(), board })).toThrow(/not a Jambo/);
     expect(() => parseBackup({ app: "jambo", schema: 99, settings: defaultSettings(), board })).toThrow(/newer/);
   });
 

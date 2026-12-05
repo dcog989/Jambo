@@ -2,8 +2,8 @@
 
 ## Project Specifics
 
-- Name: jambo
-- Description: Firefox homepage: fat on features, slim on weight
+- Name: Jambo
+- Description: Jambo, the Firefox homepage: fat on features, slim on weight.
 - Tech: <languages, frameworks, databases, core tools>
 
 ### Environment

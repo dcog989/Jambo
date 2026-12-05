@@ -1,8 +1,8 @@
 {
-  "extensionName": { "message": "jambo" },
-  "extensionDescription": { "message": "Firefox homepage: fat on features, slim on weight." },
-  "appName": { "message": "jambo" },
-  "pageTitle": { "message": "homepage jambo" },
+  "extensionName": { "message": "Jambo" },
+  "extensionDescription": { "message": "Jambo, the Firefox homepage: fat on features, slim on weight." },
+  "appName": { "message": "Jambo" },
+  "pageTitle": { "message": "homepage Jambo" },
   "couldNotSaveBoard": { "message": "Could not save the board." },
   "couldNotSaveSettings": { "message": "Could not save settings." },
   "couldNotCreateCategory": { "message": "Could not create a category." },
@@ -156,12 +156,12 @@
   "logCleared": { "message": "Log cleared." },
   "couldNotExportLog": { "message": "Could not export the log." },
   "reset": { "message": "Reset" },
-  "resetJambo": { "message": "Reset jambo" },
+  "resetJambo": { "message": "Reset Jambo" },
   "resetHint": {
     "message": "Deletes categories, links, link titles, local file paths, settings, wallpaper images, cached icons and weather, link usage and debug logs."
   },
   "resetConfirm": {
-    "message": "Reset jambo? Your categories, links, link titles, local file paths, settings, wallpaper images, cached icons and weather, link usage and debug logs will be deleted. This cannot be undone."
+    "message": "Reset Jambo? Your categories, links, link titles, local file paths, settings, wallpaper images, cached icons and weather, link usage and debug logs will be deleted. This cannot be undone."
   },
   "jamboReset": { "message": "Jambo reset." },
   "couldNotReset": { "message": "Could not reset the data." },
@@ -248,7 +248,7 @@
   "errorCategoryLinks": { "message": "category links must be a list" },
   "errorBoardCategories": { "message": "board must have a categories array" },
   "errorBackupObject": { "message": "backup must be an object" },
-  "errorBackupForeign": { "message": "backup is not a jambo file" },
+  "errorBackupForeign": { "message": "backup is not a Jambo file" },
   "errorBackupSchemaInvalid": { "message": "backup schema is missing or invalid" },
   "errorBackupSchemaNewer": { "message": "backup schema $1 is newer than this build ($2)" },
   "errorStoredSchema": { "message": "stored data uses schema $1; this build supports $2" },

@@ -1,6 +1,6 @@
-# jambo
+# Jambo
 
-Firefox homepage: fat on features, slim on weight.
+Jambo, the Firefox homepage: fat on features, slim on weight.
 
 <!-- screenshots -->
 
@@ -36,11 +36,11 @@ just run
 `just run` builds the extension and opens it with a temporary profile; the add-on is removed when Firefox closes.
 
 > [!NOTE]
-> jambo targets Firefox 153 or newer on desktop. Local file links also need file URL access granted in the add-on's permissions.
+> Jambo targets Firefox 153 or newer on desktop. Local file links also need file URL access granted in the add-on's permissions.
 
 ### Homepage (optional)
 
-Firefox does not let an add-on set the homepage. To also open jambo when Firefox starts:
+Firefox does not let an add-on set the homepage. To also open Jambo when Firefox starts:
 
 1. Open a new tab and copy the `moz-extension://…/index.html` address from the address bar.
 2. Open Settings → Home and set **Homepage and new windows** to that address.
