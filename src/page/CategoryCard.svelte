@@ -305,7 +305,7 @@ function remove() {
           popovertargetaction="hide"
           onclick={() => moveCategory(-1)}
         >
-          {t("moveEarlier")}
+          {t("moveBefore")}
         </button>
         <button
           type="button"
@@ -313,7 +313,7 @@ function remove() {
           popovertargetaction="hide"
           onclick={() => moveCategory(1)}
         >
-          {t("moveLater")}
+          {t("moveAfter")}
         </button>
         <button type="button" popovertarget="category-menu-{category.id}" popovertargetaction="hide" onclick={remove}>
           {t("deleteCategory")}
