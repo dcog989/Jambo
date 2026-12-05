@@ -1,4 +1,4 @@
-import { language, type MessageKey, plural, t, uiLocale } from "../i18n";
+import { language, type MessageKey, t, uiLocale } from "../i18n";
 import type { TemperatureUnit, WeatherCache } from "../model/types";
 
 export const REFRESH_MS = 15 * 60 * 1000;
@@ -136,16 +136,6 @@ export function isDaytime(now = new Date()): boolean {
 /** At most one request per interval, including failed attempts. */
 export function requestDue(lastAttempt: number, now = Date.now(), interval = REFRESH_MS): boolean {
   return now - lastAttempt >= interval;
-}
-
-/** Human-readable age of a cached reading. */
-export function formatAge(fetchedAt: number, now = Date.now()): string {
-  const minutes = Math.floor(Math.max(0, now - fetchedAt) / 60_000);
-  if (minutes < 1) return t("ageJustNow");
-  if (minutes < 60) return plural("ageMinutes", minutes);
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return plural("ageHours", hours);
-  return plural("ageDays", Math.floor(hours / 24));
 }
 
 export function describeCode(code: number): string {

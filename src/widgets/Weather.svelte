@@ -6,7 +6,6 @@ import { logger } from "../platform/log";
 import {
   describeCode,
   fetchWeather,
-  formatAge,
   formatSunTime,
   formatTemperature,
   formatWind,
@@ -156,7 +155,6 @@ $effect(() => {
         {formatWind(settings.cached.windKph, settings.unit)}
       </span>
     {/if}
-    <span class="age">{t("updatedAgo", [formatAge(settings.cached.fetchedAt)])}</span>
   </aside>
 {/if}
 
@@ -206,8 +204,7 @@ $effect(() => {
 }
 
 .place,
-.detail,
-.age {
+.detail {
   font-size: 0.7em;
   opacity: 0.75;
 }

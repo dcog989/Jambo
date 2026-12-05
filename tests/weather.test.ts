@@ -2,7 +2,6 @@ import { describe, expect, it } from "bun:test";
 import {
   describeCode,
   fetchWeather,
-  formatAge,
   formatSunTime,
   formatTemperature,
   formatWind,
@@ -125,11 +124,4 @@ describe("weather helpers", () => {
     expect(requestDue(0, REFRESH_MS)).toBe(true);
   });
 
-  it("formats the age of a cached reading", () => {
-    const now = 1_000_000_000;
-    expect(formatAge(now, now)).toBe("just now");
-    expect(formatAge(now - 5 * 60_000, now)).toBe("5 min ago");
-    expect(formatAge(now - 2 * 3_600_000, now)).toBe("2 hr ago");
-    expect(formatAge(now - 3 * 86_400_000, now)).toBe("3 d ago");
-  });
 });
