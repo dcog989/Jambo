@@ -88,7 +88,10 @@ async function chooseBackup(event: Event) {
 .onboarding {
   display: grid;
   place-content: center;
+  box-sizing: border-box;
   min-height: calc(100vh - 4rem);
+  max-width: 100%;
+  overflow-x: clip;
   text-align: center;
 }
 
@@ -116,7 +119,7 @@ label {
   font-size: 0.85rem;
 }
 
-input {
+form input {
   box-sizing: border-box;
   width: 100%;
 }
@@ -130,16 +133,23 @@ input {
 .import {
   display: grid;
   gap: 0.5rem;
+  min-width: 0;
   width: min(22rem, 80vw);
   margin-top: 1rem;
 }
 
 .file-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem 0.75rem;
   text-align: left;
+}
+
+.file-row input {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .import-title {
