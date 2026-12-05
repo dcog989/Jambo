@@ -17,6 +17,15 @@ describe("backup file", () => {
     expect(restored.board).toEqual(board);
     expect(restored.settings).toEqual(defaultSettings());
   });
+
+  it("keeps local wallpaper names", () => {
+    const board = parseBoard({ categories: [] });
+    const localImages = [{ id: "w1", name: "wallpaper.png" }];
+    const text = serializeBackup(buildBackup(defaultSettings(), board, localImages));
+    const restored = parseBackup(JSON.parse(text));
+
+    expect(restored.localImages).toEqual(localImages);
+  });
 });
 
 describe("mergeBoard", () => {

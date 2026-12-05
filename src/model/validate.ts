@@ -14,6 +14,7 @@ import {
   ICON_SIZE_MAX,
   ICON_SIZE_MIN,
   type Link,
+  type LocalImageInfo,
   MAX_PERIOD_MINUTES,
   normalisePeriodMinutes,
   type QuoteSettings,
@@ -144,8 +145,28 @@ export function parseBackup(raw: unknown): Backup {
 
   const settings = migrateSettings(parseSettings(raw.settings), schema);
   const board = parseBoard(raw.board);
+  const localImages = parseLocalImages(raw.localImages);
 
-  return { app: "jambo", schema: SCHEMA_VERSION, settings, board };
+  return {
+    app: "jambo",
+    schema: SCHEMA_VERSION,
+    settings,
+    board,
+    ...(localImages.length > 0 ? { localImages } : {}),
+  };
+}
+
+function parseLocalImages(value: unknown): LocalImageInfo[] {
+  if (!Array.isArray(value)) return [];
+
+  const images: LocalImageInfo[] = [];
+  for (const item of value) {
+    if (!isRecord(item)) continue;
+    const id = nonEmptyString(item.id);
+    const name = nonEmptyString(item.name);
+    if (id && name) images.push({ id, name });
+  }
+  return images;
 }
 
 function parseColumns(value: unknown, fallback: Columns): Columns {

@@ -1,4 +1,4 @@
-import type { Backup, Board, Link, Settings } from "../model/types";
+import type { Backup, Board, Link, LocalImageInfo, Settings } from "../model/types";
 import { SCHEMA_VERSION } from "../model/types";
 import { normaliseUrl } from "../model/url";
 import { datedFilename } from "../platform/filename";
@@ -12,8 +12,14 @@ export interface MergeResult {
   skipped: number;
 }
 
-export function buildBackup(settings: Settings, board: Board): Backup {
-  return { app: "jambo", schema: SCHEMA_VERSION, settings, board };
+export function buildBackup(settings: Settings, board: Board, localImages: LocalImageInfo[] = []): Backup {
+  return {
+    app: "jambo",
+    schema: SCHEMA_VERSION,
+    settings,
+    board,
+    ...(localImages.length > 0 ? { localImages } : {}),
+  };
 }
 
 export function serializeBackup(backup: Backup): string {

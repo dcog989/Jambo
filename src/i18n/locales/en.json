@@ -137,7 +137,7 @@
   "exportBackup": { "message": "Export backup" },
   "importBackup": { "message": "Import backup" },
   "backupContentsHint": {
-    "message": "Backups contain link titles and local file paths. Wallpaper images are not included."
+    "message": "Backups contain link titles, local file paths and wallpaper file names. Wallpaper images are not included."
   },
   "merge": { "message": "Merge" },
   "replace": { "message": "Replace" },

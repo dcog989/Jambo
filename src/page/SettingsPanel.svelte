@@ -87,7 +87,7 @@ let {
   current: { categories: number; links: number };
   onchange: (next: Settings) => void;
   onimport: (folders: ImportFolder[]) => string;
-  onexport: () => void;
+  onexport: () => Promise<void>;
   onrestore: (backup: Backup, mode: RestoreMode) => string;
   onreset: () => Promise<void>;
 } = $props();
@@ -199,7 +199,7 @@ async function storeLocalFiles(files: File[], period: number, emptyMessage: stri
 
     for (const file of images) {
       const id = crypto.randomUUID();
-      await putWallpaper({ id, source: "local", blob: file, fetchedAt: Date.now() });
+      await putWallpaper({ id, source: "local", blob: file, name: file.name, fetchedAt: Date.now() });
       ids.push(id);
     }
 
@@ -434,10 +434,10 @@ const pendingLinks = $derived(
   pendingBackup?.board.categories.reduce((total, category) => total + category.links.length, 0) ?? 0,
 );
 
-function exportBackup() {
+async function exportBackup() {
   backupError = null;
   try {
-    onexport();
+    await onexport();
     backupMessage = t("backupDownloaded");
   } catch (error) {
     logger.error("backup", "could not create the backup", error);
