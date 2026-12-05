@@ -714,19 +714,7 @@ async function reset() {
     </fieldset>
 
     <fieldset>
-      <legend>{t("effect")}</legend>
-      <label class="row">
-        <span>{t("ambientEffect")}</span>
-        <select onchange={setEffect}>
-          <option value="none" selected={settings.effect === "none"}>{t("none")}</option>
-          <option value="particles" selected={settings.effect === "particles"}>{t("particles")}</option>
-        </select>
-      </label>
-      <p class="hint">{t("particlesHint")}</p>
-    </fieldset>
-
-    <fieldset>
-      <legend>{t("quote")}</legend>
+      <legend>{t("quotes")}</legend>
       <div class="checks">
         {#each QUOTE_SOURCES as source (source.value)}
           <label class="check">
@@ -740,6 +728,18 @@ async function reset() {
         {/each}
       </div>
       <p class="hint">{t("quoteHint")}</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>{t("effects")}</legend>
+      <label class="row">
+        <span>{t("ambientEffect")}</span>
+        <select onchange={setEffect}>
+          <option value="none" selected={settings.effect === "none"}>{t("none")}</option>
+          <option value="particles" selected={settings.effect === "particles"}>{t("particles")}</option>
+        </select>
+      </label>
+      <p class="hint">{t("particlesHint")}</p>
     </fieldset>
 
     <fieldset>
