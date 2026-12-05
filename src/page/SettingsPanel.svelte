@@ -33,7 +33,6 @@ import { clearLog, logFilename, logger, readLog } from "../platform/log";
 import { clearIconCache, deleteWallpaper, putWallpaper } from "../storage/wallpapers";
 import { geocodeCity } from "../weather/client";
 import { formatDate } from "../widgets/format";
-import BookmarkImport from "./BookmarkImport.svelte";
 
 const SURFACE = { r: 23, g: 23, b: 26 };
 const TARGET_LC = 75;
@@ -788,11 +787,6 @@ async function reset() {
       {#if imageError}
         <p class="error" role="alert">{imageError}</p>
       {/if}
-    </fieldset>
-
-    <fieldset>
-      <legend>{t("bookmarks")}</legend>
-      <BookmarkImport {onimport} />
     </fieldset>
 
     <fieldset>

@@ -128,7 +128,6 @@
   "rotateEvery": { "message": "Rotate every (minutes)" },
   "useImages": { "message": "Use images" },
   "usingImages": { "message": "Using $1." },
-  "bookmarks": { "message": "Bookmarks" },
   "importBonjourr": { "message": "Import Bonjourr links" },
   "bonjourrHint": { "message": "Each Bonjourr group becomes a category." },
   "noBonjourrLinks": { "message": "No links found in that file." },
