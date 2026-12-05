@@ -339,7 +339,11 @@ async function resetAll(): Promise<void> {
       </div>
       <Quote settings={settings.quote} />
       {#if board.categories.length === 0 && !boardFailed}
-        <Onboarding onadd={addFirstLink} onimport={importFirstRun} />
+        <Onboarding
+          onadd={addFirstLink}
+          onimport={importFirstRun}
+          onrestore={(backup) => restoreBackup(backup, "replace")}
+        />
       {:else}
         <div class="board-area x-{settings.alignment.horizontal} y-{settings.alignment.vertical}">
           <BoardView {board} {settings} onchange={update} onimport={importSelected} />

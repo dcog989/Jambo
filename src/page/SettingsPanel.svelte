@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { RestoreMode } from "../backup/backup";
+import { readBackupFile } from "../backup/file";
 import { readableForeground, rgbaCss, rgbCss } from "../contrast/apca";
 import { plural, t, uiLocale } from "../i18n";
 import { parseBonjourr } from "../import/bonjourr";
@@ -27,7 +28,6 @@ import {
   WIDGET_SIZE_MIN,
   WIDGET_SIZE_STEP,
 } from "../model/types";
-import { parseBackup } from "../model/validate";
 import { releaseIconAccess, requestHostAccess, requestIconAccess, requestWeatherAccess } from "../platform/browser";
 import { clearLog, logFilename, logger, readLog } from "../platform/log";
 import { clearIconCache, deleteWallpaper, putWallpaper } from "../storage/wallpapers";
@@ -386,7 +386,6 @@ async function importBonjourr(event: Event) {
 }
 
 let pendingBackup = $state<Backup | null>(null);
-let backupFile: HTMLInputElement | undefined = $state();
 
 let backupMessage = $state<string | null>(null);
 let backupError = $state<string | null>(null);
@@ -455,8 +454,7 @@ async function chooseBackup(event: Event) {
   backupMessage = null;
   pendingBackup = null;
   try {
-    if (file.size > 5 * 1024 * 1024) throw new Error(t("backupTooLarge"));
-    pendingBackup = parseBackup(JSON.parse(await file.text()));
+    pendingBackup = await readBackupFile(file);
   } catch (error) {
     logger.warn("backup", "could not read the backup", error);
     backupError = error instanceof Error ? error.message : t("couldNotReadBackup");
@@ -801,9 +799,11 @@ async function reset() {
       <legend>{t("backup")}</legend>
       <div class="backup-actions">
         <button type="button" onclick={exportBackup}>{t("exportBackup")}</button>
-        <button type="button" onclick={() => backupFile?.click()}>{t("importBackup")}</button>
       </div>
-      <input bind:this={backupFile} type="file" accept="application/json,.json" hidden onchange={chooseBackup}>
+      <label class="row">
+        <span>{t("importBackup")}</span>
+        <input type="file" accept="application/json,.json" onchange={chooseBackup}>
+      </label>
       {#if pendingBackup}
         <p class="hint">
           {t("backupSummary", [

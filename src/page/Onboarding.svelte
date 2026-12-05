@@ -1,16 +1,26 @@
 <script lang="ts">
+import { readBackupFile } from "../backup/file";
 import { t } from "../i18n";
 import type { ImportFolder } from "../import/bookmarks";
+import type { Backup } from "../model/types";
+import { logger } from "../platform/log";
 import BookmarkImport from "./BookmarkImport.svelte";
 
 let {
   onadd,
   onimport,
-}: { onadd: (title: string, href: string) => string | null; onimport: (folders: ImportFolder[]) => string } = $props();
+  onrestore,
+}: {
+  onadd: (title: string, href: string) => string | null;
+  onimport: (folders: ImportFolder[]) => string;
+  onrestore: (backup: Backup) => string;
+} = $props();
 
 let title = $state("");
 let href = $state("");
 let error = $state<string | null>(null);
+let restoreMessage = $state<string | null>(null);
+let restoreError = $state<string | null>(null);
 
 function submit(event: SubmitEvent) {
   event.preventDefault();
@@ -18,6 +28,23 @@ function submit(event: SubmitEvent) {
   if (!error) {
     title = "";
     href = "";
+  }
+}
+
+async function chooseBackup(event: Event) {
+  const input = event.currentTarget as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+
+  restoreMessage = null;
+  restoreError = null;
+  try {
+    restoreMessage = onrestore(await readBackupFile(file));
+  } catch (error) {
+    logger.warn("backup", "could not read the backup", error);
+    restoreError = error instanceof Error ? error.message : t("couldNotReadBackup");
+  } finally {
+    input.value = "";
   }
 }
 </script>
@@ -39,6 +66,18 @@ function submit(event: SubmitEvent) {
       <p class="error" role="alert">{error}</p>
     {/if}
   </form>
+  <div class="import">
+    <label class="file-row">
+      <span>{t("importSettings")}</span>
+      <input type="file" accept="application/json,.json" onchange={chooseBackup}>
+    </label>
+    {#if restoreMessage}
+      <p class="hint" role="status">{restoreMessage}</p>
+    {/if}
+    {#if restoreError}
+      <p class="error" role="alert">{restoreError}</p>
+    {/if}
+  </div>
   <div class="import">
     <p class="import-title">{t("importBookmarks")}</p>
     <BookmarkImport {onimport} />
@@ -95,10 +134,25 @@ input {
   margin-top: 1rem;
 }
 
+.file-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  text-align: left;
+}
+
 .import-title {
   margin: 0;
   color: var(--text-muted);
   font-size: 0.85rem;
+  text-align: left;
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
   text-align: left;
 }
 </style>
