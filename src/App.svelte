@@ -122,28 +122,49 @@ function addError(message: string): void {
   if (!errors.includes(message)) errors = [...errors, message];
 }
 
-/** Moves clock, weather and quote to the side opposite the docked categories. */
+/**
+ * Docks clock, weather and quote opposite the categories.
+ * Top/bottom categories move the info blocks to the other edge; a vertically
+ * centred board moves them to the opposite side. Top-right keeps 4.5rem
+ * clearance for the settings button.
+ */
 function layoutVars({ horizontal, vertical }: Alignment): string {
-  if (horizontal === "left") {
+  if (vertical === "top") {
+    // A centred board leaves the add-category button in the bottom-left corner.
+    const quoteLeft = horizontal === "centre" ? "4.5rem" : "1.5rem";
     return (
-      " --quote-right: 1.5rem; --quote-left: auto; --quote-top: 4.5rem;" +
-      " --quote-bottom: auto; --quote-origin: right top;"
-    );
-  }
-  if (horizontal === "right") {
-    return (
-      " --quote-top: 1.5rem; --quote-bottom: auto; --widgets-left: 1.5rem;" +
-      " --widgets-right: auto; --quote-origin: left top;"
+      ` --quote-top: auto; --quote-bottom: 1.5rem; --quote-left: ${quoteLeft}; --quote-right: auto;` +
+      " --quote-origin: left bottom;" +
+      " --widgets-top: auto; --widgets-bottom: 1.5rem; --widgets-left: auto; --widgets-right: 1.5rem;"
     );
   }
   if (vertical === "bottom") {
     return (
-      " --quote-top: 1.5rem; --quote-bottom: auto; --widgets-top: 4.5rem;" +
-      " --widgets-bottom: auto; --quote-origin: left top;"
+      " --quote-top: 1.5rem; --quote-bottom: auto; --quote-left: 1.5rem; --quote-right: auto;" +
+      " --quote-origin: left top;" +
+      " --widgets-top: 4.5rem; --widgets-bottom: auto; --widgets-left: auto; --widgets-right: 1.5rem;"
+    );
+  }
+  if (horizontal === "left") {
+    return (
+      " --quote-top: 4.5rem; --quote-bottom: auto; --quote-left: auto; --quote-right: 1.5rem;" +
+      " --quote-origin: right top;" +
+      " --widgets-top: auto; --widgets-bottom: 1.5rem; --widgets-left: auto; --widgets-right: 1.5rem;"
+    );
+  }
+  if (horizontal === "right") {
+    return (
+      " --quote-top: 1.5rem; --quote-bottom: auto; --quote-left: 1.5rem; --quote-right: auto;" +
+      " --quote-origin: left top;" +
+      " --widgets-top: auto; --widgets-bottom: 1.5rem; --widgets-left: 1.5rem; --widgets-right: auto;"
     );
   }
   // Bottom-left quote clears the new-category button.
-  return " --quote-left: 4.5rem; --quote-origin: left bottom;";
+  return (
+    " --quote-top: auto; --quote-bottom: 1.5rem; --quote-left: 4.5rem; --quote-right: auto;" +
+    " --quote-origin: left bottom;" +
+    " --widgets-top: auto; --widgets-bottom: 1.5rem; --widgets-left: auto; --widgets-right: 1.5rem;"
+  );
 }
 
 async function update(next: Board) {
@@ -424,9 +445,8 @@ async function resetAll(): Promise<void> {
   left: var(--widgets-left, auto);
   z-index: var(--layer-widget);
   display: flex;
-  flex-direction: column;
   align-items: end;
-  gap: 0.5rem;
+  gap: 1rem;
 }
 
 .errors,

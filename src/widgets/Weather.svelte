@@ -7,10 +7,16 @@ import {
   describeCode,
   fetchWeather,
   formatAge,
+  formatSunTime,
   formatTemperature,
+  formatWind,
+  isDaytime,
   isStale,
+  isWindy,
+  needsRefresh,
   REFRESH_MS,
   requestDue,
+  weatherIcon,
 } from "../weather/client";
 
 const LAST_ATTEMPT_KEY = "jambo.weather.lastAttempt";
@@ -22,6 +28,7 @@ let {
 }: { settings: WeatherSettings; background: string; onupdate: (next: WeatherSettings) => void } = $props();
 
 let visible = $state(true);
+let forcedRefresh = false;
 
 const readable = $derived(readableForeground(parseHex(background), 60));
 const style = $derived(
@@ -50,10 +57,10 @@ function rememberAttempt(latitude: number, longitude: number): void {
   }
 }
 
-async function refresh() {
+async function refresh(force = false) {
   if (!settings.enabled || settings.latitude === undefined || settings.longitude === undefined) return;
   if (document.visibilityState !== "visible") return;
-  if (!requestDue(readLastAttempt(settings.latitude, settings.longitude))) {
+  if (!force && !requestDue(readLastAttempt(settings.latitude, settings.longitude))) {
     if (isStale(settings.cached)) visible = false;
     return;
   }
@@ -85,9 +92,16 @@ $effect(() => {
     if (timer !== undefined || document.visibilityState !== "visible") return;
     timer = setInterval(refresh, REFRESH_MS);
   };
+  const refreshIfMissing = () => {
+    const missing = needsRefresh(settings.cached, settings.showSunTimes);
+    if (missing && !forcedRefresh && settings.latitude !== undefined && settings.longitude !== undefined) {
+      forcedRefresh = true;
+      refresh(true);
+    }
+  };
   const onVisibility = () => {
     if (document.visibilityState === "visible") {
-      if (isStale(settings.cached)) refresh();
+      refreshIfMissing();
       start();
     } else {
       stop();
@@ -95,7 +109,7 @@ $effect(() => {
   };
 
   if (document.visibilityState === "visible") {
-    if (isStale(settings.cached)) refresh();
+    refreshIfMissing();
     start();
   }
   document.addEventListener("visibilitychange", onVisibility);
@@ -110,10 +124,37 @@ $effect(() => {
 {#if settings.enabled && settings.cached && visible}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (reveal-on-focus requires the widget itself to be focusable) -->
   <aside class="weather" {style} tabindex="0">
-    <span class="temperature">{formatTemperature(settings.cached.temperatureC, settings.unit)}</span>
+    <span class="reading">
+      <span class="icon" aria-hidden="true">
+        {weatherIcon(settings.cached.code, settings.cached.isDay ?? isDaytime())}
+      </span>
+      <span class="temperature">{formatTemperature(settings.cached.temperatureC, settings.unit)}</span>
+    </span>
     <span class="condition">{describeCode(settings.cached.code)}</span>
     {#if settings.place}
       <span class="place">{settings.place}</span>
+    {/if}
+    {#if settings.showSunTimes}
+      {@const sunrise = formatSunTime(settings.cached.sunrise)}
+      {@const sunset = formatSunTime(settings.cached.sunset)}
+      {#if sunrise && sunset}
+        <span class="detail">
+          <svg class="sun-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M2 12h12M5 12a3 3 0 0 1 6 0M8 8V2M5.5 4.5 8 2l2.5 2.5" />
+          </svg>
+          {sunrise}
+          <svg class="sun-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M2 12h12M5 12a3 3 0 0 1 6 0M8 2v6M5.5 5.5 8 8l2.5-2.5" />
+          </svg>
+          {sunset}
+        </span>
+      {/if}
+    {/if}
+    {#if isWindy(settings.cached.windKph)}
+      <span class="detail">
+        <span aria-hidden="true">🌬️</span>
+        {formatWind(settings.cached.windKph, settings.unit)}
+      </span>
     {/if}
     <span class="age">{t("updatedAgo", [formatAge(settings.cached.fetchedAt)])}</span>
   </aside>
@@ -143,6 +184,17 @@ $effect(() => {
   transform: scale(1.15);
 }
 
+.reading {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+}
+
+.icon {
+  font-size: 1.3em;
+  line-height: 1;
+}
+
 .temperature {
   font-size: 1.5em;
   font-weight: 300;
@@ -154,9 +206,21 @@ $effect(() => {
 }
 
 .place,
+.detail,
 .age {
   font-size: 0.7em;
   opacity: 0.75;
+}
+
+.sun-icon {
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -0.15em;
 }
 
 @media (prefers-reduced-motion: reduce) {

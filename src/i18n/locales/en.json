@@ -219,6 +219,7 @@
   "weatherThunderstorm": { "message": "Thunderstorm" },
   "weatherThunderstormHail": { "message": "Thunderstorm with hail" },
   "weatherThunderstormHeavyHail": { "message": "Thunderstorm with heavy hail" },
+  "sunriseSunset": { "message": "Sunrise and sunset" },
   "ageJustNow": { "message": "just now" },
   "ageMinutes_one": { "message": "$1 min ago" },
   "ageMinutes_other": { "message": "$1 min ago" },

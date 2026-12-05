@@ -276,14 +276,22 @@ function parseWeather(value: unknown, fallback: WeatherSettings): WeatherSetting
     unit: parseTemperatureUnit(value.unit),
     cached: parseWeatherCache(value.cached),
     size: clamp(value.size, WIDGET_SIZE_MIN, WIDGET_SIZE_MAX, fallback.size),
+    showSunTimes: value.showSunTimes === true,
   };
 }
 
 function parseWeatherCache(value: unknown): WeatherCache | undefined {
   if (!isRecord(value)) return undefined;
+  const windKph = finiteNumber(value.windKph);
+  const sunrise = nonEmptyString(value.sunrise);
+  const sunset = nonEmptyString(value.sunset);
   return {
     temperatureC: finiteNumber(value.temperatureC) ?? 0,
     code: intInRange(value.code, 0, 0, 999),
+    ...(windKph !== undefined ? { windKph } : {}),
+    ...(typeof value.isDay === "boolean" ? { isDay: value.isDay } : {}),
+    ...(sunrise ? { sunrise } : {}),
+    ...(sunset ? { sunset } : {}),
     fetchedAt: finiteNumber(value.fetchedAt) ?? 0,
   };
 }

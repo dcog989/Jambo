@@ -142,6 +142,27 @@ describe("parseSettings", () => {
     const settings = parseSettings({ clock: { size: 9 }, weather: { size: 0 } });
     expect(settings.clock.size).toBe(WIDGET_SIZE_MAX);
     expect(settings.weather.size).toBe(WIDGET_SIZE_MIN);
+    expect(settings.weather.showSunTimes).toBe(false);
+  });
+
+  it("keeps the extra weather reading fields", () => {
+    const settings = parseSettings({
+      weather: {
+        showSunTimes: true,
+        cached: {
+          temperatureC: 5,
+          code: 71,
+          windKph: 35,
+          isDay: false,
+          sunrise: "2026-12-05T07:42",
+          sunset: "2026-12-05T16:03",
+          fetchedAt: 1,
+        },
+      },
+    });
+
+    expect(settings.weather.showSunTimes).toBe(true);
+    expect(settings.weather.cached).toMatchObject({ windKph: 35, isDay: false, sunrise: "2026-12-05T07:42" });
   });
 
   it("maps the old single-axis alignment", () => {

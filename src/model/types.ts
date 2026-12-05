@@ -28,7 +28,7 @@ export const ICON_SIZE_MAX = 6;
 export const ICON_SIZE_STEP = 0.25;
 
 export const WIDGET_SIZE_MIN = 0.5;
-export const WIDGET_SIZE_MAX = 2;
+export const WIDGET_SIZE_MAX = 3;
 export const WIDGET_SIZE_STEP = 0.1;
 
 export const MIN_PERIOD_MINUTES = 5;
@@ -67,6 +67,10 @@ export interface ClockSettings {
 export interface WeatherCache {
   temperatureC: number;
   code: number;
+  windKph?: number;
+  isDay?: boolean;
+  sunrise?: string;
+  sunset?: string;
   fetchedAt: number;
 }
 
@@ -78,6 +82,7 @@ export interface WeatherSettings {
   unit: TemperatureUnit;
   cached?: WeatherCache;
   size: number;
+  showSunTimes: boolean;
 }
 
 export interface QuoteSettings {
@@ -155,7 +160,7 @@ export function defaultSettings(): Settings {
     background: { type: "color", color: DEFAULT_BACKGROUND },
     effect: "none",
     clock: { face: "digital", hour12: false, seconds: false, date: false, dateFormat: "system", size: 1 },
-    weather: { enabled: false, unit: "c", size: 1 },
+    weather: { enabled: false, unit: "c", size: 1, showSunTimes: false },
     quote: defaultQuoteSettings(),
   };
 }

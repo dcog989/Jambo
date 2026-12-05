@@ -2,6 +2,7 @@ import { language, type MessageKey, plural, t, uiLocale } from "../i18n";
 import type { TemperatureUnit, WeatherCache } from "../model/types";
 
 export const REFRESH_MS = 15 * 60 * 1000;
+export const WINDY_KPH = 30;
 
 const KELVIN_OFFSET = 273.15;
 
@@ -83,7 +84,10 @@ export async function fetchWeather(
   const url = new URL("https://api.open-meteo.com/v1/forecast");
   url.searchParams.set("latitude", String(latitude));
   url.searchParams.set("longitude", String(longitude));
-  url.searchParams.set("current", "temperature_2m,weather_code");
+  url.searchParams.set("current", "temperature_2m,weather_code,is_day,wind_speed_10m");
+  url.searchParams.set("daily", "sunrise,sunset");
+  url.searchParams.set("forecast_days", "1");
+  url.searchParams.set("timezone", "auto");
 
   const response = await fetcher(url);
   if (!response.ok) throw new Error(t("weatherRequestFailed"));
@@ -94,11 +98,39 @@ export async function fetchWeather(
     throw new Error(t("weatherNotUnderstood"));
   }
 
-  return { temperatureC: current.temperature_2m, code: current.weather_code, fetchedAt: Date.now() };
+  const daily = isRecord(data) && isRecord(data.daily) ? data.daily : undefined;
+  const sunrise = daily && Array.isArray(daily.sunrise) ? daily.sunrise[0] : undefined;
+  const sunset = daily && Array.isArray(daily.sunset) ? daily.sunset[0] : undefined;
+  const windKph = typeof current.wind_speed_10m === "number" ? current.wind_speed_10m : undefined;
+
+  return {
+    temperatureC: current.temperature_2m,
+    code: current.weather_code,
+    ...(windKph !== undefined ? { windKph } : {}),
+    ...(typeof current.is_day === "number" ? { isDay: current.is_day === 1 } : {}),
+    ...(typeof sunrise === "string" ? { sunrise } : {}),
+    ...(typeof sunset === "string" ? { sunset } : {}),
+    fetchedAt: Date.now(),
+  };
 }
 
 export function isStale(cached: WeatherCache | undefined, now = Date.now(), interval = REFRESH_MS): boolean {
   return !cached || now - cached.fetchedAt >= interval;
+}
+
+/** Readings cached before day/night or sun times existed must be fetched again. */
+export function needsRefresh(cached: WeatherCache | undefined, requireSunTimes = false): boolean {
+  return (
+    isStale(cached) ||
+    cached?.isDay === undefined ||
+    (requireSunTimes && (!cached.sunrise || !cached.sunset))
+  );
+}
+
+/** Best-effort day/night fallback while a legacy reading is being refreshed. */
+export function isDaytime(now = new Date()): boolean {
+  const hour = now.getHours();
+  return hour >= 6 && hour < 21;
 }
 
 /** At most one request per interval, including failed attempts. */
@@ -118,6 +150,43 @@ export function formatAge(fetchedAt: number, now = Date.now()): string {
 
 export function describeCode(code: number): string {
   return t(CONDITIONS[code] ?? "weatherUnknown");
+}
+
+export function weatherIcon(code: number, isDay = true): string {
+  if (code === 0) return isDay ? "☀️" : "🌙";
+  if (code === 1) return isDay ? "🌤️" : "🌙";
+  if (code === 2) return isDay ? "⛅" : "☁️";
+  if (code === 3) return "☁️";
+  if (code === 45 || code === 48) return "🌫️";
+  if (code >= 51 && code <= 57) return "🌦️";
+  if (code >= 61 && code <= 67) return "🌧️";
+  if (code >= 71 && code <= 77) return "🌨️";
+  if (code >= 80 && code <= 82) return "🌧️";
+  if (code === 85 || code === 86) return "🌨️";
+  if (code >= 95) return "⛈️";
+  return "❔";
+}
+
+export function isWindy(kph: number | undefined): kph is number {
+  return kph !== undefined && kph >= WINDY_KPH;
+}
+
+export function formatWind(kph: number | undefined, unit: TemperatureUnit, locale = uiLocale()): string | undefined {
+  if (kph === undefined) return undefined;
+  const value = unit === "f" ? kph * 0.621371 : kph;
+  const suffix = unit === "f" ? "mph" : "km/h";
+  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)} ${suffix}`;
+}
+
+/** Formats Open-Meteo's local wall-clock time without shifting it to the browser's timezone. */
+export function formatSunTime(value: string | undefined, locale = uiLocale()): string | undefined {
+  const match = value?.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (!match) return undefined;
+
+  const date = new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5])),
+  );
+  return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).format(date);
 }
 
 export function formatTemperature(celsius: number, unit: TemperatureUnit, locale = uiLocale()): string {
