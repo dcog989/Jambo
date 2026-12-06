@@ -88,7 +88,11 @@ $effect(() => {
 <style>
 .clock {
   box-sizing: border-box;
-  padding: 0.5em 0.75em;
+  /* rem, not em: the outer padding must stay on the page inset when the widget is magnified. */
+  padding: 0.75rem 0.75rem 0;
+  /* End the box on the text's baseline, so the visible bottom meets the page inset like the quote panel. */
+  text-box-trim: trim-end;
+  text-box-edge: cap alphabetic;
   border-radius: 0.75em;
   font-size: calc(1rem * var(--clock-size, 1));
   text-align: right;

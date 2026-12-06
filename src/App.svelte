@@ -486,7 +486,8 @@ async function resetAll(): Promise<void> {
   left: var(--widgets-left, auto);
   z-index: var(--layer-widget);
   display: flex;
-  align-items: last baseline;
+  /* Box bottoms share the inset line, so weather and clock match the quote's bottom edge. */
+  align-items: flex-end;
   gap: 1rem;
 }
 

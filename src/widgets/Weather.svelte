@@ -169,7 +169,8 @@ $effect(() => {
   display: flex;
   flex-direction: column;
   align-items: end;
-  padding: 0.5em 0.75em;
+  /* rem, not em: the outer padding must stay on the page inset when the widget is magnified. */
+  padding: 0.75rem 0.75rem 0;
   border-radius: 0.75em;
   font-size: calc(1rem * var(--weather-size, 1));
   text-align: right;
@@ -215,6 +216,12 @@ $effect(() => {
 .detail {
   font-size: 0.7em;
   opacity: 0.75;
+}
+
+/* A flex container cannot trim its own end edge, so trim the line that sits on the inset. */
+.weather > :last-child {
+  text-box-trim: trim-end;
+  text-box-edge: cap alphabetic;
 }
 
 .sun-icon {
