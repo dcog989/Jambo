@@ -41,9 +41,48 @@ describe("listFolders", () => {
     expect(listFolders(tree)).toEqual([
       { id: "menu", path: "Bookmarks Menu", links: 2 },
       { id: "dev", path: "Bookmarks Menu / Dev", links: 1 },
-      { id: "empty", path: "Bookmarks Menu / Dev / Empty", links: 0 },
       { id: "toolbar", path: "Bookmarks Toolbar", links: 2 },
     ]);
+  });
+
+  it("skips folders without links or a title", () => {
+    const untitled: BookmarkNode[] = [
+      {
+        id: "root2",
+        title: "",
+        children: [
+          {
+            id: "parent",
+            title: "Parent",
+            children: [
+              { id: "nameless", title: "", children: [{ id: "x", title: "X", url: "https://x.test/" }] },
+              { id: "empty", title: "Empty", children: [] },
+            ],
+          },
+        ],
+      },
+    ];
+
+    expect(listFolders(untitled)).toEqual([{ id: "parent", path: "Parent", links: 1 }]);
+  });
+
+  it("keeps a slash in a title apart from a nested folder", () => {
+    const slash: BookmarkNode[] = [
+      {
+        id: "root3",
+        title: "",
+        children: [
+          { id: "flat", title: "A / B", children: [{ id: "x", title: "X", url: "https://x.test/" }] },
+          {
+            id: "a",
+            title: "A",
+            children: [{ id: "b", title: "B", children: [{ id: "y", title: "Y", url: "https://y.test/" }] }],
+          },
+        ],
+      },
+    ];
+
+    expect(listFolders(slash).map((folder) => folder.path)).toEqual(["A ∕ B", "A", "A / B"]);
   });
 });
 
@@ -92,6 +131,23 @@ describe("parseBonjourr", () => {
     expect(parseBonjourr({ about: { version: "22" }, quicklinks: true })).toEqual([]);
     expect(parseBonjourr("not an export")).toEqual([]);
   });
+
+  it("resolves folder ids to titles and keeps folder order", () => {
+    const exported = {
+      linkgroups: { groups: ["default", "Work"] },
+      linksfolder: { _id: "linksfolder", folder: true, order: 0, parent: "default", title: "Tools" },
+      linksnest: { _id: "linksnest", folder: true, order: 1, parent: "linksfolder", title: "Dev" },
+      linksaaa: { parent: "linksfolder", order: 1, title: "Tool", url: "https://tool.test/" },
+      linksbbb: { parent: "linksnest", order: 0, title: "Repo", url: "https://repo.test/" },
+      linksccc: { parent: "Work", order: 0, title: "Work link", url: "https://work.test/" },
+    };
+
+    expect(parseBonjourr(exported)).toEqual([
+      { path: "Work", links: [{ title: "Work link", href: "https://work.test/" }] },
+      { path: "Tools", links: [{ title: "Tool", href: "https://tool.test/" }] },
+      { path: "Tools / Dev", links: [{ title: "Repo", href: "https://repo.test/" }] },
+    ]);
+  });
 });
 
 describe("mergeImports", () => {
@@ -106,6 +162,19 @@ describe("mergeImports", () => {
     expect(result.skipped).toBe(1);
     expect(result.board.groups.find((group) => group.name === "Bookmarks Toolbar")?.links).toHaveLength(2);
     expect(result.board.groups.find((group) => group.name === "Bookmarks Menu")?.links).toHaveLength(1);
+  });
+
+  it("appends new links to a group with the same name", () => {
+    const board = parseBoard({
+      groups: [{ name: "Bookmarks Menu", links: [{ title: "Existing", href: "https://existing.test/" }] }],
+    });
+
+    const result = mergeImports(board, collectImports(tree, ["menu"]));
+    const menu = result.board.groups.filter((group) => group.name === "Bookmarks Menu");
+
+    expect(menu).toHaveLength(1);
+    expect(menu[0]?.links.map((link) => link.href)).toEqual(["https://existing.test/", "https://a.test/"]);
+    expect(result.added).toBe(2);
   });
 
   it("skips unsupported bookmark URLs", () => {
@@ -125,6 +194,20 @@ describe("mergeImports", () => {
     const result = mergeImports(parseBoard({ groups: [] }), folders);
     expect(result.added).toBe(500);
     expect(result.skippedFolders).toBe(1);
+  });
+
+  it("does not charge the folder cap for folders that add no links", () => {
+    const folders = Array.from({ length: 501 }, (_, index) => ({
+      path: `Folder ${index}`,
+      links: [{ title: "Same", href: "https://same.test/" }],
+    }));
+    folders.push({ path: "Late", links: [{ title: "Late", href: "https://late.test/" }] });
+
+    const result = mergeImports(parseBoard({ groups: [] }), folders);
+
+    expect(result.skippedFolders).toBe(0);
+    expect(result.added).toBe(2);
+    expect(result.board.groups.map((group) => group.name)).toContain("Late");
   });
 
   it("caps a run at 5,000 links", () => {

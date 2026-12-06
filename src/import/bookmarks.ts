@@ -5,6 +5,14 @@ import { logger } from "../platform/log";
 export const MAX_IMPORT_FOLDERS = 500;
 export const MAX_IMPORT_LINKS = 5_000;
 
+const PATH_SEPARATOR = " / ";
+/** Titles are joined into paths; escaping a slash keeps "A / B" distinct from folder A > B. */
+const TITLE_SLASH_ESCAPE = "∕"; // U+2215 DIVISION SLASH
+
+export function pathSegment(title: string): string {
+  return title.trim().replaceAll("/", TITLE_SLASH_ESCAPE);
+}
+
 export interface BookmarkNode {
   id: string;
   title: string;
@@ -30,17 +38,18 @@ export interface ImportResult {
   skippedFolders: number;
 }
 
-/** Every folder with a title and at least one link below it, for the picker. */
+/** Every titled folder with at least one link below it, for the picker. */
 export function listFolders(tree: BookmarkNode[]): FolderOption[] {
   const folders: FolderOption[] = [];
 
   const walk = (node: BookmarkNode, parentPath: string[]) => {
-    const title = node.title.trim();
+    const title = pathSegment(node.title);
     const path = title ? [...parentPath, title] : parentPath;
 
     if (Array.isArray(node.children)) {
-      if (path.length > 0) {
-        folders.push({ id: node.id, path: path.join(" / "), links: countLinks(node) });
+      if (title) {
+        const links = countLinks(node);
+        if (links > 0) folders.push({ id: node.id, path: path.join(PATH_SEPARATOR), links });
       }
       for (const child of node.children) walk(child, path);
     }
@@ -60,7 +69,7 @@ export function collectImports(tree: BookmarkNode[], selectedIds: string[]): Imp
   const folders: ImportFolder[] = [];
 
   const walk = (node: BookmarkNode, parentPath: string[], included: boolean) => {
-    const title = node.title.trim();
+    const title = pathSegment(node.title);
     const path = title ? [...parentPath, title] : parentPath;
     if (!Array.isArray(node.children)) return;
 
@@ -70,7 +79,7 @@ export function collectImports(tree: BookmarkNode[], selectedIds: string[]): Imp
       .map((child) => ({ title: child.title, href: child.url ?? "" }));
 
     if (active && links.length > 0 && path.length > 0) {
-      folders.push({ path: path.join(" / "), links });
+      folders.push({ path: path.join(PATH_SEPARATOR), links });
     }
 
     for (const child of node.children) walk(child, path, active);
@@ -108,11 +117,11 @@ export function mergeImports(board: Board, folders: ImportFolder[]): ImportResul
       skippedFolders += 1;
       continue;
     }
-    folderCount += 1;
 
     const links: Link[] = [];
+    const keys = new Set<string>();
     for (const item of folder.links) {
-      if (added >= MAX_IMPORT_LINKS) {
+      if (added + links.length >= MAX_IMPORT_LINKS) {
         skipped += 1;
         continue;
       }
@@ -127,21 +136,25 @@ export function mergeImports(board: Board, folders: ImportFolder[]): ImportResul
       }
 
       const key = normaliseUrl(href);
-      if (seen.has(key)) {
+      if (seen.has(key) || keys.has(key)) {
         skipped += 1;
         continue;
       }
 
-      seen.add(key);
+      keys.add(key);
       links.push({
         id: crypto.randomUUID(),
         title: item.title.trim() || titleFromHref(href),
         href,
       });
-      added += 1;
     }
 
+    // A folder that adds nothing must not spend the cap; a re-run would never get past it.
     if (links.length === 0) continue;
+    folderCount += 1;
+    for (const key of keys) seen.add(key);
+    added += links.length;
+
     const existing = groups.find((group) => group.name === folder.path);
     if (existing) existing.links.push(...links);
     else groups.push({ id: crypto.randomUUID(), name: folder.path, links });
