@@ -258,6 +258,11 @@
   "errorBoardRead": { "message": "groups and links: $1" },
   "errorSettingsUnreadable": { "message": "settings could not be read" },
   "errorBoardUnreadable": { "message": "groups and links could not be read" },
+  "errorStorageRead": { "message": "stored data: $1" },
+  "errorStorageUnreadable": { "message": "stored data could not be read" },
+  "downloadRecovery": { "message": "Download the stored copy" },
+  "noRecoveryCopy": { "message": "No stored copy is available." },
+  "couldNotDownloadRecovery": { "message": "Could not download the stored copy." },
   "wallpaperStorageUnavailable": { "message": "Wallpaper storage is unavailable." },
   "wallpaperRequestFailed": { "message": "Wallpaper request failed." },
   "wallpaperTransactionFailed": { "message": "Wallpaper transaction failed." }

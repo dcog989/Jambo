@@ -22,6 +22,7 @@ import { addGroup, addLink } from "./page/boardOps";
 import Onboarding from "./page/Onboarding.svelte";
 import SettingsPanel from "./page/SettingsPanel.svelte";
 import { hasIconAccess, onStorageChanged, pageStorage, type StorageChange } from "./platform/browser";
+import { datedFilename } from "./platform/filename";
 import { clearLog, logger, setLoggingEnabled } from "./platform/log";
 import Quote from "./quotes/Quote.svelte";
 import { clearState, loadState, STORAGE_KEYS, saveBoard, saveSettings, saveState } from "./storage/state";
@@ -73,12 +74,30 @@ onMount(() => {
     boardFailed = loaded.boardFailed;
     errors = loaded.errors;
     for (const error of loaded.errors) logger.warn("storage", "load error", error);
-    if (loaded.settings.iconSource === "duckduckgo" && !(await hasIconAccess())) {
-      settings = { ...loaded.settings, iconSource: "monogram" };
+
+    stopSync = onStorageChanged(adoptExternalState);
+    // A write from another tab between the read above and this listener would be lost on the next save.
+    if (!loaded.boardFailed) {
+      try {
+        const latest = await storage.get([STORAGE_KEYS.board, STORAGE_KEYS.settings]);
+        adoptExternalState({
+          [STORAGE_KEYS.board]: { newValue: latest[STORAGE_KEYS.board] },
+          [STORAGE_KEYS.settings]: { newValue: latest[STORAGE_KEYS.settings] },
+        });
+      } catch (error) {
+        logger.warn("storage", "could not re-read after listening for changes", error);
+      }
+    }
+
+    if (settings.iconSource === "duckduckgo" && !(await hasIconAccess())) {
+      settings = { ...settings, iconSource: "monogram" };
       addError(t("iconAccessRevoked"));
       logger.warn("permissions", "icon access revoked");
+      // Stored as well, or every load repeats the permission check and the warning.
+      await saveSettings(storage, settings).catch((error) =>
+        logger.warn("storage", "could not save the icon fallback", error),
+      );
     }
-    stopSync = onStorageChanged(adoptExternalState);
     ready = true;
     logger.info("app", "ready");
   })();
@@ -248,12 +267,31 @@ function importFirstRun(folders: ImportFolder[]): string {
 }
 
 function exportBackup() {
-  const payload = serializeBackup(buildBackup(settings, board));
-  const blob = new Blob([payload], { type: "application/json" });
+  downloadJson(serializeBackup(buildBackup(settings, board)), backupFilename());
+}
+
+/** Offers the copy kept when the stored board could not be read back into the app. */
+async function downloadRecovery() {
+  try {
+    const stored = await storage.get([STORAGE_KEYS.boardRecovery]);
+    const copy = stored[STORAGE_KEYS.boardRecovery];
+    if (copy === undefined) {
+      addError(t("noRecoveryCopy"));
+      return;
+    }
+    downloadJson(JSON.stringify(copy, null, 2), datedFilename("jambo-recovery"));
+  } catch (error) {
+    addError(t("couldNotDownloadRecovery"));
+    logger.error("storage", "could not download the stored copy", error);
+  }
+}
+
+function downloadJson(text: string, filename: string): void {
+  const blob = new Blob([text], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = backupFilename();
+  link.download = filename;
   document.body.append(link);
   link.click();
   link.remove();
@@ -311,10 +349,7 @@ async function resetAll(): Promise<void> {
   setLoggingEnabled(false);
   resetUsage();
   clearLocalHousekeeping();
-  await clearState(storage);
-  await clearWallpapers();
-  await clearIconCache();
-  await clearLog();
+  await Promise.all([clearState(storage), clearWallpapers(), clearIconCache(), clearLog()]);
 }
 </script>
 
@@ -331,7 +366,12 @@ async function resetAll(): Promise<void> {
             <p>{error}</p>
           {/each}
         </div>
-        <button type="button" aria-label={t("dismissMessages")} onclick={() => (errors = [])}>×</button>
+        <div class="actions">
+          {#if boardFailed}
+            <button type="button" class="download" onclick={downloadRecovery}>{t("downloadRecovery")}</button>
+          {/if}
+          <button type="button" aria-label={t("dismissMessages")} onclick={() => (errors = [])}>×</button>
+        </div>
       </div>
     {/if}
 
@@ -490,5 +530,17 @@ async function resetAll(): Promise<void> {
 .notice button:hover,
 .notice button:focus-visible {
   background: var(--overlay-hover);
+}
+
+.errors .actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.errors .download {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  white-space: nowrap;
 }
 </style>

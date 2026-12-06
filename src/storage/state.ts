@@ -19,8 +19,29 @@ export interface LoadedState {
   boardFailed: boolean;
 }
 
+/**
+ * Areas whose data could not be read or was written by a newer schema. Saving
+ * over data we could not understand would destroy it, so writes stay off until
+ * an explicit reset.
+ */
+const blockedAreas = new WeakSet<StorageArea>();
+
 export async function loadState(area: StorageArea): Promise<LoadedState> {
-  const stored = await area.get(LOADED_KEYS);
+  blockedAreas.delete(area);
+
+  let stored: Record<string, unknown>;
+  try {
+    stored = await area.get(LOADED_KEYS);
+  } catch (error) {
+    blockedAreas.add(area);
+    return {
+      settings: defaultSettings(),
+      board: { groups: [] },
+      errors: [describe(error, "storage")],
+      boardFailed: true,
+    };
+  }
+
   const errors: string[] = [];
 
   const meta = stored[STORAGE_KEYS.meta];
@@ -30,6 +51,7 @@ export async function loadState(area: StorageArea): Promise<LoadedState> {
   }
 
   if (schema > SCHEMA_VERSION) {
+    blockedAreas.add(area);
     errors.push(t("errorStoredSchema", [String(schema), String(SCHEMA_VERSION)]));
     await keepUnreadableBoard(area, stored[STORAGE_KEYS.board]);
     return { settings: defaultSettings(), board: { groups: [] }, errors, boardFailed: true };
@@ -69,6 +91,7 @@ export async function loadState(area: StorageArea): Promise<LoadedState> {
 }
 
 export async function saveState(area: StorageArea, settings: Settings, board: Board): Promise<void> {
+  if (blockedAreas.has(area)) return;
   await area.set({
     [STORAGE_KEYS.meta]: { schema: SCHEMA_VERSION },
     [STORAGE_KEYS.settings]: storable(settings),
@@ -77,10 +100,12 @@ export async function saveState(area: StorageArea, settings: Settings, board: Bo
 }
 
 export async function saveSettings(area: StorageArea, settings: Settings): Promise<void> {
+  if (blockedAreas.has(area)) return;
   await area.set({ [STORAGE_KEYS.meta]: { schema: SCHEMA_VERSION }, [STORAGE_KEYS.settings]: storable(settings) });
 }
 
 export async function saveBoard(area: StorageArea, board: Board): Promise<void> {
+  if (blockedAreas.has(area)) return;
   await area.set({ [STORAGE_KEYS.meta]: { schema: SCHEMA_VERSION }, [STORAGE_KEYS.board]: storable(board) });
 }
 
@@ -90,6 +115,7 @@ function storable<T>(value: T): T {
 }
 
 export async function clearState(area: StorageArea): Promise<void> {
+  blockedAreas.delete(area);
   await area.remove(Object.values(STORAGE_KEYS));
 }
 
@@ -103,11 +129,15 @@ async function keepUnreadableBoard(area: StorageArea, raw: unknown): Promise<voi
   }
 }
 
-function describe(error: unknown, part: "settings" | "board"): string {
-  if (error instanceof Error) {
-    return t(part === "settings" ? "errorSettingsRead" : "errorBoardRead", [error.message]);
-  }
-  return t(part === "settings" ? "errorSettingsUnreadable" : "errorBoardUnreadable");
+const READ_ERRORS = {
+  storage: ["errorStorageRead", "errorStorageUnreadable"],
+  settings: ["errorSettingsRead", "errorSettingsUnreadable"],
+  board: ["errorBoardRead", "errorBoardUnreadable"],
+} as const;
+
+function describe(error: unknown, part: keyof typeof READ_ERRORS): string {
+  const [read, unreadable] = READ_ERRORS[part];
+  return error instanceof Error ? t(read, [error.message]) : t(unreadable);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
