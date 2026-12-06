@@ -62,7 +62,6 @@ const VERTICAL_ALIGNMENTS = [
   { value: "centre", label: "alignCentre" },
   { value: "bottom", label: "alignBottom" },
 ] as const;
-const DATE_SAMPLE = new Date(2026, 11, 5);
 const QUOTE_SOURCES = [
   { value: "bible", label: "quoteBible" },
   { value: "quran", label: "quoteQuran" },
@@ -79,7 +78,7 @@ const QUOTE_SOURCES = [
 ] as const;
 
 function dateFormatLabel(value: DateFormat): string {
-  return value === "system" ? t("dateFormatSystem") : formatDate(DATE_SAMPLE, value, uiLocale());
+  return value === "system" ? t("dateFormatSystem") : formatDate(previewDate, value, uiLocale());
 }
 
 let {
@@ -104,6 +103,8 @@ let dialog: HTMLDialogElement | undefined = $state();
 let trigger: HTMLButtonElement | undefined = $state();
 let importInput: HTMLInputElement | undefined = $state();
 let imageInput: HTMLInputElement | undefined = $state();
+/** Today, refreshed on open so a panel left mounted overnight shows the right date. */
+let previewDate = $state(new Date());
 
 const colour = $derived(settings.background.type === "color" ? settings.background.color : DEFAULT_BACKGROUND);
 const readable = $derived(readableForeground(SURFACE, TARGET_LC));
@@ -120,6 +121,7 @@ function open() {
   } else {
     imageUrlsText = "";
   }
+  previewDate = new Date();
   dialog?.showModal();
 }
 
