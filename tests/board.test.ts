@@ -8,7 +8,6 @@ import {
   moveLink,
   removeGroup,
   renameGroup,
-  setGroupSpan,
   setLinkIcon,
   updateLink,
 } from "../src/page/boardOps";
@@ -101,11 +100,6 @@ describe("board operations", () => {
   it("updates a link in place and keeps its id", () => {
     const board = updateLink(sample(), "group-a", "a1", "Renamed", "https://a.test/new");
     expect(board.groups[0]?.links[0]).toMatchObject({ id: "a1", title: "Renamed", href: "https://a.test/new" });
-  });
-
-  it("clamps a group span between 1 and 6", () => {
-    expect(setGroupSpan(sample(), "group-a", 9).groups[0]?.span).toBe(6);
-    expect(setGroupSpan(sample(), "group-a", 0).groups[0]?.span).toBe(1);
   });
 
   it("ignores a blank rename", () => {

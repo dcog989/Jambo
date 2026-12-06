@@ -56,6 +56,7 @@ const pageStyle = $derived(
     ` --reveal-settings: ${settings.reveal.settings};` +
     ` --reveal-settings-panel: ${settings.reveal.settingsPanel};` +
     ` --icon-size: ${settings.iconSize}rem;` +
+    ` --board-track-max: ${settings.groupWidth}rem;` +
     ` --clock-size: ${settings.clock.size};` +
     ` --weather-size: ${settings.weather.size};` +
     layoutVars(settings.alignment),
@@ -396,7 +397,6 @@ async function resetAll(): Promise<void> {
 .board-area {
   display: flex;
   flex: 1;
-  --board-track-max: 22rem;
 }
 
 .board-area.x-left {

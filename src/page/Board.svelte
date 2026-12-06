@@ -13,7 +13,6 @@ import {
   removeLink,
   renameGroup,
   setGroupSort,
-  setGroupSpan,
   setLinkIcon,
   updateLink,
 } from "./boardOps";
@@ -53,8 +52,6 @@ $effect(() => {
 function focusOnMount(node: HTMLInputElement) {
   node.focus();
 }
-
-const gridStyle = $derived(settings.columns === "auto" ? "" : `--columns: ${settings.columns}`);
 
 function message(error: unknown): string {
   return error instanceof Error ? error.message : t("couldNotUpdateBoard");
@@ -169,18 +166,12 @@ $effect(() => {
 });
 </script>
 
-<main
-  bind:this={boardElement}
-  class="board"
-  class:icons={settings.showIcons}
-  class:fixed={settings.columns !== "auto"}
-  style={gridStyle}
->
+<main bind:this={boardElement} class="board" class:icons={settings.showIcons}>
   {#each board.groups as group (group.id)}
     <GroupCard
       {group}
       groups={board.groups}
-      maxColumns={settings.columns === "auto" ? 0 : settings.columns}
+      maxIconColumns={settings.iconColumns}
       showIcons={settings.showIcons}
       iconSource={settings.iconSource}
       iconSize={settings.iconSize}
@@ -191,7 +182,6 @@ $effect(() => {
       ondroplink={dropOnLink}
       onrename={(name) => onchange(renameGroup(board, group.id, name))}
       onsort={(sort) => setSort(group.id, sort)}
-      onspan={(span) => onchange(setGroupSpan(board, group.id, span))}
       onremove={() => onchange(removeGroup(board, group.id))}
       onmovegroup={(delta) => moveGroupBy(group.id, delta)}
       onaddlink={(title, href) => addLinkTo(group.id, title, href)}
@@ -248,10 +238,6 @@ $effect(() => {
   gap: 1rem;
 }
 
-.board.fixed {
-  grid-template-columns: repeat(var(--columns), minmax(0, var(--board-track-max, 1fr)));
-}
-
 /* Icon cards size themselves to their icons, so a grid would leave their tracks empty. */
 .board.icons {
   display: flex;
@@ -259,8 +245,7 @@ $effect(() => {
 }
 
 @media (max-width: 720px) {
-  .board,
-  .board.fixed {
+  .board {
     width: 100%;
     grid-template-columns: 1fr;
   }

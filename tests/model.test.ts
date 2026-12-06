@@ -1,6 +1,13 @@
 import { describe, expect, it } from "bun:test";
 import { visibleLinks } from "../src/model/sort";
-import { defaultSettings, SCHEMA_VERSION, WIDGET_SIZE_MAX, WIDGET_SIZE_MIN } from "../src/model/types";
+import {
+  defaultSettings,
+  GROUP_WIDTH_MAX,
+  ICON_COLUMNS_MAX,
+  SCHEMA_VERSION,
+  WIDGET_SIZE_MAX,
+  WIDGET_SIZE_MIN,
+} from "../src/model/types";
 import { parseBackup, parseBoard, parseLink, parseSettings } from "../src/model/validate";
 
 describe("parseLink", () => {
@@ -91,17 +98,19 @@ describe("sort", () => {
 describe("parseSettings", () => {
   it("clamps values to their allowed ranges", () => {
     const settings = parseSettings({
-      columns: 9,
       alignment: { horizontal: "diagonal", vertical: "up" },
       iconSize: 9,
+      iconColumns: 99,
+      groupWidth: 999,
       reveal: { links: 0.05, clock: -1 },
       effect: "matrix",
       clock: { dateFormat: "bogus" },
     });
 
-    expect(settings.columns).toBe("auto");
     expect(settings.alignment).toEqual({ horizontal: "left", vertical: "top" });
     expect(settings.iconSize).toBe(6);
+    expect(settings.iconColumns).toBe(ICON_COLUMNS_MAX);
+    expect(settings.groupWidth).toBe(GROUP_WIDTH_MAX);
     expect(settings.reveal.links).toBe(0.05);
     expect(settings.reveal.clock).toBe(0);
     expect(settings.effect).toBe("none");

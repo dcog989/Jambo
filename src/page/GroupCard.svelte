@@ -11,7 +11,7 @@ import LinkItem from "./LinkItem.svelte";
 let {
   group,
   groups,
-  maxColumns,
+  maxIconColumns,
   showIcons,
   iconSource,
   iconSize,
@@ -22,7 +22,6 @@ let {
   ondroplink,
   onrename,
   onsort,
-  onspan,
   onremove,
   onmovegroup,
   onaddlink,
@@ -34,7 +33,7 @@ let {
 }: {
   group: Group;
   groups: Group[];
-  maxColumns: number;
+  maxIconColumns: number;
   showIcons: boolean;
   iconSource: IconSource;
   iconSize: number;
@@ -45,7 +44,6 @@ let {
   ondroplink: (groupId: string, linkId: string) => void;
   onrename: (name: string) => void;
   onsort: (sort: SortMode) => void;
-  onspan: (span: number) => void;
   onremove: () => void;
   onmovegroup: (delta: number) => void;
   onaddlink: (title: string, href: string) => string | null;
@@ -78,11 +76,10 @@ $effect(() => {
 
 const links = $derived(visibleLinks(group, usage));
 const movable = $derived(group.sort === "manual");
-const span = $derived(maxColumns > 0 ? Math.min(group.span, maxColumns) : 1);
-/** Squarest icon block; the last row may be shorter. */
-const iconColumns = $derived(Math.max(1, Math.ceil(Math.sqrt(links.length + (showIcons && !addingLink ? 1 : 0)))));
-const cardColumns = $derived(Math.max(iconColumns, span));
-const widths = $derived(Array.from({ length: maxColumns }, (_, index) => index + 1));
+/** Squarest icon block; the last row may be shorter, and the setting caps its width. */
+const iconColumns = $derived(
+  Math.min(maxIconColumns, Math.max(1, Math.ceil(Math.sqrt(links.length + (showIcons && !addingLink ? 1 : 0))))),
+);
 const sortOptions = [
   { mode: "manual", label: "manualSort" },
   { mode: "alpha", label: "alphaSort" },
@@ -229,7 +226,7 @@ function remove() {
   class:dragging={dragged}
   class:drop-target={over && dragging !== null && !(dragging.type === "group" && dragging.id === group.id)}
   aria-label={group.name}
-  style="--span: {span}; --card-cols: {cardColumns};"
+  style="--card-cols: {iconColumns};"
   bind:this={section}
   ondragenter={dragOver}
   ondragover={dragOver}
@@ -274,19 +271,6 @@ function remove() {
         ☰
       </button>
       <div id="group-menu-{group.id}" popover class="menu-items" style="position-anchor: --group-menu-{group.id};">
-        {#if maxColumns > 0}
-          <label class="menu-field">
-            <span>{t("widthInColumns")}</span>
-            <select
-              class="width"
-              onchange={(event) => onspan(Number((event.currentTarget as HTMLSelectElement).value))}
-            >
-              {#each widths as width}
-                <option value={width} selected={span === width}>{width}</option>
-              {/each}
-            </select>
-          </label>
-        {/if}
         <p class="menu-heading">{t("sortLinks")}</p>
         {#each sortOptions as option}
           <label class="menu-radio">
@@ -390,15 +374,13 @@ function remove() {
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  grid-column: span var(--span, 1);
   gap: 0.5rem;
   padding: 0.75rem;
   border: 1px solid transparent;
   border-radius: var(--radius-large);
 }
 
-/* Icon view has no titles to widen a card, so each card fits its icon block.
-   The span setting keeps its width as a floor. */
+/* Icon view has no titles to widen a card, so each card fits its icon block. */
 .group.icons {
   --icon-gap: 0.375rem;
   --card-min: 8.5rem;
@@ -418,6 +400,10 @@ function remove() {
   width: min(var(--card-editing), 100%);
 }
 
+.group.icons:has(:global(.link.editing)) .links.icons {
+  width: 100%;
+}
+
 .group::before {
   content: "";
   position: absolute;
@@ -434,12 +420,6 @@ function remove() {
 .group:hover,
 .group:focus-within {
   --group-opacity: max(0.9, var(--reveal-groups, 1));
-}
-
-.width {
-  width: auto;
-  padding: 0.05rem 0.15rem;
-  font-size: 0.7rem;
 }
 
 header {
@@ -532,14 +512,6 @@ header > button:focus-visible,
   font-size: 0.7rem;
 }
 
-.menu-field {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.25rem 0.5rem;
-}
-
 .menu-radio {
   display: flex;
   align-items: center;
@@ -591,7 +563,10 @@ header > button:focus-visible,
 .links.icons {
   display: grid;
   grid-template-columns: repeat(auto-fit, var(--icon-size, 2rem));
+  justify-content: center;
   gap: var(--icon-gap, 0.375rem);
+  width: min(100%, calc(var(--card-cols) * var(--icon-size, 2rem) + (var(--card-cols) - 1) * var(--icon-gap)));
+  margin-inline: auto;
 }
 
 .add-link-panel {
@@ -680,12 +655,6 @@ header > button:focus-visible,
   .add-link-panel,
   .add-link-toggle.icon {
     transition: none;
-  }
-}
-
-@media (max-width: 720px) {
-  .group {
-    grid-column: auto;
   }
 }
 </style>

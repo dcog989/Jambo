@@ -1,7 +1,5 @@
 export const SCHEMA_VERSION = 1;
 
-export type Columns = "auto" | 1 | 2 | 3 | 4 | 5 | 6;
-
 export type HorizontalAlignment = "left" | "centre" | "right";
 
 export type VerticalAlignment = "top" | "centre" | "bottom";
@@ -38,6 +36,13 @@ export type TemperatureUnit = "c" | "f" | "k";
 export const ICON_SIZE_MIN = 1.5;
 export const ICON_SIZE_MAX = 6;
 export const ICON_SIZE_STEP = 0.25;
+
+export const ICON_COLUMNS_MIN = 1;
+export const ICON_COLUMNS_MAX = 8;
+
+export const GROUP_WIDTH_MIN = 18;
+export const GROUP_WIDTH_MAX = 40;
+export const GROUP_WIDTH_STEP = 1;
 
 /** Cap on a link's pasted SVG icon; large enough for any icon, small enough for the stored board. */
 export const ICON_SVG_MAX_BYTES = 5 * 1024;
@@ -105,10 +110,13 @@ export interface QuoteSettings {
 }
 
 export interface Settings {
-  columns: Columns;
   alignment: Alignment;
   showIcons: boolean;
   iconSize: number;
+  /** Cap on icons per row in icon view. */
+  iconColumns: number;
+  /** Cap on a group card's width in title view, in rem. */
+  groupWidth: number;
   iconSource: IconSource;
   debugLog: boolean;
   reveal: RevealSettings;
@@ -137,7 +145,6 @@ export type UsageMap = Record<string, LinkUsage | undefined>;
 export interface Group {
   id: string;
   name: string;
-  span: number;
   sort: SortMode;
   links: Link[];
 }
@@ -167,10 +174,11 @@ export const DEFAULT_BACKGROUND = "#1b1b1f";
 
 export function defaultSettings(): Settings {
   return {
-    columns: "auto",
     alignment: { horizontal: "left", vertical: "top" },
     showIcons: false,
     iconSize: 2,
+    iconColumns: 4,
+    groupWidth: 22,
     iconSource: "monogram",
     debugLog: false,
     reveal: { groups: 1, links: 1, clock: 1, weather: 1, settings: 1, settingsPanel: 1, quote: 1 },

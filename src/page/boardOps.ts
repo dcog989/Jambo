@@ -6,7 +6,6 @@ export function addGroup(board: Board, name: string): Board {
   const group: Group = {
     id: crypto.randomUUID(),
     name: name.trim() || t("untitled"),
-    span: 1,
     sort: "manual",
     links: [],
   };
@@ -23,13 +22,6 @@ export function renameGroup(board: Board, id: string, name: string): Board {
 
 export function setGroupSort(board: Board, id: string, sort: SortMode): Board {
   return { groups: board.groups.map((group) => (group.id === id ? { ...group, sort } : group)) };
-}
-
-export function setGroupSpan(board: Board, id: string, span: number): Board {
-  const value = Math.min(6, Math.max(1, Math.trunc(span)));
-  return {
-    groups: board.groups.map((group) => (group.id === id ? { ...group, span: value } : group)),
-  };
 }
 
 export function removeGroup(board: Board, id: string): Board {

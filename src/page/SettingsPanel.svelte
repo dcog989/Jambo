@@ -8,11 +8,15 @@ import type { ImportFolder } from "../import/bookmarks";
 import {
   type Backup,
   type ClockSettings,
-  type Columns,
   type DateFormat,
   DEFAULT_BACKGROUND,
   type Effect,
+  GROUP_WIDTH_MAX,
+  GROUP_WIDTH_MIN,
+  GROUP_WIDTH_STEP,
   type HorizontalAlignment,
+  ICON_COLUMNS_MAX,
+  ICON_COLUMNS_MIN,
   ICON_SIZE_MAX,
   ICON_SIZE_MIN,
   ICON_SIZE_STEP,
@@ -142,11 +146,6 @@ function closeOnBackdrop(event: PointerEvent) {
   if (outside) close();
 }
 
-function setColumns(event: Event) {
-  const value = (event.currentTarget as HTMLSelectElement).value;
-  onchange({ ...settings, columns: value === "auto" ? "auto" : (Number(value) as Columns) });
-}
-
 function setHorizontalAlignment(event: Event) {
   const horizontal = (event.currentTarget as HTMLSelectElement).value as HorizontalAlignment;
   onchange({ ...settings, alignment: { ...settings.alignment, horizontal } });
@@ -163,6 +162,14 @@ function toggleIcons(event: Event) {
 
 function setIconSize(event: Event) {
   onchange({ ...settings, iconSize: Number((event.currentTarget as HTMLInputElement).value) });
+}
+
+function setIconColumns(event: Event) {
+  onchange({ ...settings, iconColumns: Number((event.currentTarget as HTMLInputElement).value) });
+}
+
+function setGroupWidth(event: Event) {
+  onchange({ ...settings, groupWidth: Number((event.currentTarget as HTMLInputElement).value) });
 }
 
 let iconError = $state<string | null>(null);
@@ -521,39 +528,6 @@ async function reset() {
     </header>
 
     <fieldset>
-      <legend>{t("layout")}</legend>
-      <label class="row">
-        <span>{t("columns")}</span>
-        <select onchange={setColumns}>
-          <option value="auto" selected={settings.columns === "auto"}>{t("auto")}</option>
-          {#each [1, 2, 3, 4, 5, 6] as value}
-            <option {value} selected={settings.columns === value}>{value}</option>
-          {/each}
-        </select>
-      </label>
-      <label class="row">
-        <span>{t("horizontal")}</span>
-        <select onchange={setHorizontalAlignment}>
-          {#each HORIZONTAL_ALIGNMENTS as option (option.value)}
-            <option value={option.value} selected={settings.alignment.horizontal === option.value}>
-              {t(option.label)}
-            </option>
-          {/each}
-        </select>
-      </label>
-      <label class="row">
-        <span>{t("vertical")}</span>
-        <select onchange={setVerticalAlignment}>
-          {#each VERTICAL_ALIGNMENTS as option (option.value)}
-            <option value={option.value} selected={settings.alignment.vertical === option.value}>
-              {t(option.label)}
-            </option>
-          {/each}
-        </select>
-      </label>
-    </fieldset>
-
-    <fieldset>
       <legend>{t("groups")}</legend>
       <label class="row">
         <span>{t("iconsInsteadOfTitles")}</span>
@@ -578,6 +552,53 @@ async function reset() {
           oninput={setIconSize}
         >
         <output>{settings.iconSize}rem</output>
+      </label>
+      {#if settings.showIcons}
+        <label class="row">
+          <span>{t("maxIconColumns")}</span>
+          <input
+            type="range"
+            min={ICON_COLUMNS_MIN}
+            max={ICON_COLUMNS_MAX}
+            step="1"
+            value={settings.iconColumns}
+            oninput={setIconColumns}
+          >
+          <output>{settings.iconColumns}</output>
+        </label>
+      {:else}
+        <label class="row">
+          <span>{t("maxGroupWidth")}</span>
+          <input
+            type="range"
+            min={GROUP_WIDTH_MIN}
+            max={GROUP_WIDTH_MAX}
+            step={GROUP_WIDTH_STEP}
+            value={settings.groupWidth}
+            oninput={setGroupWidth}
+          >
+          <output>{settings.groupWidth}rem</output>
+        </label>
+      {/if}
+      <label class="row">
+        <span>{t("horizontal")}</span>
+        <select onchange={setHorizontalAlignment}>
+          {#each HORIZONTAL_ALIGNMENTS as option (option.value)}
+            <option value={option.value} selected={settings.alignment.horizontal === option.value}>
+              {t(option.label)}
+            </option>
+          {/each}
+        </select>
+      </label>
+      <label class="row">
+        <span>{t("vertical")}</span>
+        <select onchange={setVerticalAlignment}>
+          {#each VERTICAL_ALIGNMENTS as option (option.value)}
+            <option value={option.value} selected={settings.alignment.vertical === option.value}>
+              {t(option.label)}
+            </option>
+          {/each}
+        </select>
       </label>
       {#if settings.showIcons && settings.iconSource === "duckduckgo"}
         <p class="hint">{t("iconPrivacyHint")}</p>

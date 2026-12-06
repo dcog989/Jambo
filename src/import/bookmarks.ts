@@ -144,7 +144,7 @@ export function mergeImports(board: Board, folders: ImportFolder[]): ImportResul
     if (links.length === 0) continue;
     const existing = groups.find((group) => group.name === folder.path);
     if (existing) existing.links.push(...links);
-    else groups.push({ id: crypto.randomUUID(), name: folder.path, span: 1, sort: "manual", links });
+    else groups.push({ id: crypto.randomUUID(), name: folder.path, sort: "manual", links });
   }
 
   return { board: { groups }, added, skipped, skippedFolders };

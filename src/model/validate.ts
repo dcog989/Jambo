@@ -5,12 +5,15 @@ import {
   type Backup,
   type Board,
   type ClockSettings,
-  type Columns,
   type DateFormat,
   DEFAULT_BACKGROUND,
   defaultSettings,
+  GROUP_WIDTH_MAX,
+  GROUP_WIDTH_MIN,
   type Group,
   type HorizontalAlignment,
+  ICON_COLUMNS_MAX,
+  ICON_COLUMNS_MIN,
   ICON_SIZE_MAX,
   ICON_SIZE_MIN,
   ICON_SVG_MAX_BYTES,
@@ -66,10 +69,11 @@ export function parseSettings(raw: unknown): Settings {
   const reveal = isRecord(raw.reveal) ? raw.reveal : {};
 
   return {
-    columns: parseColumns(raw.columns, defaults.columns),
     alignment: parseAlignment(raw.alignment),
     showIcons: raw.showIcons === true,
     iconSize: clamp(raw.iconSize, ICON_SIZE_MIN, ICON_SIZE_MAX, defaults.iconSize),
+    iconColumns: intInRange(raw.iconColumns, defaults.iconColumns, ICON_COLUMNS_MIN, ICON_COLUMNS_MAX),
+    groupWidth: intInRange(raw.groupWidth, defaults.groupWidth, GROUP_WIDTH_MIN, GROUP_WIDTH_MAX),
     iconSource: raw.iconSource === "duckduckgo" ? "duckduckgo" : "monogram",
     debugLog: raw.debugLog === true,
     reveal: {
@@ -126,7 +130,6 @@ export function parseGroup(raw: unknown): Group {
   return {
     id: nonEmptyString(raw.id) ?? crypto.randomUUID(),
     name: nonEmptyString(raw.name)?.trim() ?? t("untitled"),
-    span: intInRange(raw.span, 1, 1, 6),
     sort: SORT_MODES.includes(raw.sort as SortMode) ? (raw.sort as SortMode) : "manual",
     links: Array.isArray(raw.links) ? raw.links.map(parseLink) : [],
   };
@@ -190,14 +193,6 @@ function parseLocalImages(value: unknown): LocalImageInfo[] {
     if (id && name) images.push({ id, name });
   }
   return images;
-}
-
-function parseColumns(value: unknown, fallback: Columns): Columns {
-  if (value === "auto") return "auto";
-  if (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 6) {
-    return value as Columns;
-  }
-  return fallback;
 }
 
 function parseAlignment(value: unknown): Alignment {
