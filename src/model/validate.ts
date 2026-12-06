@@ -4,6 +4,10 @@ import {
   type Background,
   type Backup,
   type Board,
+  CLOCK_FACES,
+  CLOCK_SECONDS,
+  type ClockFace,
+  type ClockSeconds,
   type ClockSettings,
   DATE_FORMATS,
   type DateFormat,
@@ -238,13 +242,26 @@ function parseClock(value: unknown, fallback: ClockSettings): ClockSettings {
   if (!isRecord(value)) return fallback;
 
   return {
-    face: value.face === "analog" ? "analog" : "digital",
+    face: CLOCK_FACES.includes(value.face as ClockFace) ? (value.face as ClockFace) : "digital",
     hour12: value.hour12 === true,
-    seconds: value.seconds === true,
-    date: value.date === true,
-    dateFormat: DATE_FORMATS.includes(value.dateFormat as DateFormat) ? (value.dateFormat as DateFormat) : "system",
+    seconds: parseClockSeconds(value.seconds),
+    date: parseClockDate(value),
     size: clamp(value.size, WIDGET_SIZE_MIN, WIDGET_SIZE_MAX, fallback.size),
   };
+}
+
+/** Tolerates the old boolean flag, which meant ticking seconds when true. */
+function parseClockSeconds(value: unknown): ClockSeconds {
+  if (value === true) return "tick";
+  return CLOCK_SECONDS.includes(value as ClockSeconds) ? (value as ClockSeconds) : "none";
+}
+
+/** Tolerates the old `date` boolean plus `dateFormat` pair. */
+function parseClockDate(value: Record<string, unknown>): DateFormat | "none" {
+  const date = value.date;
+  if (typeof date === "string" && DATE_FORMATS.includes(date as DateFormat)) return date as DateFormat;
+  if (date !== true) return "none";
+  return DATE_FORMATS.includes(value.dateFormat as DateFormat) ? (value.dateFormat as DateFormat) : "system";
 }
 
 function parseWeather(value: unknown, fallback: WeatherSettings): WeatherSettings {

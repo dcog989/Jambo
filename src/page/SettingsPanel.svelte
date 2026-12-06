@@ -8,6 +8,8 @@ import { parseBonjourr } from "../import/bonjourr";
 import type { ImportFolder } from "../import/bookmarks";
 import {
   type Backup,
+  type ClockFace,
+  type ClockSeconds,
   type ClockSettings,
   type DateFormat,
   DEFAULT_BACKGROUND,
@@ -322,11 +324,19 @@ function setClock<K extends keyof ClockSettings>(key: K, value: ClockSettings[K]
 }
 
 function setClockFace(event: Event) {
-  setClock("face", (event.currentTarget as HTMLSelectElement).value as ClockSettings["face"]);
+  setClock("face", (event.currentTarget as HTMLSelectElement).value as ClockFace);
 }
 
 function setDateFormat(event: Event) {
-  setClock("dateFormat", (event.currentTarget as HTMLSelectElement).value as DateFormat);
+  setClock("date", (event.currentTarget as HTMLSelectElement).value as DateFormat | "none");
+}
+
+function setTimeFormat(event: Event) {
+  setClock("hour12", (event.currentTarget as HTMLSelectElement).value === "12");
+}
+
+function setClockSeconds(event: Event) {
+  setClock("seconds", (event.currentTarget as HTMLSelectElement).value as ClockSeconds);
 }
 
 let city = $state("");
@@ -724,6 +734,38 @@ async function reset() {
     <fieldset>
       <legend>{t("clock")}</legend>
       <label class="row">
+        <span>{t("clockFace")}</span>
+        <select onchange={setClockFace}>
+          <option value="none" selected={settings.clock.face === "none"}>{t("none")}</option>
+          <option value="analog" selected={settings.clock.face === "analog"}>{t("analog")}</option>
+          <option value="digital" selected={settings.clock.face === "digital"}>{t("digital")}</option>
+        </select>
+      </label>
+      <label class="row">
+        <span>{t("timeFormat")}</span>
+        <select disabled={settings.clock.face !== "digital"} onchange={setTimeFormat}>
+          <option value="24" selected={!settings.clock.hour12}>{t("hour24")}</option>
+          <option value="12" selected={settings.clock.hour12}>{t("hour12")}</option>
+        </select>
+      </label>
+      <label class="row">
+        <span>{t("seconds")}</span>
+        <select disabled={settings.clock.face === "none"} onchange={setClockSeconds}>
+          <option value="none" selected={settings.clock.seconds === "none"}>{t("none")}</option>
+          <option value="tick" selected={settings.clock.seconds === "tick"}>{t("tick")}</option>
+          <option value="sweep" selected={settings.clock.seconds === "sweep"}>{t("sweep")}</option>
+        </select>
+      </label>
+      <label class="row">
+        <span>{t("date")}</span>
+        <select onchange={setDateFormat}>
+          <option value="none" selected={settings.clock.date === "none"}>{t("none")}</option>
+          {#each DATE_FORMAT_VALUES as format (format)}
+            <option value={format} selected={settings.clock.date === format}>{dateFormatLabel(format)}</option>
+          {/each}
+        </select>
+      </label>
+      <label class="row">
         <span>{t("size")}</span>
         <input
           type="range"
@@ -734,45 +776,6 @@ async function reset() {
           oninput={(event) => setClock("size", Number((event.currentTarget as HTMLInputElement).value))}
         >
         <output>{Math.round(settings.clock.size * 100)}%</output>
-      </label>
-      <label class="row">
-        <span>{t("face")}</span>
-        <select onchange={setClockFace}>
-          <option value="digital" selected={settings.clock.face === "digital"}>{t("digital")}</option>
-          <option value="analog" selected={settings.clock.face === "analog"}>{t("analog")}</option>
-        </select>
-      </label>
-      <label class="row">
-        <span>{t("twelveHour")}</span>
-        <input
-          type="checkbox"
-          checked={settings.clock.hour12}
-          onchange={(event) => setClock("hour12", (event.currentTarget as HTMLInputElement).checked)}
-        >
-      </label>
-      <label class="row">
-        <span>{t("seconds")}</span>
-        <input
-          type="checkbox"
-          checked={settings.clock.seconds}
-          onchange={(event) => setClock("seconds", (event.currentTarget as HTMLInputElement).checked)}
-        >
-      </label>
-      <label class="row">
-        <span>{t("date")}</span>
-        <input
-          type="checkbox"
-          checked={settings.clock.date}
-          onchange={(event) => setClock("date", (event.currentTarget as HTMLInputElement).checked)}
-        >
-      </label>
-      <label class="row">
-        <span>{t("dateFormat")}</span>
-        <select disabled={!settings.clock.date} onchange={setDateFormat}>
-          {#each DATE_FORMAT_VALUES as format (format)}
-            <option value={format} selected={settings.clock.dateFormat === format}>{dateFormatLabel(format)}</option>
-          {/each}
-        </select>
       </label>
     </fieldset>
 

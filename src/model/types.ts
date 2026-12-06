@@ -14,6 +14,12 @@ export interface Alignment {
 export const DATE_FORMATS = ["system", "iso", "dmy", "mdy", "weekday", "long"] as const;
 export type DateFormat = (typeof DATE_FORMATS)[number];
 
+export const CLOCK_FACES = ["none", "analog", "digital"] as const;
+export type ClockFace = (typeof CLOCK_FACES)[number];
+
+export const CLOCK_SECONDS = ["none", "tick", "sweep"] as const;
+export type ClockSeconds = (typeof CLOCK_SECONDS)[number];
+
 export const SORT_MODES = ["manual", "alpha", "most", "recent"] as const;
 export type SortMode = (typeof SORT_MODES)[number];
 
@@ -83,11 +89,11 @@ export interface RevealSettings {
 }
 
 export interface ClockSettings {
-  face: "digital" | "analog";
+  face: ClockFace;
   hour12: boolean;
-  seconds: boolean;
-  date: boolean;
-  dateFormat: DateFormat;
+  seconds: ClockSeconds;
+  /** Shown date format, or "none" for no date. */
+  date: DateFormat | "none";
   size: number;
 }
 
@@ -190,7 +196,7 @@ export function defaultSettings(): Settings {
     reveal: { groups: 1, links: 1, clock: 1, weather: 1, settings: 1, settingsPanel: 1, quote: 1 },
     background: { type: "color", color: DEFAULT_BACKGROUND },
     effect: "none",
-    clock: { face: "digital", hour12: false, seconds: false, date: false, dateFormat: "system", size: 1 },
+    clock: { face: "digital", hour12: false, seconds: "none", date: "none", size: 1 },
     weather: { enabled: false, unit: "c", size: 1, showSunTimes: false },
     quote: defaultQuoteSettings(),
   };

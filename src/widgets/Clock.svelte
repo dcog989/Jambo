@@ -7,10 +7,13 @@ let { settings, background }: { settings: ClockSettings; background: string } = 
 
 let now = $state(new Date());
 
-const period = $derived(settings.seconds ? 1000 : 60000);
-const angles = $derived(clockAngles(now));
+const sweep = $derived(settings.seconds === "sweep" && settings.face === "analog");
+const visible = $derived(settings.face !== "none" || settings.date !== "none");
+/** Sweeping hands repaint every frame; a ticking clock only needs the next second or minute boundary. */
+const period = $derived(settings.face !== "none" && settings.seconds !== "none" ? 1000 : 60000);
+const angles = $derived(clockAngles(now, sweep));
 const time = $derived(formatTime(now, settings));
-const date = $derived(settings.date ? formatDate(now, settings.dateFormat) : "");
+const date = $derived(settings.date !== "none" ? formatDate(now, settings.date) : "");
 const readable = $derived(readableForeground(parseHex(background), 60));
 const style = $derived(
   `color: ${rgbCss(readable.text)};` +
@@ -18,8 +21,12 @@ const style = $derived(
 );
 
 $effect(() => {
+  if (!visible) return;
+
   const step = period;
+  const smooth = sweep;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let frame = 0;
   let stopped = false;
 
   const clear = () => {
@@ -27,18 +34,29 @@ $effect(() => {
       clearTimeout(timer);
       timer = undefined;
     }
+    if (frame !== 0) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
   };
 
   const schedule = () => {
     clear();
     if (stopped || document.visibilityState !== "visible") return;
-    timer = setTimeout(
-      () => {
+    if (smooth) {
+      frame = requestAnimationFrame(() => {
         now = new Date();
         schedule();
-      },
-      step - (Date.now() % step),
-    );
+      });
+    } else {
+      timer = setTimeout(
+        () => {
+          now = new Date();
+          schedule();
+        },
+        step - (Date.now() % step),
+      );
+    }
   };
 
   const onVisibility = () => {
@@ -61,29 +79,31 @@ $effect(() => {
 });
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_tabindex (reveal-on-focus requires the widget itself to be focusable) -->
-<aside class="clock fade-in" {style} tabindex="0">
-  {#if settings.face === "digital"}
-    <div class="time">{time}</div>
-  {:else}
-    <svg viewBox="0 0 100 100" role="img" aria-label={time}>
-      <title>{time}</title>
-      <circle cx="50" cy="50" r="46" class="face" />
-      {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
-        <line x1="50" y1="5" x2="50" y2="9" transform="rotate({index * 30} 50 50)" class="tick" />
-      {/each}
-      <line x1="50" y1="50" x2="50" y2="27" transform="rotate({angles.hour} 50 50)" class="hour" />
-      <line x1="50" y1="50" x2="50" y2="16" transform="rotate({angles.minute} 50 50)" class="minute" />
-      {#if settings.seconds}
-        <line x1="50" y1="56" x2="50" y2="12" transform="rotate({angles.second} 50 50)" class="second" />
-      {/if}
-      <circle cx="50" cy="50" r="2.5" class="pin" />
-    </svg>
-  {/if}
-  {#if date}
-    <div class="date">{date}</div>
-  {/if}
-</aside>
+{#if visible}
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex (reveal-on-focus requires the widget itself to be focusable) -->
+  <aside class="clock fade-in" {style} tabindex="0">
+    {#if settings.face === "digital"}
+      <div class="time">{time}</div>
+    {:else if settings.face === "analog"}
+      <svg viewBox="0 0 100 100" role="img" aria-label={time}>
+        <title>{time}</title>
+        <circle cx="50" cy="50" r="46" class="face" />
+        {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
+          <line x1="50" y1="5" x2="50" y2="9" transform="rotate({index * 30} 50 50)" class="tick" />
+        {/each}
+        <line x1="50" y1="50" x2="50" y2="27" transform="rotate({angles.hour} 50 50)" class="hour" />
+        <line x1="50" y1="50" x2="50" y2="16" transform="rotate({angles.minute} 50 50)" class="minute" />
+        {#if settings.seconds !== "none"}
+          <line x1="50" y1="56" x2="50" y2="12" transform="rotate({angles.second} 50 50)" class="second" />
+        {/if}
+        <circle cx="50" cy="50" r="2.5" class="pin" />
+      </svg>
+    {/if}
+    {#if date}
+      <div class="date">{date}</div>
+    {/if}
+  </aside>
+{/if}
 
 <style>
 .clock {

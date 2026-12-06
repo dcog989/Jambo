@@ -113,7 +113,7 @@ describe("parseSettings", () => {
       groupWidth: 999,
       reveal: { links: 0.05, clock: -1 },
       effect: "bogus",
-      clock: { dateFormat: "bogus" },
+      clock: { face: "bogus", seconds: "sometimes", date: "bogus" },
     });
 
     expect(settings.alignment).toEqual({ horizontal: "left", vertical: "top" });
@@ -124,7 +124,19 @@ describe("parseSettings", () => {
     expect(settings.reveal.links).toBe(0.05);
     expect(settings.reveal.clock).toBe(0);
     expect(settings.effect).toBe("none");
-    expect(settings.clock.dateFormat).toBe("system");
+    expect(settings.clock.face).toBe("digital");
+    expect(settings.clock.seconds).toBe("none");
+    expect(settings.clock.date).toBe("none");
+  });
+
+  it("maps the old clock flags onto the new settings", () => {
+    const settings = parseSettings({ clock: { date: true, dateFormat: "dmy", seconds: true } });
+    expect(settings.clock.date).toBe("dmy");
+    expect(settings.clock.seconds).toBe("tick");
+
+    const hidden = parseSettings({ clock: { date: false, dateFormat: "dmy", seconds: false } });
+    expect(hidden.clock.date).toBe("none");
+    expect(hidden.clock.seconds).toBe("none");
   });
 
   it("keeps an ambient effect it knows", () => {

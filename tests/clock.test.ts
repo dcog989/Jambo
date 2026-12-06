@@ -6,7 +6,7 @@ const date = new Date(2026, 11, 5, 14, 3, 9);
 
 describe("formatTime", () => {
   it("uses 24-hour time by default", () => {
-    expect(formatTime(date, { ...defaultSettings().clock, seconds: true }, "en-GB")).toBe("14:03:09");
+    expect(formatTime(date, { ...defaultSettings().clock, seconds: "tick" }, "en-GB")).toBe("14:03:09");
   });
 
   it("supports 12-hour time", () => {
@@ -40,5 +40,10 @@ describe("clockAngles", () => {
     expect(angles.hour).toBeCloseTo(105.375);
     expect(angles.minute).toBeCloseTo(184.5);
     expect(angles.second).toBe(270);
+  });
+
+  it("includes the milliseconds when sweeping", () => {
+    const angles = clockAngles(new Date(2026, 11, 5, 15, 30, 45, 500), true);
+    expect(angles.second).toBeCloseTo(273);
   });
 });

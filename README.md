@@ -12,7 +12,7 @@ Jambo, the Firefox homepage: fat on features, slim on weight.
 - Import bookmark folders, merged into existing groups without duplicates.
 - Plain colour or image backgrounds: local image files or folders, or HTTPS URLs, with deterministic rotation.
 - Optional dust fairies effect that pauses when the tab is hidden.
-- Digital or analog clock with adjustable size, optional seconds and six date formats.
+- Analog or digital clock, or none, with adjustable size, ticking or sweeping seconds, 12/24-hour time and six date formats.
 - Weather from Open-Meteo, cached for offline display, with condition and wind icons, optional sunrise and sunset, in °C, °F or K, and adjustable size.
 - Optional quotes from bundled public-domain sources.
 - JSON backup export, merge or replace restore, and a full reset.

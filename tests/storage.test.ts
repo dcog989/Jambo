@@ -18,7 +18,7 @@ describe("storage", () => {
   it("round-trips settings and board", async () => {
     const area = new MemoryStorage();
     const settings = defaultSettings();
-    settings.clock.seconds = true;
+    settings.clock.seconds = "tick";
     const board = parseBoard({
       groups: [
         {
@@ -33,7 +33,7 @@ describe("storage", () => {
     const loaded = await loadState(area);
 
     expect(loaded.errors).toEqual([]);
-    expect(loaded.settings.clock.seconds).toBe(true);
+    expect(loaded.settings.clock.seconds).toBe("tick");
     expect(loaded.board).toEqual(board);
   });
 

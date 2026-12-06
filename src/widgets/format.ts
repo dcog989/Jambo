@@ -16,7 +16,7 @@ export function formatTime(date: Date, clock: ClockSettings, locale = uiLocale()
     minute: "2-digit",
     hour12: clock.hour12,
   };
-  if (clock.seconds) options.second = "2-digit";
+  if (clock.seconds !== "none") options.second = "2-digit";
   return new Intl.DateTimeFormat(locale, options).format(date);
 }
 
@@ -39,8 +39,8 @@ export function formatDate(date: Date, format: DateFormat, locale = uiLocale()):
   return format === "weekday" ? `${find("weekday")} ${core}` : core;
 }
 
-export function clockAngles(date: Date): ClockAngles {
-  const second = date.getSeconds();
+export function clockAngles(date: Date, sweep = false): ClockAngles {
+  const second = date.getSeconds() + (sweep ? date.getMilliseconds() / 1000 : 0);
   const minute = date.getMinutes() + second / 60;
   const hour = (date.getHours() % 12) + minute / 60;
   return { hour: hour * 30, minute: minute * 6, second: second * 6 };
