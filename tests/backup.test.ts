@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { backupFilename, buildBackup, mergeBoard, serializeBackup } from "../src/backup/backup";
-import { defaultSettings } from "../src/model/types";
+import { backupFilename, buildBackup, mergeBoard, restorableSettings, serializeBackup } from "../src/backup/backup";
+import { type Background, DEFAULT_BACKGROUND, defaultSettings } from "../src/model/types";
 import { parseBackup, parseBoard } from "../src/model/validate";
 
 describe("backup file", () => {
@@ -61,5 +61,27 @@ describe("mergeBoard", () => {
     expect(result.added).toBe(1);
     expect(result.skipped).toBe(0);
     expect(result.board.groups.map((group) => group.name)).toEqual(["Docs", "New"]);
+  });
+});
+
+describe("restorableSettings", () => {
+  it("replaces a local image background with a colour", () => {
+    const settings = defaultSettings();
+    settings.background = { type: "image", source: "local", imageIds: ["a"], periodMinutes: 0 };
+
+    expect(restorableSettings(settings).background).toEqual({ type: "color", color: DEFAULT_BACKGROUND });
+  });
+
+  it("keeps a remote image background", () => {
+    const settings = defaultSettings();
+    const background: Background = {
+      type: "image",
+      source: "remote",
+      imageUrls: ["https://example.com/a.jpg"],
+      periodMinutes: 60,
+    };
+    settings.background = background;
+
+    expect(restorableSettings(settings).background).toEqual(background);
   });
 });

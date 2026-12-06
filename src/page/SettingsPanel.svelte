@@ -38,6 +38,7 @@ import {
 } from "../model/types";
 import { parseBackup } from "../model/validate";
 import { releaseIconAccess, requestHostAccess, requestIconAccess, requestWeatherAccess } from "../platform/browser";
+import { downloadJson } from "../platform/download";
 import { clearLog, logFilename, logger, readLog } from "../platform/log";
 import { loadEngines, type SearchEngine } from "../search/engines";
 import { clearIconCache, deleteWallpaper, putWallpaper } from "../storage/wallpapers";
@@ -449,15 +450,7 @@ async function exportLog() {
       return;
     }
 
-    const blob = new Blob([JSON.stringify(entries, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = logFilename();
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 0);
+    downloadJson(JSON.stringify(entries, null, 2), logFilename());
     logStatus = t("logExported");
   } catch (error) {
     logger.error("diagnostics", "could not export the log", error);
@@ -519,9 +512,9 @@ function isJamboBackup(data: unknown): boolean {
   return typeof data === "object" && data !== null && (data as { app?: unknown }).app === "jambo";
 }
 
-function restoreStaged() {
+function restoreStaged(mode: RestoreMode) {
   if (!pendingBackup) return;
-  backupMessage = onrestore(pendingBackup, "replace");
+  backupMessage = onrestore(pendingBackup, mode);
   pendingBackup = null;
 }
 
@@ -916,7 +909,8 @@ async function reset() {
           {t("replaceConfirm", [plural("groupCount", current.groups), plural("linkCount", current.links)])}
         </p>
         <div class="backup-actions" id="import-confirm">
-          <button type="button" class="destructive" onclick={restoreStaged}>{t("replace")}</button>
+          <button type="button" class="destructive" onclick={() => restoreStaged("replace")}>{t("replace")}</button>
+          <button type="button" onclick={() => restoreStaged("merge")}>{t("merge")}</button>
           <button type="button" onclick={() => (pendingBackup = null)}>{t("cancel")}</button>
         </div>
       {/if}

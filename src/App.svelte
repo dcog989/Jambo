@@ -1,6 +1,13 @@
 <script lang="ts">
 import { onMount } from "svelte";
-import { backupFilename, buildBackup, mergeBoard, type RestoreMode, serializeBackup } from "./backup/backup";
+import {
+  backupFilename,
+  buildBackup,
+  mergeBoard,
+  restorableSettings,
+  type RestoreMode,
+  serializeBackup,
+} from "./backup/backup";
 import Background from "./bg/Background.svelte";
 import Dust from "./bg/Dust.svelte";
 import Matrix from "./bg/Matrix.svelte";
@@ -26,6 +33,7 @@ import BoardView from "./page/Board.svelte";
 import Onboarding from "./page/Onboarding.svelte";
 import SettingsPanel from "./page/SettingsPanel.svelte";
 import { hasIconAccess, onStorageChanged, pageStorage, type StorageChange } from "./platform/browser";
+import { downloadJson } from "./platform/download";
 import { datedFilename } from "./platform/filename";
 import { clearLog, logger, setLoggingEnabled } from "./platform/log";
 import Quote from "./quotes/Quote.svelte";
@@ -39,6 +47,7 @@ let board = $state<Board>(emptyBoard());
 let settings = $state<Settings>(defaultSettings());
 let ready = $state(false);
 let boardFailed = $state(false);
+let firstRun = $state(false);
 let errors = $state<string[]>([]);
 let notice = $state<string | null>(null);
 let wallpaperSample = $state<WallpaperSample | null>(null);
@@ -80,6 +89,7 @@ onMount(() => {
     board = loaded.board;
     settings = loaded.settings;
     boardFailed = loaded.boardFailed;
+    firstRun = loaded.firstRun;
     errors = loaded.errors;
     for (const error of loaded.errors) logger.warn("storage", "load error", error);
 
@@ -122,12 +132,10 @@ function adoptExternalState(changes: Record<string, StorageChange>): void {
   const boardChange = changes[STORAGE_KEYS.board];
   if (boardChange) {
     if (boardChange.newValue === undefined) {
-      board = emptyBoard();
-      boardFailed = false;
+      replaceBoard(emptyBoard());
     } else {
       try {
-        board = parseBoard(boardChange.newValue);
-        boardFailed = false;
+        replaceBoard(parseBoard(boardChange.newValue));
       } catch (error) {
         logger.warn("storage", "could not adopt the board from another tab", error);
       }
@@ -154,84 +162,77 @@ function addError(message: string): void {
   if (!errors.includes(message)) errors = [...errors, message];
 }
 
+const GAP = "2rem";
+/** Clears the settings button and the add-group button where they share an edge. */
+const CLEARANCE = "4.5rem";
+
+const SEARCH_BOTTOM =
+  ` --search-top: auto; --search-bottom: ${GAP}; --search-left: 50%; --search-right: auto;` +
+  " --search-shift: translateX(-50%);";
+const SEARCH_TOP =
+  ` --search-top: ${GAP}; --search-bottom: auto; --search-left: 50%; --search-right: auto;` +
+  " --search-shift: translateX(-50%);";
+const SEARCH_RIGHT =
+  ` --search-top: 50%; --search-bottom: auto; --search-left: auto; --search-right: ${GAP};` +
+  " --search-shift: translateY(-50%);";
+const SEARCH_LEFT =
+  ` --search-top: 50%; --search-bottom: auto; --search-left: ${GAP}; --search-right: auto;` +
+  " --search-shift: translateY(-50%);";
+
+const QUOTE_BOTTOM_LEFT = (left: string) =>
+  ` --quote-top: auto; --quote-bottom: ${GAP}; --quote-left: ${left}; --quote-right: auto;` +
+  " --quote-origin: left bottom;";
+const QUOTE_TOP_LEFT =
+  ` --quote-top: ${GAP}; --quote-bottom: auto; --quote-left: ${GAP}; --quote-right: auto;` +
+  " --quote-origin: left top;";
+const QUOTE_TOP_RIGHT =
+  ` --quote-top: ${CLEARANCE}; --quote-bottom: auto; --quote-left: auto; --quote-right: ${GAP};` +
+  " --quote-origin: right top;";
+
+const WIDGETS_BOTTOM_RIGHT =
+  ` --widgets-top: auto; --widgets-bottom: ${GAP}; --widgets-left: auto; --widgets-right: ${GAP};` +
+  " --widgets-origin: right bottom;";
+const WIDGETS_BOTTOM_LEFT =
+  ` --widgets-top: auto; --widgets-bottom: ${GAP}; --widgets-left: ${GAP}; --widgets-right: auto;` +
+  " --widgets-origin: left bottom;";
+const WIDGETS_TOP_RIGHT =
+  ` --widgets-top: ${CLEARANCE}; --widgets-bottom: auto; --widgets-left: auto; --widgets-right: ${GAP};` +
+  " --widgets-origin: right top;";
+
 /**
  * Docks clock, weather and quote opposite the groups.
  * Top/bottom groups move the info blocks to the other edge; a vertically
- * centred board moves them to the opposite side. Top-right keeps 4.5rem
- * clearance for the settings button.
+ * centred board moves them to the opposite side.
  * The search bar sits centred between the quote and the weather widgets.
  */
 function layoutVars({ horizontal, vertical }: Alignment): string {
-  let search: string;
-  if (vertical === "top" || (vertical === "centre" && horizontal === "centre")) {
-    search =
-      " --search-top: auto; --search-bottom: 2rem; --search-left: 50%; --search-right: auto;" +
-      " --search-shift: translateX(-50%);";
-  } else if (vertical === "bottom") {
-    search =
-      " --search-top: 2rem; --search-bottom: auto; --search-left: 50%; --search-right: auto;" +
-      " --search-shift: translateX(-50%);";
-  } else if (horizontal === "left") {
-    search =
-      " --search-top: 50%; --search-bottom: auto; --search-left: auto; --search-right: 2rem;" +
-      " --search-shift: translateY(-50%);";
-  } else {
-    search =
-      " --search-top: 50%; --search-bottom: auto; --search-left: 2rem; --search-right: auto;" +
-      " --search-shift: translateY(-50%);";
-  }
-
   if (vertical === "top") {
     // A centred board leaves the add-group button in the bottom-left corner.
-    const quoteLeft = horizontal === "centre" ? "4.5rem" : "2rem";
-    return (
-      ` --quote-top: auto; --quote-bottom: 2rem; --quote-left: ${quoteLeft}; --quote-right: auto;` +
-      " --quote-origin: left bottom;" +
-      " --widgets-top: auto; --widgets-bottom: 2rem; --widgets-left: auto; --widgets-right: 2rem;" +
-      " --widgets-origin: right bottom;" +
-      search
-    );
+    return QUOTE_BOTTOM_LEFT(horizontal === "centre" ? CLEARANCE : GAP) + WIDGETS_BOTTOM_RIGHT + SEARCH_BOTTOM;
   }
-  if (vertical === "bottom") {
-    return (
-      " --quote-top: 2rem; --quote-bottom: auto; --quote-left: 2rem; --quote-right: auto;" +
-      " --quote-origin: left top;" +
-      " --widgets-top: 4.5rem; --widgets-bottom: auto; --widgets-left: auto; --widgets-right: 2rem;" +
-      " --widgets-origin: right top;" +
-      search
-    );
-  }
-  if (horizontal === "left") {
-    return (
-      " --quote-top: 4.5rem; --quote-bottom: auto; --quote-left: auto; --quote-right: 2rem;" +
-      " --quote-origin: right top;" +
-      " --widgets-top: auto; --widgets-bottom: 2rem; --widgets-left: auto; --widgets-right: 2rem;" +
-      " --widgets-origin: right bottom;" +
-      search
-    );
-  }
-  if (horizontal === "right") {
-    return (
-      " --quote-top: 2rem; --quote-bottom: auto; --quote-left: 2rem; --quote-right: auto;" +
-      " --quote-origin: left top;" +
-      " --widgets-top: auto; --widgets-bottom: 2rem; --widgets-left: 2rem; --widgets-right: auto;" +
-      " --widgets-origin: left bottom;" +
-      search
-    );
-  }
-  // Bottom-left quote clears the new-group button.
-  return (
-    " --quote-top: auto; --quote-bottom: 2rem; --quote-left: 4.5rem; --quote-right: auto;" +
-    " --quote-origin: left bottom;" +
-    " --widgets-top: auto; --widgets-bottom: 2rem; --widgets-left: auto; --widgets-right: 2rem;" +
-    " --widgets-origin: right bottom;" +
-    search
-  );
+  if (vertical === "bottom") return QUOTE_TOP_LEFT + WIDGETS_TOP_RIGHT + SEARCH_TOP;
+  if (horizontal === "left") return QUOTE_TOP_RIGHT + WIDGETS_BOTTOM_RIGHT + SEARCH_RIGHT;
+  if (horizontal === "right") return QUOTE_TOP_LEFT + WIDGETS_BOTTOM_LEFT + SEARCH_LEFT;
+  return QUOTE_BOTTOM_LEFT(CLEARANCE) + WIDGETS_BOTTOM_RIGHT + SEARCH_BOTTOM;
+}
+
+/** Link ids of a board, for pruning usage counts. */
+function linkIds(next: Board): Set<string> {
+  return new Set(next.groups.flatMap((group) => group.links.map((link) => link.id)));
+}
+
+/** Replaces the board and drops the failure state and usage counts of the old one. */
+function replaceBoard(next: Board): void {
+  board = next;
+  boardFailed = false;
+  errors = [];
+  pruneUsage(linkIds(next));
 }
 
 async function update(next: Board) {
   board = next;
-  pruneUsage(new Set(next.groups.flatMap((group) => group.links.map((link) => link.id))));
+  firstRun = false;
+  pruneUsage(linkIds(next));
   try {
     await saveBoard(storage, next);
   } catch (error) {
@@ -243,6 +244,7 @@ async function update(next: Board) {
 async function updateSettings(next: Settings) {
   const previous = settings.background;
   settings = next;
+  firstRun = false;
   setLoggingEnabled(next.debugLog);
   try {
     await saveSettings(storage, next);
@@ -272,8 +274,13 @@ async function discardUnusedLocalImages(previous: Settings["background"], next: 
 
 /** Seeds the default page from the onboarding, then persists it. */
 function startDefaultPage(): void {
-  board = starterBoard();
-  settings = starterSettings();
+  replaceBoard(starterBoard());
+  // Only a fresh install gets the starter look; a returning user keeps their settings.
+  if (firstRun) {
+    settings = starterSettings();
+    setLoggingEnabled(settings.debugLog);
+    firstRun = false;
+  }
   wallpaperSample = null;
   void saveState(storage, settings, board).catch((error) => {
     addError(t("couldNotSaveBoard"));
@@ -327,42 +334,27 @@ async function downloadRecovery() {
   }
 }
 
-function downloadJson(text: string, filename: string): void {
-  const blob = new Blob([text], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
-}
-
-function restorableSettings(source: Settings): Settings {
-  if (source.background.type === "image" && source.background.source === "local") {
-    return { ...source, background: { type: "color", color: DEFAULT_BACKGROUND } };
-  }
-  return source;
-}
-
 function restoreBackup(backup: Backup, mode: RestoreMode): string {
   const previous = settings.background;
   const restored = restorableSettings(backup.settings);
-  let nextBoard = backup.board;
-  let message = t("restoredGroups", [plural("groupCount", backup.board.groups.length)]);
+  const merged = mode === "merge" ? mergeBoard(board, backup.board) : null;
+  const nextBoard = merged?.board ?? backup.board;
+  const message = merged
+    ? t("importSummaryLinks", [linkCount(merged.added), linkCount(merged.skipped)])
+    : t("restoredGroups", [plural("groupCount", backup.board.groups.length)]);
 
-  if (mode === "merge") {
-    const result = mergeBoard(board, backup.board);
-    nextBoard = result.board;
-    message = t("importSummaryLinks", [linkCount(result.added), linkCount(result.skipped)]);
+  replaceBoard(nextBoard);
+  // A merge adds groups only; the current settings and wallpaper stay as they are.
+  if (!merged) {
+    settings = restored;
+    setLoggingEnabled(restored.debugLog);
+    wallpaperSample = null;
   }
 
-  board = nextBoard;
-  settings = restored;
-  wallpaperSample = null;
-  void saveState(storage, restored, nextBoard)
-    .then(() => discardUnusedLocalImages(previous, restored.background))
+  void saveState(storage, settings, nextBoard)
+    .then(() => {
+      if (!merged) return discardUnusedLocalImages(previous, restored.background);
+    })
     .catch((error) => {
       addError(t("couldNotSaveRestored"));
       logger.error("storage", "save restored backup failed", error);
@@ -383,9 +375,8 @@ function clearLocalHousekeeping(): void {
 }
 
 async function resetAll(): Promise<void> {
-  board = emptyBoard();
+  replaceBoard(emptyBoard());
   settings = defaultSettings();
-  boardFailed = false;
   wallpaperSample = null;
   setLoggingEnabled(false);
   resetUsage();

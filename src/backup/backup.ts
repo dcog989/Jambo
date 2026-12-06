@@ -1,10 +1,17 @@
-import type { Backup, Board, Link, Settings } from "../model/types";
-import { SCHEMA_VERSION } from "../model/types";
+import { type Backup, type Board, DEFAULT_BACKGROUND, type Link, SCHEMA_VERSION, type Settings } from "../model/types";
 import { normaliseUrl } from "../model/url";
 import { datedFilename } from "../platform/filename";
 import { logger } from "../platform/log";
 
 export type RestoreMode = "merge" | "replace";
+
+/** A local image blob is not part of a backup, so its background falls back to a plain colour. */
+export function restorableSettings(source: Settings): Settings {
+  if (source.background.type === "image" && source.background.source === "local") {
+    return { ...source, background: { type: "color", color: DEFAULT_BACKGROUND } };
+  }
+  return source;
+}
 
 export interface MergeResult {
   board: Board;

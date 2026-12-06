@@ -20,7 +20,7 @@
   "restoredGroups": { "message": "Restored $1." },
   "backupSummary": { "message": "Backup: $1, $2." },
   "replaceConfirm": {
-    "message": "Replace groups and links? The current $1 and $2 will be deleted. Settings are restored from the backup."
+    "message": "Replace deletes the current $1 and $2 and restores the backup settings. Merge adds the backup groups and links and keeps your settings."
   },
   "onboardingHeading": { "message": "Welcome to Jambo homepage" },
   "startDefaultPage": { "message": "Start with default page" },
@@ -150,6 +150,7 @@
     "message": "Backups contain settings, groups/links, and image URLs. Local wallpaper images cannot be saved."
   },
   "replace": { "message": "Replace" },
+  "merge": { "message": "Merge" },
   "backupDownloaded": { "message": "Backup downloaded." },
   "backupTooLarge": { "message": "Backup is larger than 5 MB." },
   "couldNotReadBackup": { "message": "Could not read the backup." },

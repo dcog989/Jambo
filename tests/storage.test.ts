@@ -11,6 +11,7 @@ describe("storage", () => {
     const stored = await area.get([STORAGE_KEYS.meta, STORAGE_KEYS.board]);
 
     expect(loaded.errors).toEqual([]);
+    expect(loaded.firstRun).toBe(true);
     expect(stored[STORAGE_KEYS.meta]).toEqual({ schema: SCHEMA_VERSION });
     expect(stored[STORAGE_KEYS.board]).toEqual(emptyBoard());
   });
@@ -33,6 +34,7 @@ describe("storage", () => {
     const loaded = await loadState(area);
 
     expect(loaded.errors).toEqual([]);
+    expect(loaded.firstRun).toBe(false);
     expect(loaded.settings.clock.seconds).toBe("tick");
     expect(loaded.board).toEqual(board);
   });

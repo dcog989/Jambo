@@ -17,6 +17,8 @@ export interface LoadedState {
   board: Board;
   errors: string[];
   boardFailed: boolean;
+  /** The store held no data, so this is a fresh install. */
+  firstRun: boolean;
 }
 
 /**
@@ -39,6 +41,7 @@ export async function loadState(area: StorageArea): Promise<LoadedState> {
       board: { groups: [] },
       errors: [describe(error, "storage")],
       boardFailed: true,
+      firstRun: false,
     };
   }
 
@@ -54,7 +57,7 @@ export async function loadState(area: StorageArea): Promise<LoadedState> {
     blockedAreas.add(area);
     errors.push(t("errorStoredSchema", [String(schema), String(SCHEMA_VERSION)]));
     await keepUnreadableBoard(area, stored[STORAGE_KEYS.board]);
-    return { settings: defaultSettings(), board: { groups: [] }, errors, boardFailed: true };
+    return { settings: defaultSettings(), board: { groups: [] }, errors, boardFailed: true, firstRun: false };
   }
 
   let settings = defaultSettings();
@@ -79,7 +82,8 @@ export async function loadState(area: StorageArea): Promise<LoadedState> {
   }
 
   // Never overwrite unreadable data: only persist when everything parsed.
-  if (meta === undefined && errors.length === 0) {
+  const firstRun = meta === undefined && errors.length === 0;
+  if (firstRun) {
     try {
       await saveState(area, settings, board);
     } catch {
@@ -87,7 +91,7 @@ export async function loadState(area: StorageArea): Promise<LoadedState> {
     }
   }
 
-  return { settings, board, errors, boardFailed };
+  return { settings, board, errors, boardFailed, firstRun };
 }
 
 export async function saveState(area: StorageArea, settings: Settings, board: Board): Promise<void> {
