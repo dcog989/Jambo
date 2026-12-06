@@ -93,7 +93,7 @@
   "monogram": { "message": "Monogram" },
   "remote": { "message": "Remote" },
   "iconPrivacyHint": {
-    "message": "Favicons come from DuckDuckGo, then Google when it has the sharper icon, then the site itself."
+    "message": "Favicons are picked from best of DuckDuckGo, Google, then the site itself."
   },
   "iconAccessDenied": { "message": "Allow browsing activity to load remote icons." },
   "clearIconCache": { "message": "Clear icon cache" },
@@ -137,7 +137,7 @@
   "exportSettings": { "message": "Export settings" },
   "importHint": { "message": "Also imports Bonjourr exports, one group per parent." },
   "backupContentsHint": {
-    "message": "Backups contain link titles and local file paths. Local wallpaper images cannot be saved."
+    "message": "Backups contain settings, groups/links, and image URLs. Local wallpaper images cannot be saved."
   },
   "merge": { "message": "Merge" },
   "replace": { "message": "Replace" },
@@ -150,7 +150,7 @@
   "exportLog": { "message": "Export log" },
   "clearLog": { "message": "Clear log" },
   "logHint": {
-    "message": "Stored locally and never sent. URLs and quoted names are redacted; the log keeps the last 200 entries."
+    "message": "Stored locally only. URLs and quoted names are redacted; the log keeps the last 200 entries."
   },
   "logEmpty": { "message": "No log entries." },
   "logExported": { "message": "Log downloaded." },
@@ -159,10 +159,10 @@
   "reset": { "message": "Reset" },
   "resetJambo": { "message": "Reset Jambo" },
   "resetHint": {
-    "message": "Deletes groups, links, link titles, local file paths, settings, wallpaper images, cached icons and weather, link usage and debug logs."
+    "message": "Deletes all settings, groups, links, images, icons, and logs."
   },
   "resetConfirm": {
-    "message": "Reset Jambo? All groups, links, link titles, local file paths, settings, wallpaper images, cached icons and weather, link usage and debug logs will be deleted. This cannot be undone."
+    "message": "Reset Jambo? All settings, groups, links, images, icons, and logs will be deleted."
   },
   "jamboReset": { "message": "Jambo reset." },
   "couldNotReset": { "message": "Could not reset the data." },
