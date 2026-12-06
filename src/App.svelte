@@ -514,12 +514,12 @@ async function resetAll(): Promise<void> {
 
 .errors {
   background: #7f1d1d;
-  color: #fef2f2;
+  color: #ffffff;
 }
 
 .notice {
-  background: #1f2937;
-  color: #f9fafb;
+  background: #262626;
+  color: #f2f2f2;
 }
 
 .errors p,

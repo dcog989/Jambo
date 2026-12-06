@@ -7,9 +7,9 @@
   --danger: #fca5a5;
   --danger-surface: #b91c1c;
   --danger-surface-hover: #991b1b;
-  --surface: rgb(24, 24, 28);
-  --surface-raised: #1a1a1e;
-  --surface-active: rgb(40, 40, 46);
+  --surface: rgb(24, 24, 24);
+  --surface-raised: #1a1a1a;
+  --surface-active: rgb(40, 40, 40);
   --border: rgba(255, 255, 255, 0.12);
   --border-strong: rgba(255, 255, 255, 0.2);
   --control-border: rgba(255, 255, 255, 0.25);
@@ -163,6 +163,8 @@ fieldset {
   padding: 0.75rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-medium);
+  /* Slightly lighter than the panel surface, so sections read as grouped. */
+  background: var(--surface-raised);
 }
 
 legend {

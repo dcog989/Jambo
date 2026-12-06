@@ -151,7 +151,7 @@ svg {
 }
 
 .face {
-  fill: rgba(24, 24, 28, 0.75);
+  fill: rgba(24, 24, 24, 0.75);
   stroke: currentColor;
   stroke-opacity: 0.35;
 }

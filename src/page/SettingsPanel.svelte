@@ -43,7 +43,7 @@ import { clearIconCache, deleteWallpaper, putWallpaper } from "../storage/wallpa
 import { geocodeCity } from "../weather/client";
 import { formatDate } from "../widgets/format";
 
-const SURFACE = { r: 23, g: 23, b: 26 };
+const SURFACE = { r: 23, g: 23, b: 23 };
 const TARGET_LC = 75;
 const DEFAULT_SLIDESHOW_PERIOD_MINUTES = 60;
 const REVEAL_STEPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
@@ -545,12 +545,43 @@ async function reset() {
     </header>
 
     <fieldset>
+      <legend>{t("visuals")}</legend>
+      <label class="row">
+        <span>{t("accentColour")}</span>
+        <input type="color" value={settings.accent} onchange={setAccent}>
+      </label>
+      <label class="row">
+        <span>{t("backgroundColour")}</span>
+        <input type="color" value={colour} onchange={setBackground}>
+      </label>
+      <label class="row">
+        <span>{t("ambientEffect")}</span>
+        <select onchange={setEffect}>
+          <option value="none" selected={settings.effect === "none"}>{t("none")}</option>
+          <option value="matrix" selected={settings.effect === "matrix"}>{t("matrix")}</option>
+          <option value="dust" selected={settings.effect === "dust"}>{t("dust")}</option>
+          <option value="rain" selected={settings.effect === "rain"}>{t("rain")}</option>
+          <option value="snow" selected={settings.effect === "snow"}>{t("snow")}</option>
+          <option value="spotlights" selected={settings.effect === "spotlights"}>{t("spotlights")}</option>
+        </select>
+      </label>
+    </fieldset>
+
+    <fieldset>
       <legend>{t("groups")}</legend>
       <label class="row">
         <span>{t("linkFormat")}</span>
         <select onchange={setLinkFormat}>
           <option value="text" selected={!settings.showIcons}>{t("text")}</option>
           <option value="icons" selected={settings.showIcons}>{t("icons")}</option>
+        </select>
+      </label>
+      <label class="row">
+        <span>{t("sortLinks")}</span>
+        <select onchange={setSort}>
+          {#each SORT_OPTIONS as option (option.mode)}
+            <option value={option.mode} selected={settings.sort === option.mode}>{t(option.label)}</option>
+          {/each}
         </select>
       </label>
       <label class="row">
@@ -596,14 +627,6 @@ async function reset() {
           </select>
         </span>
       </div>
-      <label class="row">
-        <span>{t("sortLinks")}</span>
-        <select onchange={setSort}>
-          {#each SORT_OPTIONS as option (option.mode)}
-            <option value={option.mode} selected={settings.sort === option.mode}>{t(option.label)}</option>
-          {/each}
-        </select>
-      </label>
     </fieldset>
 
     <fieldset disabled={!settings.showIcons}>
@@ -634,29 +657,6 @@ async function reset() {
       {#if iconError}
         <p class="error" role="alert">{iconError}</p>
       {/if}
-    </fieldset>
-
-    <fieldset>
-      <legend>{t("visuals")}</legend>
-      <label class="row">
-        <span>{t("accentColour")}</span>
-        <input type="color" value={settings.accent} onchange={setAccent}>
-      </label>
-      <label class="row">
-        <span>{t("backgroundColour")}</span>
-        <input type="color" value={colour} onchange={setBackground}>
-      </label>
-      <label class="row">
-        <span>{t("ambientEffect")}</span>
-        <select onchange={setEffect}>
-          <option value="none" selected={settings.effect === "none"}>{t("none")}</option>
-          <option value="matrix" selected={settings.effect === "matrix"}>{t("matrix")}</option>
-          <option value="dust" selected={settings.effect === "dust"}>{t("dust")}</option>
-          <option value="rain" selected={settings.effect === "rain"}>{t("rain")}</option>
-          <option value="snow" selected={settings.effect === "snow"}>{t("snow")}</option>
-          <option value="spotlights" selected={settings.effect === "spotlights"}>{t("spotlights")}</option>
-        </select>
-      </label>
     </fieldset>
 
     <fieldset>

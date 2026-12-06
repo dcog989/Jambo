@@ -44,7 +44,7 @@
   "groupNameLabel": { "message": "Group name" },
   "renameGroup": { "message": "Click to rename group" },
   "numberOfLinks": { "message": "Number of links" },
-  "sortLinks": { "message": "Sort links" },
+  "sortLinks": { "message": "Links sorted" },
   "moveBefore": { "message": "Move before" },
   "moveAfter": { "message": "Move after" },
   "deleteGroup": { "message": "Delete group" },

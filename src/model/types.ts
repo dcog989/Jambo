@@ -178,7 +178,7 @@ export function defaultQuoteSettings(): QuoteSettings {
   return { sources: [] };
 }
 
-export const DEFAULT_BACKGROUND = "#1b1b1f";
+export const DEFAULT_BACKGROUND = "#1b1b1b";
 export const DEFAULT_ACCENT = "#fc7e00";
 
 export function defaultSettings(): Settings {
