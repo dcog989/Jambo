@@ -6,6 +6,7 @@ import { MemoryStorage } from "./memory";
 interface PermissionsApi {
   request(permissions: { permissions?: string[]; origins?: string[]; data_collection?: string[] }): Promise<boolean>;
   remove(permissions: { permissions?: string[]; origins?: string[]; data_collection?: string[] }): Promise<boolean>;
+  contains(permissions: { permissions?: string[]; origins?: string[]; data_collection?: string[] }): Promise<boolean>;
   getAll(): Promise<{ data_collection?: string[] }>;
 }
 
@@ -111,7 +112,8 @@ export async function hasIconAccess(): Promise<boolean> {
 
   try {
     const granted = await api.permissions.getAll();
-    return granted.data_collection?.includes(ICON_DATA) ?? false;
+    if (!(granted.data_collection?.includes(ICON_DATA) ?? false)) return false;
+    return await api.permissions.contains({ origins: ICON_ORIGINS });
   } catch (error) {
     logger.warn("permissions", "could not read granted permissions", error);
     return false;
