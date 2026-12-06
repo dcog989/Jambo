@@ -2,7 +2,7 @@ import type { ImportFolder } from "./bookmarks";
 
 /**
  * Bonjourr saves every quick link as a top-level object with a `parent` group
- * name. Each group becomes a category, ordered as Bonjourr lists its groups.
+ * name. Each parent group becomes a Jambo group, ordered as Bonjourr lists them.
  */
 export function parseBonjourr(data: unknown): ImportFolder[] {
   if (!isRecord(data)) return [];

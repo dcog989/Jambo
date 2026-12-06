@@ -10,7 +10,7 @@ describe("backup file", () => {
 
   it("round-trips through parseBackup", () => {
     const board = parseBoard({
-      categories: [{ name: "Docs", links: [{ title: "Jambo", href: "https://example.com" }] }],
+      groups: [{ name: "Docs", links: [{ title: "Jambo", href: "https://example.com" }] }],
     });
     const text = serializeBackup(buildBackup(defaultSettings(), board));
     const restored = parseBackup(JSON.parse(text));
@@ -19,7 +19,7 @@ describe("backup file", () => {
   });
 
   it("keeps local wallpaper names", () => {
-    const board = parseBoard({ categories: [] });
+    const board = parseBoard({ groups: [] });
     const localImages = [{ id: "w1", name: "wallpaper.png" }];
     const text = serializeBackup(buildBackup(defaultSettings(), board, localImages));
     const restored = parseBackup(JSON.parse(text));
@@ -30,7 +30,7 @@ describe("backup file", () => {
 
 describe("mergeBoard", () => {
   const local = parseBoard({
-    categories: [
+    groups: [
       {
         id: "c1",
         name: "Docs",
@@ -41,7 +41,7 @@ describe("mergeBoard", () => {
 
   it("skips duplicates by id and normalised URL", () => {
     const incoming = parseBoard({
-      categories: [
+      groups: [
         {
           id: "c1",
           name: "Docs",
@@ -57,18 +57,18 @@ describe("mergeBoard", () => {
     const result = mergeBoard(local, incoming);
     expect(result.added).toBe(1);
     expect(result.skipped).toBe(2);
-    expect(result.board.categories).toHaveLength(1);
-    expect(result.board.categories[0]?.links.map((link) => link.title)).toEqual(["A", "B"]);
+    expect(result.board.groups).toHaveLength(1);
+    expect(result.board.groups[0]?.links.map((link) => link.title)).toEqual(["A", "B"]);
   });
 
-  it("adds unknown categories and links", () => {
+  it("adds unknown groups and links", () => {
     const incoming = parseBoard({
-      categories: [{ id: "c2", name: "New", links: [{ id: "l2", title: "B", href: "https://b.test/" }] }],
+      groups: [{ id: "c2", name: "New", links: [{ id: "l2", title: "B", href: "https://b.test/" }] }],
     });
 
     const result = mergeBoard(local, incoming);
     expect(result.added).toBe(1);
     expect(result.skipped).toBe(0);
-    expect(result.board.categories.map((category) => category.name)).toEqual(["Docs", "New"]);
+    expect(result.board.groups.map((group) => group.name)).toEqual(["Docs", "New"]);
   });
 });

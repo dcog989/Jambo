@@ -2,15 +2,15 @@
 import { plural, t } from "../i18n";
 import type { ImportFolder } from "../import/bookmarks";
 import { visibleLinks } from "../model/sort";
-import type { Category, IconSource, SortMode } from "../model/types";
+import type { Group, IconSource, SortMode } from "../model/types";
 import { usage } from "../model/usage.svelte.js";
 import BookmarkImport from "./BookmarkImport.svelte";
 import type { DragItem } from "./drag";
 import LinkItem from "./LinkItem.svelte";
 
 let {
-  category,
-  categories,
+  group,
+  groups,
   maxColumns,
   showIcons,
   iconSource,
@@ -18,13 +18,13 @@ let {
   dragging,
   ondragstart,
   ondragend,
-  ondropcategory,
+  ondropgroup,
   ondroplink,
   onrename,
   onsort,
   onspan,
   onremove,
-  onmovecategory,
+  onmovegroup,
   onaddlink,
   onupdatelink,
   onsetlinkicon,
@@ -32,8 +32,8 @@ let {
   onmovelink,
   onimport,
 }: {
-  category: Category;
-  categories: Category[];
+  group: Group;
+  groups: Group[];
   maxColumns: number;
   showIcons: boolean;
   iconSource: IconSource;
@@ -41,15 +41,15 @@ let {
   dragging: DragItem | null;
   ondragstart: (item: DragItem) => void;
   ondragend: () => void;
-  ondropcategory: (categoryId: string, after: boolean) => void;
-  ondroplink: (categoryId: string, linkId: string) => void;
+  ondropgroup: (groupId: string, after: boolean) => void;
+  ondroplink: (groupId: string, linkId: string) => void;
   onrename: (name: string) => void;
   onsort: (sort: SortMode) => void;
   onspan: (span: number) => void;
   onremove: () => void;
-  onmovecategory: (delta: number) => void;
+  onmovegroup: (delta: number) => void;
   onaddlink: (title: string, href: string) => string | null;
-  onupdatelink: (linkId: string, title: string, href: string, categoryId: string) => string | null;
+  onupdatelink: (linkId: string, title: string, href: string, groupId: string) => string | null;
   onsetlinkicon: (linkId: string, svg: string | undefined) => void;
   onremovelink: (linkId: string) => void;
   onmovelink: (linkId: string, delta: number) => void;
@@ -76,13 +76,11 @@ $effect(() => {
   return () => document.removeEventListener("pointerdown", closeOnPointerDown);
 });
 
-const links = $derived(visibleLinks(category, usage));
-const movable = $derived(category.sort === "manual");
-const span = $derived(maxColumns > 0 ? Math.min(category.span, maxColumns) : 1);
+const links = $derived(visibleLinks(group, usage));
+const movable = $derived(group.sort === "manual");
+const span = $derived(maxColumns > 0 ? Math.min(group.span, maxColumns) : 1);
 /** Squarest icon block; the last row may be shorter. */
-const iconColumns = $derived(
-  Math.max(1, Math.ceil(Math.sqrt(links.length + (showIcons && !addingLink ? 1 : 0)))),
-);
+const iconColumns = $derived(Math.max(1, Math.ceil(Math.sqrt(links.length + (showIcons && !addingLink ? 1 : 0)))));
 const cardColumns = $derived(Math.max(iconColumns, span));
 const widths = $derived(Array.from({ length: maxColumns }, (_, index) => index + 1));
 const sortOptions = [
@@ -98,7 +96,7 @@ function focusOnMount(node: HTMLInputElement) {
 }
 
 function startRename() {
-  draftName = category.name;
+  draftName = group.name;
   renaming = true;
 }
 
@@ -119,11 +117,11 @@ let over = $state(false);
 let ghost: HTMLElement | null = null;
 
 function startDrag(event: DragEvent) {
-  event.dataTransfer?.setData("text/plain", category.id);
+  event.dataTransfer?.setData("text/plain", group.id);
   if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
   showGhost(event);
   dragged = true;
-  ondragstart({ type: "category", id: category.id });
+  ondragstart({ type: "group", id: group.id });
 }
 
 /**
@@ -170,7 +168,7 @@ function drop(event: DragEvent) {
   event.stopPropagation();
   over = false;
   const rect = section?.getBoundingClientRect();
-  ondropcategory(category.id, rect ? event.clientX > rect.left + rect.width / 2 : false);
+  ondropgroup(group.id, rect ? event.clientX > rect.left + rect.width / 2 : false);
 }
 
 function startAddLink() {
@@ -197,14 +195,14 @@ function addLinkFromForm(event: SubmitEvent) {
 }
 
 function confirmRemove() {
-  const linksLabel = plural("linkCount", category.links.length);
-  if (confirm(t("deleteCategoryConfirm", [category.name, linksLabel]))) {
+  const linksLabel = plural("linkCount", group.links.length);
+  if (confirm(t("deleteGroupConfirm", [group.name, linksLabel]))) {
     onremove();
   }
 }
 
-function moveCategory(delta: number) {
-  onmovecategory(delta);
+function moveGroup(delta: number) {
+  onmovegroup(delta);
 }
 
 function remove() {
@@ -217,7 +215,7 @@ function remove() {
     class="add-link-toggle"
     class:icon={showIcons}
     type="button"
-    aria-label={t("addLinkTo", [category.name])}
+    aria-label={t("addLinkTo", [group.name])}
     title={t("addLink")}
     onclick={startAddLink}
   >
@@ -226,11 +224,11 @@ function remove() {
 {/snippet}
 
 <section
-  class="category"
+  class="group"
   class:icons={showIcons}
   class:dragging={dragged}
-  class:drop-target={over && dragging !== null && !(dragging.type === "category" && dragging.id === category.id)}
-  aria-label={category.name}
+  class:drop-target={over && dragging !== null && !(dragging.type === "group" && dragging.id === group.id)}
+  aria-label={group.name}
   style="--span: {span}; --card-cols: {cardColumns};"
   bind:this={section}
   ondragenter={dragOver}
@@ -244,7 +242,7 @@ function remove() {
         <input
           use:focusOnMount
           bind:value={draftName}
-          aria-label={t("categoryNameLabel")}
+          aria-label={t("groupNameLabel")}
           onblur={() => submitRename()}
           onkeydown={(event) => {
             if (event.key === "Escape") cancelRename();
@@ -259,28 +257,23 @@ function remove() {
         ondragstart={startDrag}
         ondragend={endDrag}
         onclick={startRename}
-        title={t("renameCategory")}
+        title={t("renameGroup")}
       >
-        {category.name}
+        {group.name}
       </button>
     {/if}
-    <span class="count" title={t("numberOfLinks")}>{category.links.length}</span>
+    <span class="count" title={t("numberOfLinks")}>{group.links.length}</span>
     <div class="menu">
       <button
         type="button"
-        popovertarget="category-menu-{category.id}"
-        style="anchor-name: --category-menu-{category.id};"
-        aria-label={t("actionsFor", [category.name])}
+        popovertarget="group-menu-{group.id}"
+        style="anchor-name: --group-menu-{group.id};"
+        aria-label={t("actionsFor", [group.name])}
         title={t("actions")}
       >
         ☰
       </button>
-      <div
-        id="category-menu-{category.id}"
-        popover
-        class="menu-items"
-        style="position-anchor: --category-menu-{category.id};"
-      >
+      <div id="group-menu-{group.id}" popover class="menu-items" style="position-anchor: --group-menu-{group.id};">
         {#if maxColumns > 0}
           <label class="menu-field">
             <span>{t("widthInColumns")}</span>
@@ -299,9 +292,9 @@ function remove() {
           <label class="menu-radio">
             <input
               type="radio"
-              name="sort-{category.id}"
+              name="sort-{group.id}"
               value={option.mode}
-              checked={category.sort === option.mode}
+              checked={group.sort === option.mode}
               onchange={() => onsort(option.mode)}
             >
             {t(option.label)}
@@ -309,22 +302,22 @@ function remove() {
         {/each}
         <button
           type="button"
-          popovertarget="category-menu-{category.id}"
+          popovertarget="group-menu-{group.id}"
           popovertargetaction="hide"
-          onclick={() => moveCategory(-1)}
+          onclick={() => moveGroup(-1)}
         >
           {t("moveBefore")}
         </button>
         <button
           type="button"
-          popovertarget="category-menu-{category.id}"
+          popovertarget="group-menu-{group.id}"
           popovertargetaction="hide"
-          onclick={() => moveCategory(1)}
+          onclick={() => moveGroup(1)}
         >
           {t("moveAfter")}
         </button>
-        <button type="button" popovertarget="category-menu-{category.id}" popovertargetaction="hide" onclick={remove}>
-          {t("deleteCategory")}
+        <button type="button" popovertarget="group-menu-{group.id}" popovertargetaction="hide" onclick={remove}>
+          {t("deleteGroup")}
         </button>
       </div>
     </div>
@@ -334,8 +327,8 @@ function remove() {
     {#each links as link (link.id)}
       <LinkItem
         {link}
-        categoryId={category.id}
-        {categories}
+        groupId={group.id}
+        {groups}
         {movable}
         {showIcons}
         {iconSource}
@@ -343,8 +336,8 @@ function remove() {
         {dragging}
         {ondragstart}
         {ondragend}
-        ondrop={(linkId) => ondroplink(category.id, linkId)}
-        onupdate={(linkId, title, href, targetCategoryId) => onupdatelink(linkId, title, href, targetCategoryId)}
+        ondrop={(linkId) => ondroplink(group.id, linkId)}
+        onupdate={(linkId, title, href, targetGroupId) => onupdatelink(linkId, title, href, targetGroupId)}
         onicon={(svg) => onsetlinkicon(link.id, svg)}
         onremove={() => onremovelink(link.id)}
         onmove={(delta) => onmovelink(link.id, delta)}
@@ -374,7 +367,7 @@ function remove() {
           autocomplete="off"
           onkeydown={cancelAddOnEscape}
         >
-        <button type="submit" aria-label={t("addLinkTo", [category.name])}>{t("add")}</button>
+        <button type="submit" aria-label={t("addLinkTo", [group.name])}>{t("add")}</button>
         <button type="button" aria-label={t("cancelNewLink")} onclick={cancelAddLink}>×</button>
         {#if addError}
           <p class="error" role="alert">{addError}</p>
@@ -391,8 +384,8 @@ function remove() {
 </section>
 
 <style>
-.category {
-  --category-opacity: var(--reveal-categories, 1);
+.group {
+  --group-opacity: var(--reveal-groups, 1);
   position: relative;
   isolation: isolate;
   display: flex;
@@ -406,7 +399,7 @@ function remove() {
 
 /* Icon view has no titles to widen a card, so each card fits its icon block.
    The span setting keeps its width as a floor. */
-.category.icons {
+.group.icons {
   --icon-gap: 0.375rem;
   --card-min: 8.5rem;
   --card-editing: 22rem;
@@ -420,12 +413,12 @@ function remove() {
 }
 
 /* Editing needs room for the form, not the icon row. */
-.category.icons:has(:global(.link.editing)),
-.category.icons:has(.add-link-panel) {
+.group.icons:has(:global(.link.editing)),
+.group.icons:has(.add-link-panel) {
   width: min(var(--card-editing), 100%);
 }
 
-.category::before {
+.group::before {
   content: "";
   position: absolute;
   inset: -1px;
@@ -433,14 +426,14 @@ function remove() {
   border: 1px solid var(--border);
   border-radius: var(--radius-large);
   background: var(--surface);
-  opacity: var(--category-opacity);
+  opacity: var(--group-opacity);
   transition: opacity var(--fade-duration) ease;
   pointer-events: none;
 }
 
-.category:hover,
-.category:focus-within {
-  --category-opacity: max(0.9, var(--reveal-categories, 1));
+.group:hover,
+.group:focus-within {
+  --group-opacity: max(0.9, var(--reveal-groups, 1));
 }
 
 .width {
@@ -453,7 +446,7 @@ header {
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  opacity: var(--category-opacity);
+  opacity: var(--group-opacity);
   transition: opacity var(--fade-duration) ease;
 }
 
@@ -491,7 +484,7 @@ header > button:focus-visible,
   opacity: 1;
 }
 
-.category.dragging {
+.group.dragging {
   opacity: 0.5;
 }
 
@@ -508,7 +501,7 @@ header > button:focus-visible,
   pointer-events: none;
 }
 
-.category.drop-target::before {
+.group.drop-target::before {
   border-color: var(--text-faint);
   background: var(--surface-active);
 }
@@ -604,7 +597,7 @@ header > button:focus-visible,
 .add-link-panel {
   display: grid;
   gap: 0.5rem;
-  opacity: var(--category-opacity);
+  opacity: var(--group-opacity);
   transition: opacity var(--fade-duration) ease;
 }
 
@@ -639,7 +632,7 @@ header > button:focus-visible,
   color: inherit;
   font-size: 1.5rem;
   line-height: 1;
-  opacity: var(--category-opacity);
+  opacity: var(--group-opacity);
   transition: opacity var(--fade-duration) ease;
 }
 
@@ -682,7 +675,7 @@ header > button:focus-visible,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .category::before,
+  .group::before,
   header,
   .add-link-panel,
   .add-link-toggle.icon {
@@ -691,7 +684,7 @@ header > button:focus-visible,
 }
 
 @media (max-width: 720px) {
-  .category {
+  .group {
     grid-column: auto;
   }
 }

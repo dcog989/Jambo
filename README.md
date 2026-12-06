@@ -6,10 +6,10 @@ Jambo, the Firefox homepage: fat on features, slim on weight.
 
 ## Features
 
-- Categories with configurable columns, alignment and per-category widths, manual, A–Z, most-used or recently-used order, and drag or keyboard reordering.
-- Links to URLs or local files, with edit, delete and move between categories.
+- Groups with configurable columns, alignment and per-group widths, manual, A–Z, most-used or recently-used order, and drag or keyboard reordering.
+- Links to URLs or local files, with edit, delete and move between groups.
 - Optional icon view with adjustable size: local monograms by default, or remote favicons from DuckDuckGo and Google cached locally, with the site's own icon as fallback.
-- Import bookmark folders, merged into existing categories without duplicates.
+- Import bookmark folders, merged into existing groups without duplicates.
 - Plain colour or image backgrounds: local image files or folders, or HTTPS URLs, with deterministic rotation.
 - Optional particle effect that pauses when the tab is hidden.
 - Digital or analog clock with adjustable size, optional seconds and five date formats.

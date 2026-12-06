@@ -24,11 +24,11 @@ describe("parseLink", () => {
 });
 
 describe("parseBoard", () => {
-  it("repairs duplicate category and link ids", () => {
+  it("repairs duplicate group and link ids", () => {
     const board = parseBoard({
-      categories: [
+      groups: [
         {
-          id: "category",
+          id: "group",
           name: "First",
           links: [
             { id: "link", title: "One", href: "https://one.test" },
@@ -36,25 +36,31 @@ describe("parseBoard", () => {
           ],
         },
         {
-          id: "category",
+          id: "group",
           name: "Second",
           links: [{ id: "link", title: "Three", href: "https://three.test" }],
         },
       ],
     });
 
-    expect(new Set(board.categories.map((category) => category.id)).size).toBe(2);
-    expect(new Set(board.categories.flatMap((category) => category.links.map((link) => link.id))).size).toBe(3);
+    expect(new Set(board.groups.map((group) => group.id)).size).toBe(2);
+    expect(new Set(board.groups.flatMap((group) => group.links.map((link) => link.id))).size).toBe(3);
   });
 
-  it("rejects a category whose links are not a list", () => {
-    expect(() => parseBoard({ categories: [{ name: "Broken", links: "nope" }] })).toThrow(/links must be a list/);
+  it("rejects a group whose links are not a list", () => {
+    expect(() => parseBoard({ groups: [{ name: "Broken", links: "nope" }] })).toThrow(/links must be a list/);
+  });
+
+  it("reads a legacy category list as groups", () => {
+    const board = parseBoard({ categories: [{ id: "old", name: "Legacy" }] });
+    expect(board.groups).toHaveLength(1);
+    expect(board.groups[0]?.name).toBe("Legacy");
   });
 });
 
 describe("sort", () => {
   const board = parseBoard({
-    categories: [
+    groups: [
       {
         name: "Docs",
         links: [
@@ -64,27 +70,27 @@ describe("sort", () => {
       },
     ],
   });
-  const category = board.categories[0];
+  const group = board.groups[0];
 
   it("sorts alpha without touching stored order", () => {
-    const sorted = visibleLinks({ ...category, sort: "alpha" });
+    const sorted = visibleLinks({ ...group, sort: "alpha" });
     expect(sorted.map((link) => link.title)).toEqual(["alpha", "Zulu"]);
-    expect(category.links.map((link) => link.title)).toEqual(["Zulu", "alpha"]);
+    expect(group.links.map((link) => link.title)).toEqual(["Zulu", "alpha"]);
   });
 
   it("keeps the stored order in manual mode", () => {
-    expect(visibleLinks({ ...category, sort: "manual" }).map((link) => link.title)).toEqual(["Zulu", "alpha"]);
+    expect(visibleLinks({ ...group, sort: "manual" }).map((link) => link.title)).toEqual(["Zulu", "alpha"]);
   });
 
   it("sorts by usage without touching stored order", () => {
-    const [zulu, alpha] = category.links;
+    const [zulu, alpha] = group.links;
     const usage = {
       [zulu.id]: { visits: 1, lastUsed: 10 },
       [alpha.id]: { visits: 3, lastUsed: 5 },
     };
 
-    expect(visibleLinks({ ...category, sort: "most" }, usage).map((link) => link.title)).toEqual(["alpha", "Zulu"]);
-    expect(visibleLinks({ ...category, sort: "recent" }, usage).map((link) => link.title)).toEqual(["Zulu", "alpha"]);
+    expect(visibleLinks({ ...group, sort: "most" }, usage).map((link) => link.title)).toEqual(["alpha", "Zulu"]);
+    expect(visibleLinks({ ...group, sort: "recent" }, usage).map((link) => link.title)).toEqual(["Zulu", "alpha"]);
   });
 });
 
@@ -106,6 +112,10 @@ describe("parseSettings", () => {
     expect(settings.reveal.clock).toBe(0);
     expect(settings.effect).toBe("none");
     expect(settings.clock.dateFormat).toBe("system");
+  });
+
+  it("reads legacy reveal categories as groups", () => {
+    expect(parseSettings({ reveal: { categories: 0.4 } }).reveal.groups).toBe(0.4);
   });
 
   it("drops non-https image URLs", () => {
@@ -188,14 +198,14 @@ describe("parseSettings", () => {
 
 describe("parseBackup", () => {
   const board = parseBoard({
-    categories: [{ name: "Docs", links: [{ title: "Jambo", href: "https://example.com" }] }],
+    groups: [{ name: "Docs", links: [{ title: "Jambo", href: "https://example.com" }] }],
   });
 
   it("round-trips settings and board", () => {
     const backup = parseBackup({ app: "jambo", schema: SCHEMA_VERSION, settings: defaultSettings(), board });
     expect(backup.app).toBe("jambo");
     expect(backup.schema).toBe(SCHEMA_VERSION);
-    expect(backup.board.categories[0].links[0].href).toBe("https://example.com/");
+    expect(backup.board.groups[0].links[0].href).toBe("https://example.com/");
   });
 
   it("migrates a schema 1 zero reveal to fully visible", () => {
@@ -205,7 +215,7 @@ describe("parseBackup", () => {
       settings: { reveal: { categories: 0 } },
       board,
     });
-    expect(backup.settings.reveal.categories).toBe(1);
+    expect(backup.settings.reveal.groups).toBe(1);
   });
 
   it("accepts a board larger than one import run", () => {
@@ -217,10 +227,10 @@ describe("parseBackup", () => {
       app: "jambo",
       schema: SCHEMA_VERSION,
       settings: defaultSettings(),
-      board: { categories: [{ name: "Big", links }] },
+      board: { groups: [{ name: "Big", links }] },
     });
 
-    expect(backup.board.categories[0]?.links).toHaveLength(5_001);
+    expect(backup.board.groups[0]?.links).toHaveLength(5_001);
   });
 
   it("rejects a foreign file or a newer schema", () => {
@@ -229,7 +239,7 @@ describe("parseBackup", () => {
   });
 
   it("rejects an invalid link with its title", () => {
-    const badBoard = { categories: [{ name: "Docs", links: [{ title: "Bad", href: "javascript:x" }] }] };
+    const badBoard = { groups: [{ name: "Docs", links: [{ title: "Bad", href: "javascript:x" }] }] };
     expect(() => parseBackup({ app: "jambo", schema: 1, settings: defaultSettings(), board: badBoard })).toThrow(/Bad/);
   });
 });

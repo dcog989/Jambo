@@ -32,7 +32,7 @@ export async function loadState(area: StorageArea): Promise<LoadedState> {
   if (schema > SCHEMA_VERSION) {
     errors.push(t("errorStoredSchema", [String(schema), String(SCHEMA_VERSION)]));
     await keepUnreadableBoard(area, stored[STORAGE_KEYS.board]);
-    return { settings: defaultSettings(), board: { categories: [] }, errors, boardFailed: true };
+    return { settings: defaultSettings(), board: { groups: [] }, errors, boardFailed: true };
   }
 
   let settings = defaultSettings();
@@ -44,7 +44,7 @@ export async function loadState(area: StorageArea): Promise<LoadedState> {
     }
   }
 
-  let board: Board = { categories: [] };
+  let board: Board = { groups: [] };
   let boardFailed = false;
   if (stored[STORAGE_KEYS.board] !== undefined) {
     try {

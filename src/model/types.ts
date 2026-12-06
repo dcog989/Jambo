@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export type Columns = "auto" | 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -61,7 +61,7 @@ export type Background =
   | { type: "image"; source: "remote"; imageUrls: string[]; periodMinutes: number };
 
 export interface RevealSettings {
-  categories: number;
+  groups: number;
   links: number;
   clock: number;
   weather: number;
@@ -134,7 +134,7 @@ export interface LinkUsage {
 
 export type UsageMap = Record<string, LinkUsage | undefined>;
 
-export interface Category {
+export interface Group {
   id: string;
   name: string;
   span: number;
@@ -143,7 +143,7 @@ export interface Category {
 }
 
 export interface Board {
-  categories: Category[];
+  groups: Group[];
 }
 
 export interface LocalImageInfo {
@@ -173,7 +173,7 @@ export function defaultSettings(): Settings {
     iconSize: 2,
     iconSource: "monogram",
     debugLog: false,
-    reveal: { categories: 1, links: 1, clock: 1, weather: 1, settings: 1, settingsPanel: 1, quote: 1 },
+    reveal: { groups: 1, links: 1, clock: 1, weather: 1, settings: 1, settingsPanel: 1, quote: 1 },
     background: { type: "color", color: DEFAULT_BACKGROUND },
     effect: "none",
     clock: { face: "digital", hour12: false, seconds: false, date: false, dateFormat: "system", size: 1 },
@@ -183,5 +183,5 @@ export function defaultSettings(): Settings {
 }
 
 export function emptyBoard(): Board {
-  return { categories: [] };
+  return { groups: [] };
 }

@@ -1,1 +1,1 @@
-export type DragItem = { type: "category"; id: string } | { type: "link"; id: string; categoryId: string };
+export type DragItem = { type: "group"; id: string } | { type: "link"; id: string; groupId: string };

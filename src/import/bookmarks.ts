@@ -1,4 +1,4 @@
-import type { Board, Category, Link } from "../model/types";
+import type { Board, Group, Link } from "../model/types";
 import { normaliseHref, normaliseUrl, titleFromHref } from "../model/url";
 import { logger } from "../platform/log";
 
@@ -51,9 +51,9 @@ export function listFolders(tree: BookmarkNode[]): FolderOption[] {
 }
 
 /**
- * Categories for the selected folders and their descendants, using absolute
- * paths from the bookmark root. Selecting a nested folder still yields
- * `Parent / Child`, never a bare child name.
+ * Import folders for the selected bookmark folders and their descendants,
+ * using absolute paths from the bookmark root. Selecting a nested folder
+ * still yields `Parent / Child`, never a bare child name.
  */
 export function collectImports(tree: BookmarkNode[], selectedIds: string[]): ImportFolder[] {
   const selected = new Set(selectedIds);
@@ -80,16 +80,16 @@ export function collectImports(tree: BookmarkNode[], selectedIds: string[]): Imp
   return folders;
 }
 
-/** Additive merge: duplicates by normalised URL are skipped, category names are reused. */
+/** Additive merge: duplicates by normalised URL are skipped, group names are reused. */
 export function mergeImports(board: Board, folders: ImportFolder[]): ImportResult {
-  const categories: Category[] = board.categories.map((category) => ({
-    ...category,
-    links: [...category.links],
+  const groups: Group[] = board.groups.map((group) => ({
+    ...group,
+    links: [...group.links],
   }));
 
   const seen = new Set<string>();
-  for (const category of categories) {
-    for (const link of category.links) {
+  for (const group of groups) {
+    for (const link of group.links) {
       try {
         seen.add(normaliseUrl(link.href));
       } catch (error) {
@@ -142,12 +142,12 @@ export function mergeImports(board: Board, folders: ImportFolder[]): ImportResul
     }
 
     if (links.length === 0) continue;
-    const existing = categories.find((category) => category.name === folder.path);
+    const existing = groups.find((group) => group.name === folder.path);
     if (existing) existing.links.push(...links);
-    else categories.push({ id: crypto.randomUUID(), name: folder.path, span: 1, sort: "manual", links });
+    else groups.push({ id: crypto.randomUUID(), name: folder.path, span: 1, sort: "manual", links });
   }
 
-  return { board: { categories }, added, skipped, skippedFolders };
+  return { board: { groups }, added, skipped, skippedFolders };
 }
 
 function countLinks(node: BookmarkNode): number {

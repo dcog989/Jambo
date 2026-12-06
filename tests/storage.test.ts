@@ -44,8 +44,24 @@ describe("storage", () => {
     const loaded = await loadState(area);
 
     expect(loaded.errors).toEqual([]);
-    expect(loaded.settings.reveal.categories).toBe(1);
+    expect(loaded.settings.reveal.groups).toBe(1);
     expect(loaded.settings.reveal.links).toBe(0.4);
+  });
+
+  it("rewrites a schema 3 category board as groups", async () => {
+    const area = new MemoryArea();
+    await area.set({
+      [STORAGE_KEYS.meta]: { schema: 3 },
+      [STORAGE_KEYS.board]: { categories: [{ id: "g1", name: "Docs", links: [] }] },
+    });
+
+    const loaded = await loadState(area);
+
+    expect(loaded.errors).toEqual([]);
+    expect(loaded.board.groups[0]?.name).toBe("Docs");
+    const saved = area.values.get(STORAGE_KEYS.board) as Record<string, unknown>;
+    expect(saved.groups).toHaveLength(1);
+    expect(saved.categories).toBeUndefined();
   });
 
   it("round-trips settings and board", async () => {
@@ -53,7 +69,7 @@ describe("storage", () => {
     const settings = defaultSettings();
     settings.clock.seconds = true;
     const board = parseBoard({
-      categories: [
+      groups: [
         {
           id: "c1",
           name: "Docs",
@@ -86,16 +102,16 @@ describe("storage", () => {
     const settings = defaultSettings();
     settings.iconSize = 4;
     await saveSettings(area, settings);
-    await area.set({ [STORAGE_KEYS.board]: { categories: "nope" } });
+    await area.set({ [STORAGE_KEYS.board]: { groups: "nope" } });
 
     const loaded = await loadState(area);
 
     expect(loaded.settings.iconSize).toBe(4);
-    expect(loaded.board.categories).toEqual([]);
+    expect(loaded.board.groups).toEqual([]);
     expect(loaded.boardFailed).toBe(true);
     expect(loaded.errors).toHaveLength(1);
-    expect(area.values.get(STORAGE_KEYS.board)).toEqual({ categories: "nope" });
-    expect(area.values.get(STORAGE_KEYS.boardRecovery)).toEqual({ categories: "nope" });
+    expect(area.values.get(STORAGE_KEYS.board)).toEqual({ groups: "nope" });
+    expect(area.values.get(STORAGE_KEYS.boardRecovery)).toEqual({ groups: "nope" });
   });
 
   it("refuses to read a newer schema", async () => {

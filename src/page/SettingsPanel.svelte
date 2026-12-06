@@ -40,7 +40,7 @@ const TARGET_LC = 75;
 const DEFAULT_SLIDESHOW_PERIOD_MINUTES = 60;
 const REVEAL_STEPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
 const REVEAL_ROWS = [
-  { key: "categories", label: "revealCategories" },
+  { key: "groups", label: "revealGroups" },
   { key: "links", label: "revealLinks" },
   { key: "clock", label: "revealClock" },
   { key: "weather", label: "revealWeather" },
@@ -91,7 +91,7 @@ let {
   onreset,
 }: {
   settings: Settings;
-  current: { categories: number; links: number };
+  current: { groups: number; links: number };
   onchange: (next: Settings) => void;
   onimport: (folders: ImportFolder[]) => string;
   onexport: () => Promise<void>;
@@ -418,9 +418,7 @@ async function clearLogEntries() {
   logStatus = t("logCleared");
 }
 
-const pendingLinks = $derived(
-  pendingBackup?.board.categories.reduce((total, category) => total + category.links.length, 0) ?? 0,
-);
+const pendingLinks = $derived(pendingBackup?.board.groups.reduce((total, group) => total + group.links.length, 0) ?? 0);
 
 async function exportBackup() {
   backupError = null;
@@ -471,10 +469,7 @@ function restore(mode: RestoreMode) {
   backupError = null;
 
   if (mode === "replace") {
-    const message = t("replaceConfirm", [
-      plural("categoryCount", current.categories),
-      plural("linkCount", current.links),
-    ]);
+    const message = t("replaceConfirm", [plural("groupCount", current.groups), plural("linkCount", current.links)]);
     if (!confirm(message)) return;
   }
 
@@ -559,7 +554,7 @@ async function reset() {
     </fieldset>
 
     <fieldset>
-      <legend>{t("categories")}</legend>
+      <legend>{t("groups")}</legend>
       <label class="row">
         <span>{t("iconsInsteadOfTitles")}</span>
         <input type="checkbox" checked={settings.showIcons} onchange={toggleIcons}>
@@ -809,7 +804,7 @@ async function reset() {
       {#if pendingBackup}
         <p class="hint">
           {t("backupSummary", [
-            plural("categoryCount", pendingBackup.board.categories.length),
+            plural("groupCount", pendingBackup.board.groups.length),
             plural("linkCount", pendingLinks),
           ])}
         </p>

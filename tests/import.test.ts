@@ -74,7 +74,7 @@ describe("parseBonjourr", () => {
     linkseee: { parent: "", title: "No group", url: "https://none.test/" },
   };
 
-  it("turns each parent group into a category in link order", () => {
+  it("turns each Bonjourr parent into a group in link order", () => {
     expect(parseBonjourr(exported)).toEqual([
       {
         path: "Work",
@@ -97,19 +97,19 @@ describe("parseBonjourr", () => {
 describe("mergeImports", () => {
   it("adds new links and skips duplicates across the board", () => {
     const board = parseBoard({
-      categories: [{ name: "Bookmarks Menu", links: [{ title: "Existing", href: "https://a.test/" }] }],
+      groups: [{ name: "Bookmarks Menu", links: [{ title: "Existing", href: "https://a.test/" }] }],
     });
     const folders = collectImports(tree, ["menu", "toolbar"]);
     const result = mergeImports(board, folders);
 
     expect(result.added).toBe(3);
     expect(result.skipped).toBe(1);
-    expect(result.board.categories.find((category) => category.name === "Bookmarks Toolbar")?.links).toHaveLength(2);
-    expect(result.board.categories.find((category) => category.name === "Bookmarks Menu")?.links).toHaveLength(1);
+    expect(result.board.groups.find((group) => group.name === "Bookmarks Toolbar")?.links).toHaveLength(2);
+    expect(result.board.groups.find((group) => group.name === "Bookmarks Menu")?.links).toHaveLength(1);
   });
 
   it("skips unsupported bookmark URLs", () => {
-    const result = mergeImports(parseBoard({ categories: [] }), [
+    const result = mergeImports(parseBoard({ groups: [] }), [
       { path: "Imported", links: [{ title: "Bad", href: "javascript:alert(1)" }] },
     ]);
     expect(result.added).toBe(0);
@@ -122,7 +122,7 @@ describe("mergeImports", () => {
       links: [{ title: `Link ${index}`, href: `https://example.com/${index}` }],
     }));
 
-    const result = mergeImports(parseBoard({ categories: [] }), folders);
+    const result = mergeImports(parseBoard({ groups: [] }), folders);
     expect(result.added).toBe(500);
     expect(result.skippedFolders).toBe(1);
   });
@@ -133,7 +133,7 @@ describe("mergeImports", () => {
       href: `https://example.com/${index}`,
     }));
 
-    const result = mergeImports(parseBoard({ categories: [] }), [{ path: "Imported", links }]);
+    const result = mergeImports(parseBoard({ groups: [] }), [{ path: "Imported", links }]);
     expect(result.added).toBe(5_000);
     expect(result.skipped).toBe(1);
   });

@@ -41,7 +41,7 @@ export function isGitHubHost(host: string): boolean {
 
 /**
  * The icon shown when a site serves it itself. GitHub's default mark is near-black, invisible on
- * the dark category cards, so it always gets the white variant.
+ * the dark group cards, so it always gets the white variant.
  */
 export function siteIconUrl(host: string): string {
   return isGitHubHost(host) ? GITHUB_ICON : `https://${host}/favicon.ico`;

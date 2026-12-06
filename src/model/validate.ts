@@ -4,12 +4,12 @@ import {
   type Background,
   type Backup,
   type Board,
-  type Category,
   type ClockSettings,
   type Columns,
   type DateFormat,
   DEFAULT_BACKGROUND,
   defaultSettings,
+  type Group,
   type HorizontalAlignment,
   ICON_SIZE_MAX,
   ICON_SIZE_MIN,
@@ -73,7 +73,8 @@ export function parseSettings(raw: unknown): Settings {
     iconSource: raw.iconSource === "duckduckgo" ? "duckduckgo" : "monogram",
     debugLog: raw.debugLog === true,
     reveal: {
-      categories: revealValue(reveal.categories),
+      // Schema 3 and older stored this as `categories`.
+      groups: revealValue(reveal.groups ?? reveal.categories),
       links: revealValue(reveal.links),
       clock: revealValue(reveal.clock),
       weather: revealValue(reveal.weather),
@@ -117,10 +118,10 @@ function customIcon(value: unknown): string | undefined {
   return new Blob([svg]).size <= ICON_SVG_MAX_BYTES ? svg : undefined;
 }
 
-export function parseCategory(raw: unknown): Category {
-  if (!isRecord(raw)) throw new InvalidDataError(t("errorCategoryObject"));
+export function parseGroup(raw: unknown): Group {
+  if (!isRecord(raw)) throw new InvalidDataError(t("errorGroupObject"));
   if (raw.links !== undefined && !Array.isArray(raw.links)) {
-    throw new InvalidDataError(t("errorCategoryLinks"));
+    throw new InvalidDataError(t("errorGroupLinks"));
   }
 
   return {
@@ -133,25 +134,26 @@ export function parseCategory(raw: unknown): Category {
 }
 
 export function parseBoard(raw: unknown): Board {
-  if (!isRecord(raw) || !Array.isArray(raw.categories)) {
-    throw new InvalidDataError(t("errorBoardCategories"));
-  }
+  if (!isRecord(raw)) throw new InvalidDataError(t("errorBoardGroups"));
+  // Schema 3 and older stored the list as `categories`.
+  const rawGroups = Array.isArray(raw.groups) ? raw.groups : raw.categories;
+  if (!Array.isArray(rawGroups)) throw new InvalidDataError(t("errorBoardGroups"));
 
   // Keyed lists and usage lookups need unique ids; repair duplicates from a hand-edited file.
-  const categoryIds = new Set<string>();
+  const groupIds = new Set<string>();
   const linkIds = new Set<string>();
-  const categories: Category[] = [];
-  for (const rawCategory of raw.categories) {
-    const category = parseCategory(rawCategory);
-    if (categoryIds.has(category.id)) category.id = crypto.randomUUID();
-    categoryIds.add(category.id);
-    for (const link of category.links) {
+  const groups: Group[] = [];
+  for (const rawGroup of rawGroups) {
+    const group = parseGroup(rawGroup);
+    if (groupIds.has(group.id)) group.id = crypto.randomUUID();
+    groupIds.add(group.id);
+    for (const link of group.links) {
       if (linkIds.has(link.id)) link.id = crypto.randomUUID();
       linkIds.add(link.id);
     }
-    categories.push(category);
+    groups.push(group);
   }
-  return { categories };
+  return { groups };
 }
 
 export function parseBackup(raw: unknown): Backup {

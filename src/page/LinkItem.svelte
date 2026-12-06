@@ -1,6 +1,6 @@
 <script lang="ts">
 import { t } from "../i18n";
-import { type Category, ICON_SVG_MAX_BYTES, type IconSource, type Link } from "../model/types";
+import { type Group, ICON_SVG_MAX_BYTES, type IconSource, type Link } from "../model/types";
 import { safeHref } from "../model/url";
 import { recordUse } from "../model/usage.svelte.js";
 import type { DragItem } from "./drag";
@@ -8,8 +8,8 @@ import LinkIcon from "./LinkIcon.svelte";
 
 let {
   link,
-  categoryId,
-  categories,
+  groupId,
+  groups,
   movable,
   showIcons,
   iconSource,
@@ -24,8 +24,8 @@ let {
   onmove,
 }: {
   link: Link;
-  categoryId: string;
-  categories: Category[];
+  groupId: string;
+  groups: Group[];
   movable: boolean;
   showIcons: boolean;
   iconSource: IconSource;
@@ -34,7 +34,7 @@ let {
   ondragstart: (item: DragItem) => void;
   ondragend: () => void;
   ondrop: (linkId: string) => void;
-  onupdate: (linkId: string, title: string, href: string, categoryId: string) => string | null;
+  onupdate: (linkId: string, title: string, href: string, groupId: string) => string | null;
   onicon: (svg: string | undefined) => void;
   onremove: () => void;
   onmove: (delta: number) => void;
@@ -43,7 +43,7 @@ let {
 let editing = $state(false);
 let draftTitle = $state("");
 let draftHref = $state("");
-let draftCategory = $state("");
+let draftGroup = $state("");
 let error = $state<string | null>(null);
 
 let iconDialog: HTMLDialogElement | undefined = $state();
@@ -63,14 +63,14 @@ function focusOnMount(node: HTMLInputElement) {
 function startEdit() {
   draftTitle = link.title;
   draftHref = link.href;
-  draftCategory = categoryId;
+  draftGroup = groupId;
   error = null;
   editing = true;
 }
 
 function save(event: SubmitEvent) {
   event.preventDefault();
-  error = onupdate(link.id, draftTitle, draftHref, draftCategory);
+  error = onupdate(link.id, draftTitle, draftHref, draftGroup);
   if (!error) editing = false;
 }
 
@@ -135,7 +135,7 @@ function startDrag(event: DragEvent) {
     event.dataTransfer?.setDragImage(row, event.clientX - rect.left, event.clientY - rect.top);
   }
   dragged = true;
-  ondragstart({ type: "link", id: link.id, categoryId });
+  ondragstart({ type: "link", id: link.id, groupId });
 }
 
 function endDrag() {
@@ -158,8 +158,8 @@ function dragLeave(event: DragEvent) {
 function drop(event: DragEvent) {
   event.preventDefault();
   over = false;
-  // A category drop is placed by the card's half, so let it bubble to the card.
-  if (dragging?.type === "category") return;
+  // A group drop is placed by the card's half, so let it bubble to the card.
+  if (dragging?.type === "group") return;
   event.stopPropagation();
   ondrop(link.id);
 }
@@ -200,8 +200,8 @@ function markUsed(event: MouseEvent) {
         autocomplete="off"
         onkeydown={cancelOnEscape}
       >
-      <select bind:value={draftCategory} aria-label={t("categoryLabel")}>
-        {#each categories as option}
+      <select bind:value={draftGroup} aria-label={t("groupLabel")}>
+        {#each groups as option}
           <option value={option.id}>{option.name}</option>
         {/each}
       </select>

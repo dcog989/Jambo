@@ -18,7 +18,7 @@ import {
 import { resetUsage } from "./model/usage.svelte.js";
 import { parseBoard, parseSettings } from "./model/validate";
 import BoardView from "./page/Board.svelte";
-import { addCategory, addLink } from "./page/boardOps";
+import { addGroup, addLink } from "./page/boardOps";
 import Onboarding from "./page/Onboarding.svelte";
 import SettingsPanel from "./page/SettingsPanel.svelte";
 import { hasIconAccess, onStorageChanged, pageStorage, type StorageChange } from "./platform/browser";
@@ -44,11 +44,11 @@ const backgroundColour = $derived(
 );
 const widgetColour = $derived(wallpaperSample?.widgets ?? backgroundColour);
 const currentCounts = $derived({
-  categories: board.categories.length,
-  links: board.categories.reduce((total, category) => total + category.links.length, 0),
+  groups: board.groups.length,
+  links: board.groups.reduce((total, group) => total + group.links.length, 0),
 });
 const pageStyle = $derived(
-  `--reveal-categories: ${settings.reveal.categories};` +
+  `--reveal-groups: ${settings.reveal.groups};` +
     ` --reveal-links: ${settings.reveal.links};` +
     ` --reveal-clock: ${settings.reveal.clock};` +
     ` --reveal-quote: ${settings.reveal.quote};` +
@@ -123,14 +123,14 @@ function addError(message: string): void {
 }
 
 /**
- * Docks clock, weather and quote opposite the categories.
- * Top/bottom categories move the info blocks to the other edge; a vertically
+ * Docks clock, weather and quote opposite the groups.
+ * Top/bottom groups move the info blocks to the other edge; a vertically
  * centred board moves them to the opposite side. Top-right keeps 4.5rem
  * clearance for the settings button.
  */
 function layoutVars({ horizontal, vertical }: Alignment): string {
   if (vertical === "top") {
-    // A centred board leaves the add-category button in the bottom-left corner.
+    // A centred board leaves the add-group button in the bottom-left corner.
     const quoteLeft = horizontal === "centre" ? "4.5rem" : "2rem";
     return (
       ` --quote-top: auto; --quote-bottom: 2rem; --quote-left: ${quoteLeft}; --quote-right: auto;` +
@@ -159,7 +159,7 @@ function layoutVars({ horizontal, vertical }: Alignment): string {
       " --widgets-top: auto; --widgets-bottom: 2rem; --widgets-left: 2rem; --widgets-right: auto;"
     );
   }
-  // Bottom-left quote clears the new-category button.
+  // Bottom-left quote clears the new-group button.
   return (
     " --quote-top: auto; --quote-bottom: 2rem; --quote-left: 4.5rem; --quote-right: auto;" +
     " --quote-origin: left bottom;" +
@@ -209,10 +209,10 @@ async function discardUnusedLocalImages(previous: Settings["background"], next: 
 
 function addFirstLink(title: string, href: string): string | null {
   try {
-    const withCategory = addCategory(board, t("defaultCategoryName"));
-    const category = withCategory.categories.at(-1);
-    if (!category) return t("couldNotCreateCategory");
-    update(addLink(withCategory, category.id, title, href));
+    const withGroup = addGroup(board, t("defaultGroupName"));
+    const group = withGroup.groups.at(-1);
+    if (!group) return t("couldNotCreateGroup");
+    update(addLink(withGroup, group.id, title, href));
     return null;
   } catch (error) {
     logger.warn("board", "could not add the first link", error);
@@ -242,7 +242,7 @@ function importSelected(folders: ImportFolder[]): string {
 
 function importFirstRun(folders: ImportFolder[]): string {
   const message = importSelected(folders);
-  if (board.categories.length > 0) notice = message;
+  if (board.groups.length > 0) notice = message;
   return message;
 }
 
@@ -273,7 +273,7 @@ function restoreBackup(backup: Backup, mode: RestoreMode): string {
   const previous = settings.background;
   const restored = restorableSettings(backup.settings);
   let nextBoard = backup.board;
-  let message = t("restoredCategories", [plural("categoryCount", backup.board.categories.length)]);
+  let message = t("restoredGroups", [plural("groupCount", backup.board.groups.length)]);
 
   if (mode === "merge") {
     const result = mergeBoard(board, backup.board);
@@ -363,7 +363,7 @@ async function resetAll(): Promise<void> {
         <Clock settings={settings.clock} background={widgetColour} />
       </div>
       <Quote settings={settings.quote} />
-      {#if board.categories.length === 0 && !boardFailed}
+      {#if board.groups.length === 0 && !boardFailed}
         <Onboarding
           onadd={addFirstLink}
           onimport={importFirstRun}

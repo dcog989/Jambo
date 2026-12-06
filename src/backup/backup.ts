@@ -30,13 +30,13 @@ export function backupFilename(date = new Date()): string {
   return datedFilename("jambo-backup", date);
 }
 
-/** Merge keeps local categories, matching incoming ones by id, then name. */
+/** Merge keeps local groups, matching incoming ones by id, then name. */
 export function mergeBoard(local: Board, incoming: Board): MergeResult {
-  const categories = local.categories.map((category) => ({ ...category, links: [...category.links] }));
+  const groups = local.groups.map((group) => ({ ...group, links: [...group.links] }));
   const seenUrls = new Set<string>();
 
-  for (const category of categories) {
-    for (const link of category.links) {
+  for (const group of groups) {
+    for (const link of group.links) {
       try {
         seenUrls.add(normaliseUrl(link.href));
       } catch (error) {
@@ -48,10 +48,9 @@ export function mergeBoard(local: Board, incoming: Board): MergeResult {
   let added = 0;
   let skipped = 0;
 
-  for (const source of incoming.categories) {
+  for (const source of incoming.groups) {
     const existing =
-      categories.find((category) => category.id === source.id) ??
-      categories.find((category) => category.name === source.name);
+      groups.find((group) => group.id === source.id) ?? groups.find((group) => group.name === source.name);
     const knownIds = new Set(existing?.links.map((link) => link.id) ?? []);
     const links: Link[] = [];
 
@@ -76,8 +75,8 @@ export function mergeBoard(local: Board, incoming: Board): MergeResult {
     }
 
     if (existing) existing.links.push(...links);
-    else if (links.length > 0) categories.push({ ...source, links });
+    else if (links.length > 0) groups.push({ ...source, links });
   }
 
-  return { board: { categories }, added, skipped };
+  return { board: { groups }, added, skipped };
 }
