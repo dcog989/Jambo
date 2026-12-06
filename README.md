@@ -6,12 +6,13 @@ Jambo, the Firefox homepage: fat on features, slim on weight.
 
 ## Features
 
-- Groups with configurable widths, alignment, and a global manual, A–Z, most-used or recently-used link order, with drag or keyboard group reordering.
+- Groups with configurable widths and a global manual, A–Z, most-used or recently-used link order, with drag or keyboard group reordering.
+- Nine-way board alignment; the quote, search, clock and weather dock opposite the groups.
 - Links to URLs or local files, with edit, delete and move between groups.
 - Optional icon view with adjustable size: local monograms by default, or remote favicons from DuckDuckGo and Google cached locally, with the site's own icon as fallback.
-- Import bookmark folders, merged into existing groups without duplicates.
+- Import Firefox bookmark folders or a Bonjourr backup, merged into existing groups without duplicates.
 - Plain colour or image backgrounds: local image files or folders, or HTTPS URLs, with deterministic rotation.
-- Optional dust fairies effect that pauses when the tab is hidden.
+- Optional dust, matrix, rain, snow or spotlights effect; canvas effects pause when the tab is hidden.
 - Analog or digital clock, or none, with adjustable size, ticking or sweeping seconds, 12/24-hour time and six date formats.
 - Weather from Open-Meteo, cached for offline display, with condition and wind icons, optional sunrise and sunset, in °C, °F or K, and adjustable size.
 - Optional search bar using Firefox's installed search engines, focused on open, with adjustable size and opacity, docked between the quote and weather.
@@ -41,10 +42,10 @@ just run
 
 ### Homepage (optional)
 
-Jambo sets the homepage on desktop. If Firefox does not keep it, set **Homepage and new windows** manually:
+Jambo sets the homepage on desktop. If Firefox does not keep it, set it manually:
 
 1. Open a new tab and copy the `moz-extension://…/index.html` address from the address bar.
-2. Open Settings → Home and set **Homepage and new windows** to that address.
+2. Open Settings → Home and set *Homepage and new windows* to that address.
 
 ## Usage
 
@@ -58,12 +59,12 @@ Jambo sets the homepage on desktop. If Firefox does not keep it, set **Homepage 
 
 ### Tech Stack
 
-| Layer | Stack |
-| ----- | ----- |
-| UI | Svelte 5 + Vite 6 |
+| Layer     | Stack                                           |
+| --------- | ----------------------------------------------- |
+| UI        | Svelte 5, TypeScript, Vite 6                    |
 | Extension | WebExtension MV3, `chrome_url_overrides.newtab` |
-| Storage | `browser.storage.local`, IndexedDB |
-| Tests | `bun test` |
+| Storage   | `browser.storage.local`, IndexedDB              |
+| Tests     | `bun test`                                      |
 
 ### Localisation
 
@@ -104,20 +105,14 @@ Upload the packaged zip to AMO; AMO signs it and returns the installable `.xpi`.
 - `src/` — source code
   - `i18n/` — locale messages and translation helpers
   - `model/`, `storage/` — schema, validation and persistence
-  - `page/`, `widgets/`, `quotes/` — Svelte UI
+  - `page/`, `widgets/`, `quotes/`, `search/` — Svelte UI
   - `backup/`, `import/` — JSON backup and bookmark import
   - `bg/`, `contrast/`, `weather/`, `platform/` — supporting modules
 - `tests/` — unit tests
 - `assets/` — source artwork
 
-## LLM Use
-
-Large Language Models were used to assist with code generation, refactoring, and documentation. All output was subject to human code review, automated testing, manual testing, and adversarial reviews.
-
 ---
 
 ## License
 
-[GNU GPL v3](LICENSE)
-
-Copyright (C) dcog989
+[GNU GPL v3](LICENSE).

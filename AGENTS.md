@@ -4,7 +4,7 @@
 
 - Name: Jambo
 - Description: Jambo, the Firefox homepage: fat on features, slim on weight.
-- Tech: <languages, frameworks, databases, core tools>
+- Tech: TypeScript, Svelte 5, Vite 6, WebExtension MV3; Bun tests.
 
 ### Environment
 
@@ -14,14 +14,15 @@
 
 ### Key Files
 
-- `<path>` — entry point
-- `<path>` — state
-- `<path>` — tests
+- `src/main.ts` — entry point
+- `src/storage/state.ts` — persisted board, settings and schema version
+- `src/manifest.json` — extension manifest
+- `tests/` — Bun unit tests
 
 ### Workflow
 
 - Task runner: `just` (`just --list`). Recipes are the source of truth; never hand-roll a command that has one.
-- Gate: `just check` — `check-release` (lint, format check, tests, build) plus `workflows`. CI runs the same.
+- Gate: `just check` — `check-release` (typecheck, lint, format check, tests, build and web-ext lint) plus `workflows`. CI runs the same.
 
 ### Tools
 
@@ -29,7 +30,8 @@
 
 ### Patterns
 
-- <change type>: <files to touch, in order>
+- Settings change: `src/model/types.ts` → `src/model/validate.ts` → `src/page/SettingsPanel.svelte` → `src/i18n/locales/en.json`.
+- New widget: `src/widgets/<Name>.svelte` → `src/App.svelte` → `src/model/types.ts`, `src/model/validate.ts`, `src/i18n/locales/en.json`.
 - Follow these only if they apply.
 
 ### File System Access
