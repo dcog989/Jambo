@@ -191,14 +191,6 @@ function confirmRemove() {
     onremove();
   }
 }
-
-function moveGroup(delta: number) {
-  onmovegroup(delta);
-}
-
-function remove() {
-  confirmRemove();
-}
 </script>
 
 {#snippet addToggle()}
@@ -269,7 +261,7 @@ function remove() {
           type="button"
           popovertarget="group-menu-{group.id}"
           popovertargetaction="hide"
-          onclick={() => moveGroup(-1)}
+          onclick={() => onmovegroup(-1)}
         >
           {t("moveBefore")}
         </button>
@@ -277,11 +269,11 @@ function remove() {
           type="button"
           popovertarget="group-menu-{group.id}"
           popovertargetaction="hide"
-          onclick={() => moveGroup(1)}
+          onclick={() => onmovegroup(1)}
         >
           {t("moveAfter")}
         </button>
-        <button type="button" popovertarget="group-menu-{group.id}" popovertargetaction="hide" onclick={remove}>
+        <button type="button" popovertarget="group-menu-{group.id}" popovertargetaction="hide" onclick={confirmRemove}>
           {t("deleteGroup")}
         </button>
       </div>
