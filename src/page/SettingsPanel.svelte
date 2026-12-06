@@ -176,17 +176,17 @@ function closeOnBackdrop(event: PointerEvent) {
 }
 
 function setHorizontalAlignment(event: Event) {
-  const horizontal = (event.currentTarget as HTMLSelectElement).value as HorizontalAlignment;
+  const horizontal = (event.currentTarget as HTMLInputElement).value as HorizontalAlignment;
   onchange({ ...settings, alignment: { ...settings.alignment, horizontal } });
 }
 
 function setVerticalAlignment(event: Event) {
-  const vertical = (event.currentTarget as HTMLSelectElement).value as VerticalAlignment;
+  const vertical = (event.currentTarget as HTMLInputElement).value as VerticalAlignment;
   onchange({ ...settings, alignment: { ...settings.alignment, vertical } });
 }
 
 function setLinkFormat(event: Event) {
-  onchange({ ...settings, showIcons: (event.currentTarget as HTMLSelectElement).value === "icons" });
+  onchange({ ...settings, showIcons: (event.currentTarget as HTMLInputElement).value === "icons" });
 }
 
 function setIconSize(event: Event) {
@@ -211,19 +211,22 @@ function setSort(event: Event) {
 }
 
 let iconError = $state<string | null>(null);
+/** Pending choice while a permission request runs; the saved setting is used once it settles. */
+let pendingIconSource = $state<IconSource | null>(null);
+const iconSourceChoice = $derived(pendingIconSource ?? settings.iconSource);
 
-async function setIconSource(event: Event) {
-  const select = event.currentTarget as HTMLSelectElement;
-  const source: IconSource = select.value === "duckduckgo" ? "duckduckgo" : "monogram";
+async function setIconSource(source: IconSource) {
+  pendingIconSource = source;
   iconError = null;
 
   if (source === "duckduckgo" && !(await requestIconAccess())) {
-    select.value = settings.iconSource;
+    pendingIconSource = null;
     iconError = t("iconAccessDenied");
     return;
   }
   if (source === "monogram") await releaseIconAccess();
   onchange({ ...settings, iconSource: source });
+  pendingIconSource = null;
 }
 
 let iconCacheMessage = $state<string | null>(null);
@@ -361,7 +364,7 @@ function setClock<K extends keyof ClockSettings>(key: K, value: ClockSettings[K]
 }
 
 function setClockFace(event: Event) {
-  setClock("face", (event.currentTarget as HTMLSelectElement).value as ClockFace);
+  setClock("face", (event.currentTarget as HTMLInputElement).value as ClockFace);
 }
 
 function setDateFormat(event: Event) {
@@ -369,11 +372,11 @@ function setDateFormat(event: Event) {
 }
 
 function setTimeFormat(event: Event) {
-  setClock("hour12", (event.currentTarget as HTMLSelectElement).value === "12");
+  setClock("hour12", (event.currentTarget as HTMLInputElement).value === "12");
 }
 
 function setClockSeconds(event: Event) {
-  setClock("seconds", (event.currentTarget as HTMLSelectElement).value as ClockSeconds);
+  setClock("seconds", (event.currentTarget as HTMLInputElement).value as ClockSeconds);
 }
 
 let city = $state("");
@@ -417,7 +420,7 @@ function clearWeather() {
 }
 
 function setWeatherUnit(event: Event) {
-  const unit = (event.currentTarget as HTMLSelectElement).value;
+  const unit = (event.currentTarget as HTMLInputElement).value;
   setWeather({ unit: unit === "f" || unit === "k" ? unit : "c" });
 }
 
@@ -584,6 +587,20 @@ async function reset() {
 }
 </script>
 
+{#snippet radio(
+  name: string,
+  value: string,
+  label: string,
+  checked: boolean,
+  change: (event: Event) => void,
+  disabled = false,
+)}
+  <label class="check" class:disabled={disabled}>
+    <input type="radio" {name} {value} {checked} {disabled} onchange={change}>
+    <span>{label}</span>
+  </label>
+{/snippet}
+
 <button
   class="trigger fade-in"
   bind:this={trigger}
@@ -637,13 +654,13 @@ async function reset() {
 
     <fieldset>
       <legend>{t("groups")}</legend>
-      <label class="row">
+      <div class="row">
         <span>{t("linkFormat")}</span>
-        <select onchange={setLinkFormat}>
-          <option value="text" selected={!settings.showIcons}>{t("text")}</option>
-          <option value="icons" selected={settings.showIcons}>{t("icons")}</option>
-        </select>
-      </label>
+        <span class="checks" role="radiogroup" aria-label={t("linkFormat")}>
+          {@render radio("link-format", "text", t("text"), !settings.showIcons, setLinkFormat)}
+          {@render radio("link-format", "icons", t("icons"), settings.showIcons, setLinkFormat)}
+        </span>
+      </div>
       <label class="row">
         <span>{t("sortLinks")}</span>
         <select onchange={setSort}>
@@ -679,35 +696,62 @@ async function reset() {
         {/if}
       </label>
       <div class="row">
-        <span>{t("alignment")}</span>
-        <span class="align">
-          <select aria-label={t("vertical")} onchange={setVerticalAlignment}>
-            {#each VERTICAL_ALIGNMENTS as option (option.value)}
-              <option value={option.value} selected={settings.alignment.vertical === option.value}>
-                {t(option.label)}
-              </option>
-            {/each}
-          </select>
-          <select aria-label={t("horizontal")} onchange={setHorizontalAlignment}>
-            {#each HORIZONTAL_ALIGNMENTS as option (option.value)}
-              <option value={option.value} selected={settings.alignment.horizontal === option.value}>
-                {t(option.label)}
-              </option>
-            {/each}
-          </select>
+        <span>{t("vertical")}</span>
+        <span class="checks" role="radiogroup" aria-label={t("vertical")}>
+          {#each VERTICAL_ALIGNMENTS as option (option.value)}
+            {@render radio(
+              "vertical-align",
+              option.value,
+              t(option.label),
+              settings.alignment.vertical === option.value,
+              setVerticalAlignment,
+            )}
+          {/each}
+        </span>
+      </div>
+      <div class="row">
+        <span>{t("horizontal")}</span>
+        <span class="checks" role="radiogroup" aria-label={t("horizontal")}>
+          {#each HORIZONTAL_ALIGNMENTS as option (option.value)}
+            {@render radio(
+              "horizontal-align",
+              option.value,
+              t(option.label),
+              settings.alignment.horizontal === option.value,
+              setHorizontalAlignment,
+            )}
+          {/each}
         </span>
       </div>
     </fieldset>
 
     <fieldset disabled={!settings.showIcons}>
       <legend>{t("icons")}</legend>
-      <label class="row">
+      <div class="row">
         <span>{t("iconSource")}</span>
-        <select onchange={setIconSource}>
-          <option value="monogram" selected={settings.iconSource === "monogram"}>{t("monogram")}</option>
-          <option value="duckduckgo" selected={settings.iconSource === "duckduckgo"}>{t("remote")}</option>
-        </select>
-      </label>
+        <span class="checks" role="radiogroup" aria-label={t("iconSource")}>
+          <label class="check">
+            <input
+              type="radio"
+              name="icon-source"
+              value="monogram"
+              checked={iconSourceChoice === "monogram"}
+              onchange={() => setIconSource("monogram")}
+            >
+            <span>{t("monogram")}</span>
+          </label>
+          <label class="check">
+            <input
+              type="radio"
+              name="icon-source"
+              value="duckduckgo"
+              checked={iconSourceChoice === "duckduckgo"}
+              onchange={() => setIconSource("duckduckgo")}
+            >
+            <span>{t("remote")}</span>
+          </label>
+        </span>
+      </div>
       <label class="row">
         <span>{t("iconSize")}</span>
         <input
@@ -786,29 +830,64 @@ async function reset() {
 
     <fieldset>
       <legend>{t("clock")}</legend>
-      <label class="row">
+      <div class="row">
         <span>{t("clockFace")}</span>
-        <select onchange={setClockFace}>
-          <option value="none" selected={settings.clock.face === "none"}>{t("none")}</option>
-          <option value="analog" selected={settings.clock.face === "analog"}>{t("analog")}</option>
-          <option value="digital" selected={settings.clock.face === "digital"}>{t("digital")}</option>
-        </select>
-      </label>
-      <label class="row">
+        <span class="checks" role="radiogroup" aria-label={t("clockFace")}>
+          {@render radio("clock-face", "none", t("none"), settings.clock.face === "none", setClockFace)}
+          {@render radio("clock-face", "analog", t("analog"), settings.clock.face === "analog", setClockFace)}
+          {@render radio("clock-face", "digital", t("digital"), settings.clock.face === "digital", setClockFace)}
+        </span>
+      </div>
+      <div class="row">
         <span>{t("timeFormat")}</span>
-        <select disabled={settings.clock.face !== "digital"} onchange={setTimeFormat}>
-          <option value="24" selected={!settings.clock.hour12}>{t("hour24")}</option>
-          <option value="12" selected={settings.clock.hour12}>{t("hour12")}</option>
-        </select>
-      </label>
-      <label class="row">
+        <span class="checks" role="radiogroup" aria-label={t("timeFormat")}>
+          {@render radio(
+            "time-format",
+            "24",
+            t("hour24"),
+            !settings.clock.hour12,
+            setTimeFormat,
+            settings.clock.face !== "digital",
+          )}
+          {@render radio(
+            "time-format",
+            "12",
+            t("hour12"),
+            settings.clock.hour12,
+            setTimeFormat,
+            settings.clock.face !== "digital",
+          )}
+        </span>
+      </div>
+      <div class="row">
         <span>{t("seconds")}</span>
-        <select disabled={settings.clock.face === "none"} onchange={setClockSeconds}>
-          <option value="none" selected={settings.clock.seconds === "none"}>{t("none")}</option>
-          <option value="tick" selected={settings.clock.seconds === "tick"}>{t("tick")}</option>
-          <option value="sweep" selected={settings.clock.seconds === "sweep"}>{t("sweep")}</option>
-        </select>
-      </label>
+        <span class="checks" role="radiogroup" aria-label={t("seconds")}>
+          {@render radio(
+            "clock-seconds",
+            "none",
+            t("none"),
+            settings.clock.seconds === "none",
+            setClockSeconds,
+            settings.clock.face === "none",
+          )}
+          {@render radio(
+            "clock-seconds",
+            "tick",
+            t("tick"),
+            settings.clock.seconds === "tick",
+            setClockSeconds,
+            settings.clock.face === "none",
+          )}
+          {@render radio(
+            "clock-seconds",
+            "sweep",
+            t("sweep"),
+            settings.clock.seconds === "sweep",
+            setClockSeconds,
+            settings.clock.face === "none",
+          )}
+        </span>
+      </div>
       <label class="row">
         <span>{t("date")}</span>
         <select onchange={setDateFormat}>
@@ -845,14 +924,14 @@ async function reset() {
         <button type="submit" disabled={searching}>{t("search")}</button>
         <button type="button" onclick={clearWeather}>{t("clearWeather")}</button>
       </form>
-      <label class="row">
+      <div class="row">
         <span>{t("temperature")}</span>
-        <select onchange={setWeatherUnit}>
-          <option value="c" selected={settings.weather.unit === "c"}>°C</option>
-          <option value="f" selected={settings.weather.unit === "f"}>°F</option>
-          <option value="k" selected={settings.weather.unit === "k"}>K</option>
-        </select>
-      </label>
+        <span class="checks" role="radiogroup" aria-label={t("temperature")}>
+          {@render radio("weather-unit", "c", "°C", settings.weather.unit === "c", setWeatherUnit)}
+          {@render radio("weather-unit", "f", "°F", settings.weather.unit === "f", setWeatherUnit)}
+          {@render radio("weather-unit", "k", "K", settings.weather.unit === "k", setWeatherUnit)}
+        </span>
+      </div>
       <label class="row">
         <span>{t("sunriseSunset")}</span>
         <input
@@ -1126,11 +1205,6 @@ footer button {
   gap: 0.75rem;
 }
 
-.align {
-  display: flex;
-  gap: 0.375rem;
-}
-
 output {
   min-width: 3ch;
   text-align: right;
@@ -1205,6 +1279,11 @@ input[type="color"] {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 1.25rem;
+}
+
+.check.disabled,
+fieldset:disabled .check {
+  opacity: 0.5;
 }
 
 .search {
