@@ -12,15 +12,17 @@ function particle(overrides: Partial<Particle> = {}): Particle {
     life: 10,
     peak: 0.5,
     alpha: 0,
+    sway: 0,
+    phase: 0,
     color: "255 255 255",
     ...overrides,
   };
 }
 
 describe("particleCount", () => {
-  it("keeps the count between 30 and 80", () => {
-    expect(particleCount(320, 200)).toBe(30);
-    expect(particleCount(3840, 2160)).toBe(80);
+  it("keeps the count between 40 and 120", () => {
+    expect(particleCount(320, 200)).toBe(40);
+    expect(particleCount(3840, 2160)).toBe(120);
   });
 });
 
@@ -31,7 +33,6 @@ describe("particles", () => {
     for (const created of particles) {
       expect(created.x).toBe(500);
       expect(created.y).toBe(400);
-      expect(created.vx).toBe(0);
       expect(created.alpha).toBe(0);
     }
   });
@@ -48,10 +49,10 @@ describe("particles", () => {
     expect(particles[1]?.peak).toBeGreaterThan(particles[0]?.peak ?? 0);
   });
 
-  it("wraps particles at the edges", () => {
+  it("lets particles drift off the edges instead of wrapping", () => {
     const particles = [particle({ x: 999, vx: 100 })];
     stepParticles(particles, 1, 1000, 800);
-    expect(particles[0]?.x).toBe(-6);
+    expect(particles[0]?.x).toBe(1099);
   });
 
   it("moves particles by velocity and time", () => {
