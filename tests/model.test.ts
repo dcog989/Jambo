@@ -111,7 +111,7 @@ describe("parseSettings", () => {
       iconSize: 9,
       iconColumns: 99,
       groupWidth: 999,
-      reveal: { links: 0.05, clock: -1 },
+      reveal: { links: 0.05, clock: -1, search: 2 },
       effect: "bogus",
       clock: { face: "bogus", seconds: "sometimes", date: "bogus" },
     });
@@ -123,6 +123,7 @@ describe("parseSettings", () => {
     expect(settings.groupWidth).toBe(GROUP_WIDTH_MAX);
     expect(settings.reveal.links).toBe(0.05);
     expect(settings.reveal.clock).toBe(0);
+    expect(settings.reveal.search).toBe(1);
     expect(settings.effect).toBe("none");
     expect(settings.clock.face).toBe("digital");
     expect(settings.clock.seconds).toBe("none");
@@ -237,6 +238,18 @@ describe("parseSettings", () => {
       showIcons: true,
       iconSource: "duckduckgo",
     });
+  });
+
+  it("defaults the search bar off and keeps a chosen engine", () => {
+    expect(parseSettings({}).search).toEqual({ enabled: false, size: 1 });
+    expect(parseSettings({ search: { enabled: true, engine: "Wikipedia (en)" } }).search).toEqual({
+      enabled: true,
+      engine: "Wikipedia (en)",
+      size: 1,
+    });
+    expect(parseSettings({ search: { enabled: "yes", engine: "  " } }).search).toEqual({ enabled: false, size: 1 });
+    expect(parseSettings({ search: { size: 9 } }).search.size).toBe(WIDGET_SIZE_MAX);
+    expect(parseSettings({ search: { size: 0 } }).search.size).toBe(WIDGET_SIZE_MIN);
   });
 });
 

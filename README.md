@@ -14,6 +14,7 @@ Jambo, the Firefox homepage: fat on features, slim on weight.
 - Optional dust fairies effect that pauses when the tab is hidden.
 - Analog or digital clock, or none, with adjustable size, ticking or sweeping seconds, 12/24-hour time and six date formats.
 - Weather from Open-Meteo, cached for offline display, with condition and wind icons, optional sunrise and sunset, in °C, °F or K, and adjustable size.
+- Optional search bar using Firefox's installed search engines, focused on open, with adjustable size and opacity, docked between the quote and weather.
 - Optional quotes from bundled public-domain sources.
 - JSON backup export, merge or replace restore, and a full reset.
 - UI text and manifest strings load from Firefox `_locales`, ready for translation.

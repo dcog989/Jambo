@@ -39,6 +39,7 @@ import {
 import { parseBackup } from "../model/validate";
 import { releaseIconAccess, requestHostAccess, requestIconAccess, requestWeatherAccess } from "../platform/browser";
 import { clearLog, logFilename, logger, readLog } from "../platform/log";
+import { loadEngines, type SearchEngine } from "../search/engines";
 import { clearIconCache, deleteWallpaper, putWallpaper } from "../storage/wallpapers";
 import { geocodeCity } from "../weather/client";
 import { formatDate } from "../widgets/format";
@@ -53,6 +54,7 @@ const REVEAL_ROWS = [
   { key: "clock", label: "revealClock" },
   { key: "weather", label: "revealWeather" },
   { key: "quote", label: "revealQuote" },
+  { key: "search", label: "revealSearch" },
   { key: "settings", label: "revealSettings" },
   { key: "settingsPanel", label: "revealSettingsPanel" },
 ] as const;
@@ -117,6 +119,7 @@ let dialog: HTMLDialogElement | undefined = $state();
 let trigger: HTMLButtonElement | undefined = $state();
 /** Today, refreshed on open so a panel left mounted overnight shows the right date. */
 let previewDate = $state(new Date());
+let engines = $state<SearchEngine[]>([]);
 
 const colour = $derived(settings.background.type === "color" ? settings.background.color : DEFAULT_BACKGROUND);
 const readable = $derived(readableForeground(SURFACE, TARGET_LC));
@@ -134,6 +137,9 @@ function open() {
     imageUrlsText = "";
   }
   previewDate = new Date();
+  void loadEngines().then((list) => {
+    engines = list;
+  });
   dialog?.showModal();
 }
 
@@ -397,6 +403,27 @@ function toggleQuoteSource(source: QuoteSource) {
     ? settings.quote.sources.filter((value) => value !== source)
     : [...settings.quote.sources, source];
   setQuote({ sources });
+}
+
+function setSearchMode(event: Event) {
+  const value = (event.currentTarget as HTMLSelectElement).value;
+  const next = { ...settings.search };
+  if (value === "none") {
+    next.enabled = false;
+    delete next.engine;
+  } else if (value === "default") {
+    next.enabled = true;
+    delete next.engine;
+  } else {
+    next.enabled = true;
+    next.engine = value;
+  }
+  onchange({ ...settings, search: next });
+}
+
+function setSearchSize(event: Event) {
+  const size = Number((event.currentTarget as HTMLInputElement).value);
+  onchange({ ...settings, search: { ...settings.search, size } });
 }
 
 let pendingBackup = $state<Backup | null>(null);
@@ -804,6 +831,36 @@ async function reset() {
       {#if weatherError}
         <p class="error" role="alert">{weatherError}</p>
       {/if}
+    </fieldset>
+
+    <fieldset>
+      <legend>{t("search")}</legend>
+      <select aria-label={t("search")} onchange={setSearchMode}>
+        <option value="none" selected={!settings.search.enabled}>{t("none")}</option>
+        <option value="default" selected={settings.search.enabled && !settings.search.engine}>
+          {t("defaultSearchEngine")}
+        </option>
+        {#if settings.search.engine && !engines.some((engine) => engine.name === settings.search.engine)}
+          <option value={settings.search.engine} selected>{settings.search.engine}</option>
+        {/if}
+        {#each engines as engine (engine.name)}
+          <option value={engine.name} selected={settings.search.enabled && settings.search.engine === engine.name}>
+            {engine.name}
+          </option>
+        {/each}
+      </select>
+      <label class="row">
+        <span>{t("size")}</span>
+        <input
+          type="range"
+          min={WIDGET_SIZE_MIN}
+          max={WIDGET_SIZE_MAX}
+          step={WIDGET_SIZE_STEP}
+          value={settings.search.size}
+          oninput={setSearchSize}
+        >
+        <output>{Math.round(settings.search.size * 100)}%</output>
+      </label>
     </fieldset>
 
     <fieldset>

@@ -33,6 +33,7 @@ import {
   type QuoteSettings,
   type QuoteSource,
   SCHEMA_VERSION,
+  type SearchSettings,
   type Settings,
   SORT_MODES,
   type SortMode,
@@ -79,12 +80,14 @@ export function parseSettings(raw: unknown): Settings {
       settings: revealValue(reveal.settings),
       settingsPanel: revealValue(reveal.settingsPanel),
       quote: revealValue(reveal.quote),
+      search: revealValue(reveal.search),
     },
     background: parseBackground(raw.background, defaults.background),
     effect: parseEffect(raw.effect),
     clock: parseClock(raw.clock, defaults.clock),
     weather: parseWeather(raw.weather, defaults.weather),
     quote: parseQuote(raw.quote) ?? defaults.quote,
+    search: parseSearch(raw.search, defaults.search),
   };
 }
 
@@ -304,6 +307,17 @@ function parseQuote(value: unknown): QuoteSettings | undefined {
     ? value.sources.filter((source): source is QuoteSource => QUOTE_SOURCES.includes(source as QuoteSource))
     : [];
   return { sources };
+}
+
+function parseSearch(value: unknown, fallback: SearchSettings): SearchSettings {
+  if (!isRecord(value)) return fallback;
+
+  const engine = nonEmptyString(value.engine);
+  return {
+    enabled: value.enabled === true,
+    ...(engine ? { engine } : {}),
+    size: clamp(value.size, WIDGET_SIZE_MIN, WIDGET_SIZE_MAX, fallback.size),
+  };
 }
 
 function revealValue(value: unknown): number {

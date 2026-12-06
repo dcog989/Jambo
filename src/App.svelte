@@ -29,6 +29,7 @@ import { hasIconAccess, onStorageChanged, pageStorage, type StorageChange } from
 import { datedFilename } from "./platform/filename";
 import { clearLog, logger, setLoggingEnabled } from "./platform/log";
 import Quote from "./quotes/Quote.svelte";
+import SearchBar from "./search/SearchBar.svelte";
 import { clearState, loadState, STORAGE_KEYS, saveBoard, saveSettings, saveState } from "./storage/state";
 import { clearIconCache, clearWallpapers, deleteWallpaper, preloadIcons } from "./storage/wallpapers";
 import Clock from "./widgets/Clock.svelte";
@@ -57,6 +58,7 @@ const pageStyle = $derived(
     ` --reveal-links: ${settings.reveal.links};` +
     ` --reveal-clock: ${settings.reveal.clock};` +
     ` --reveal-quote: ${settings.reveal.quote};` +
+    ` --reveal-search: ${settings.reveal.search};` +
     ` --reveal-weather: ${settings.reveal.weather};` +
     ` --reveal-settings: ${settings.reveal.settings};` +
     ` --reveal-settings-panel: ${settings.reveal.settingsPanel};` +
@@ -65,6 +67,7 @@ const pageStyle = $derived(
     ` --board-track-max: ${settings.groupWidth}rem;` +
     ` --clock-size: ${settings.clock.size};` +
     ` --weather-size: ${settings.weather.size};` +
+    ` --search-size: ${settings.search.size};` +
     layoutVars(settings.alignment),
 );
 
@@ -156,8 +159,28 @@ function addError(message: string): void {
  * Top/bottom groups move the info blocks to the other edge; a vertically
  * centred board moves them to the opposite side. Top-right keeps 4.5rem
  * clearance for the settings button.
+ * The search bar sits centred between the quote and the weather widgets.
  */
 function layoutVars({ horizontal, vertical }: Alignment): string {
+  let search: string;
+  if (vertical === "top" || (vertical === "centre" && horizontal === "centre")) {
+    search =
+      " --search-top: auto; --search-bottom: 2rem; --search-left: 50%; --search-right: auto;" +
+      " --search-shift: translateX(-50%);";
+  } else if (vertical === "bottom") {
+    search =
+      " --search-top: 2rem; --search-bottom: auto; --search-left: 50%; --search-right: auto;" +
+      " --search-shift: translateX(-50%);";
+  } else if (horizontal === "left") {
+    search =
+      " --search-top: 50%; --search-bottom: auto; --search-left: auto; --search-right: 2rem;" +
+      " --search-shift: translateY(-50%);";
+  } else {
+    search =
+      " --search-top: 50%; --search-bottom: auto; --search-left: 2rem; --search-right: auto;" +
+      " --search-shift: translateY(-50%);";
+  }
+
   if (vertical === "top") {
     // A centred board leaves the add-group button in the bottom-left corner.
     const quoteLeft = horizontal === "centre" ? "4.5rem" : "2rem";
@@ -165,7 +188,8 @@ function layoutVars({ horizontal, vertical }: Alignment): string {
       ` --quote-top: auto; --quote-bottom: 2rem; --quote-left: ${quoteLeft}; --quote-right: auto;` +
       " --quote-origin: left bottom;" +
       " --widgets-top: auto; --widgets-bottom: 2rem; --widgets-left: auto; --widgets-right: 2rem;" +
-      " --widgets-origin: right bottom;"
+      " --widgets-origin: right bottom;" +
+      search
     );
   }
   if (vertical === "bottom") {
@@ -173,7 +197,8 @@ function layoutVars({ horizontal, vertical }: Alignment): string {
       " --quote-top: 2rem; --quote-bottom: auto; --quote-left: 2rem; --quote-right: auto;" +
       " --quote-origin: left top;" +
       " --widgets-top: 4.5rem; --widgets-bottom: auto; --widgets-left: auto; --widgets-right: 2rem;" +
-      " --widgets-origin: right top;"
+      " --widgets-origin: right top;" +
+      search
     );
   }
   if (horizontal === "left") {
@@ -181,7 +206,8 @@ function layoutVars({ horizontal, vertical }: Alignment): string {
       " --quote-top: 4.5rem; --quote-bottom: auto; --quote-left: auto; --quote-right: 2rem;" +
       " --quote-origin: right top;" +
       " --widgets-top: auto; --widgets-bottom: 2rem; --widgets-left: auto; --widgets-right: 2rem;" +
-      " --widgets-origin: right bottom;"
+      " --widgets-origin: right bottom;" +
+      search
     );
   }
   if (horizontal === "right") {
@@ -189,7 +215,8 @@ function layoutVars({ horizontal, vertical }: Alignment): string {
       " --quote-top: 2rem; --quote-bottom: auto; --quote-left: 2rem; --quote-right: auto;" +
       " --quote-origin: left top;" +
       " --widgets-top: auto; --widgets-bottom: 2rem; --widgets-left: 2rem; --widgets-right: auto;" +
-      " --widgets-origin: left bottom;"
+      " --widgets-origin: left bottom;" +
+      search
     );
   }
   // Bottom-left quote clears the new-group button.
@@ -197,7 +224,8 @@ function layoutVars({ horizontal, vertical }: Alignment): string {
     " --quote-top: auto; --quote-bottom: 2rem; --quote-left: 4.5rem; --quote-right: auto;" +
     " --quote-origin: left bottom;" +
     " --widgets-top: auto; --widgets-bottom: 2rem; --widgets-left: auto; --widgets-right: 2rem;" +
-    " --widgets-origin: right bottom;"
+    " --widgets-origin: right bottom;" +
+    search
   );
 }
 
@@ -421,6 +449,9 @@ async function resetAll(): Promise<void> {
         <Clock settings={settings.clock} background={widgetColour} />
       </div>
       <Quote settings={settings.quote} />
+      {#if settings.search.enabled}
+        <SearchBar settings={settings.search} onchange={(search) => updateSettings({ ...settings, search })} />
+      {/if}
       {#if board.groups.length === 0 && !boardFailed}
         <Onboarding
           onstart={startDefaultPage}

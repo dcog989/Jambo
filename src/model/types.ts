@@ -86,6 +86,7 @@ export interface RevealSettings {
   settings: number;
   settingsPanel: number;
   quote: number;
+  search: number;
 }
 
 export interface ClockSettings {
@@ -121,6 +122,13 @@ export interface QuoteSettings {
   sources: QuoteSource[];
 }
 
+export interface SearchSettings {
+  enabled: boolean;
+  /** Name of an installed Firefox search engine; absent uses the Firefox default. */
+  engine?: string;
+  size: number;
+}
+
 export interface Settings {
   alignment: Alignment;
   sort: SortMode;
@@ -140,6 +148,7 @@ export interface Settings {
   clock: ClockSettings;
   weather: WeatherSettings;
   quote: QuoteSettings;
+  search: SearchSettings;
 }
 
 export interface Link {
@@ -192,12 +201,13 @@ export function defaultSettings(): Settings {
     accent: DEFAULT_ACCENT,
     iconSource: "monogram",
     debugLog: false,
-    reveal: { groups: 1, links: 1, clock: 1, weather: 1, settings: 1, settingsPanel: 1, quote: 1 },
+    reveal: { groups: 1, links: 1, clock: 1, weather: 1, settings: 1, settingsPanel: 1, quote: 1, search: 1 },
     background: { type: "color", color: DEFAULT_BACKGROUND },
     effect: "none",
     clock: { face: "digital", hour12: false, seconds: "none", date: "none", size: 1 },
     weather: { unit: "c", size: 1, showSunTimes: false },
     quote: defaultQuoteSettings(),
+    search: { enabled: false, size: 1 },
   };
 }
 
