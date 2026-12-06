@@ -3,6 +3,7 @@ import { parseBoard } from "../src/model/validate";
 import {
   addGroup,
   addLink,
+  linkDropIndex,
   moveGroup,
   moveGroupTo,
   moveLink,
@@ -86,6 +87,33 @@ describe("board operations", () => {
       ],
     });
     expect(titles("group-a", moveLink(board, "a2", "group-a", 2))).toEqual(["A1", "A3", "A2"]);
+  });
+
+  it("drops a link directly above the row it was released on", () => {
+    const board = parseBoard({
+      groups: [
+        {
+          id: "group-a",
+          name: "Alpha",
+          links: [
+            { id: "a1", title: "A1", href: "https://a.test/1" },
+            { id: "a2", title: "A2", href: "https://a.test/2" },
+            { id: "a3", title: "A3", href: "https://a.test/3" },
+            { id: "a4", title: "A4", href: "https://a.test/4" },
+          ],
+        },
+      ],
+    });
+
+    const dropOn = (draggedId: string, targetLinkId: string) => {
+      const index = linkDropIndex(board, draggedId, "group-a", targetLinkId);
+      return index === null ? null : titles("group-a", moveLink(board, draggedId, "group-a", index));
+    };
+
+    expect(dropOn("a2", "a4")).toEqual(["A1", "A3", "A2", "A4"]);
+    expect(dropOn("a4", "a2")).toEqual(["A1", "A4", "A2", "A3"]);
+    expect(linkDropIndex(sample(), "a1", "group-b", "b1")).toBe(0);
+    expect(linkDropIndex(board, "a1", "missing", "b1")).toBeNull();
   });
 
   it("moves a group", () => {

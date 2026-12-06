@@ -6,6 +6,7 @@ import BookmarkImport from "./BookmarkImport.svelte";
 import {
   addGroup,
   addLink,
+  linkDropIndex,
   moveGroup,
   moveGroupTo,
   moveLink,
@@ -77,17 +78,11 @@ function dropOnGroup(groupId: string, after: boolean) {
 }
 
 function dropOnLink(targetGroupId: string, targetLinkId: string) {
-  if (!dragging) return;
+  if (!dragging || dragging.id === targetLinkId) return;
 
-  const draggedId = dragging.id;
-  if (draggedId === targetLinkId) return;
-  const target = board.groups.find((group) => group.id === targetGroupId);
-  if (!target) return;
-  const index = target.links.findIndex((link) => link.id === targetLinkId);
-  if (index === -1) return;
-  // moveLink inserts after the dragged link leaves the list, so a source earlier in this group shifts the target left.
-  const source = target.links.findIndex((link) => link.id === draggedId);
-  onchange(moveLink(board, draggedId, targetGroupId, source !== -1 && source < index ? index - 1 : index));
+  const index = linkDropIndex(board, dragging.id, targetGroupId, targetLinkId);
+  if (index === null) return;
+  onchange(moveLink(board, dragging.id, targetGroupId, index));
   dragging = null;
 }
 

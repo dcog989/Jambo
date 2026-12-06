@@ -117,3 +117,18 @@ export function moveLink(board: Board, linkId: string, toGroupId: string, toInde
     }),
   };
 }
+
+/** Where a dropped link lands: directly before the link it was released on, measured after it leaves its group. */
+export function linkDropIndex(
+  board: Board,
+  draggedId: string,
+  targetGroupId: string,
+  targetLinkId: string,
+): number | null {
+  const target = board.groups.find((group) => group.id === targetGroupId);
+  const index = target?.links.findIndex((link) => link.id === targetLinkId) ?? -1;
+  if (!target || index === -1) return null;
+
+  const source = target.links.findIndex((link) => link.id === draggedId);
+  return source !== -1 && source < index ? index - 1 : index;
+}
