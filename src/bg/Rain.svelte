@@ -1,6 +1,6 @@
 <script lang="ts">
 import { runCanvasLoop } from "./loop";
-import { createRain, type Raindrop, rainCount, SLANT, stepRain } from "./rain";
+import { createRain, type Raindrop, rainCount, stepRain, WIND } from "./rain";
 
 const STREAK_WIDTH = 4;
 const STREAK_HEIGHT = 64;
@@ -49,11 +49,12 @@ $effect(() => {
       stepRain(drops, dt, width, height);
       if (!streak) return;
 
-      const cos = Math.cos(SLANT);
-      const sin = Math.sin(SLANT);
       for (const drop of drops) {
+        // A streak leans by its own path angle, then stretches to the drop's length.
+        const slant = Math.atan2(WIND, drop.speed);
+        const cos = Math.cos(slant);
+        const sin = Math.sin(slant);
         context.globalAlpha = drop.alpha;
-        // Rotate the sprite to the shared lean, then stretch it to the drop's length.
         context.setTransform(cos, sin, -sin, cos, drop.x, drop.y);
         context.drawImage(streak, -drop.width / 2, -drop.length, drop.width, drop.length);
       }

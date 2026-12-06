@@ -10,10 +10,8 @@ export interface Raindrop {
   alpha: number;
 }
 
-/** Sideways drift in px/s, so streaks lean the same way. */
-const WIND = 140;
-/** Visible lean of a streak, independent of its speed. */
-export const SLANT = 0.16;
+/** Sideways drift in px/s; each streak leans by the ratio of this to its fall speed. */
+export const WIND = 140;
 
 const MIN_SPEED = 700;
 const MAX_SPEED = 1600;
