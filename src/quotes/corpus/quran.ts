@@ -452,7 +452,7 @@ export const QURAN_QUOTES: Quote[] = [
   {
     id: "quran-16-128",
     source: "quran",
-    text: "for God is with those who fear him and do good deeds.",
+    text: "For God is with those who fear him and do good deeds.",
     attribution: "Qur'an 16:128",
     note: "trans. J. M. Rodwell, 1861",
   },

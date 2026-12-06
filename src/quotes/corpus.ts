@@ -4,8 +4,8 @@ import type { Quote } from "./quote";
 export type { Quote } from "./quote";
 
 /**
- * Bundled public-domain texts. Verses are quoted from the King James Version
- * and J. M. Rodwell's 1861 Qur'an translation; attributions name the edition.
+ * Bundled quotation corpora. Verses are quoted from the King James Version and
+ * J. M. Rodwell's 1861 Qur'an translation; other entries name their source.
  * Each source is a separate chunk, loaded only when it is enabled.
  */
 const LOADERS: Record<QuoteSource, () => Promise<Quote[]>> = {

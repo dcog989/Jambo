@@ -81,7 +81,7 @@ export const STOIC_QUOTES: Quote[] = [
   {
     id: "stoics-012",
     source: "stoics",
-    text: "A man should _be_ upright, not be _kept_ upright.",
+    text: "A man should be upright, not be kept upright.",
     attribution: "Marcus Aurelius",
     note: "Meditations. iii. 5.",
   },

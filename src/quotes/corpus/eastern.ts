@@ -151,7 +151,7 @@ export const EASTERN_QUOTES: Quote[] = [
   {
     id: "eastern-022",
     source: "eastern",
-    text: "Confucius said. 'Ch'iu, the superior man hates that declining to say-- \"I want such and such a thing,\" and framing explanations for the conduct.",
+    text: "Confucius said, 'Ch'iu, the superior man hates that declining to say-- \"I want such and such a thing,\" and framing explanations for the conduct.",
     attribution: "Confucius",
     note: "Analects, trans. James Legge",
   },
@@ -592,7 +592,7 @@ export const EASTERN_QUOTES: Quote[] = [
   {
     id: "eastern-085",
     source: "eastern",
-    text: "Arjuna. Now would I hear, O gracious Kesava![FN#26] Of Life which seems, and Soul beyond, which sees, And what it is we know-or think to know.",
+    text: "Arjuna. Now would I hear, O gracious Kesava! Of Life which seems, and Soul beyond, which sees, And what it is we know-or think to know.",
     attribution: "Bhagavad Gita",
     note: "trans. Edwin Arnold",
   },

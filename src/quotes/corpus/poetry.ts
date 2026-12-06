@@ -276,28 +276,28 @@ export const POETRY_QUOTES: Quote[] = [
   {
     id: "poetry-percy-bysshe-shelley-ozymandias",
     source: "poetry",
-    text: "I met a traveller from an antique land\nWho said: Two vast and trunkless legs of stone\nStand in the desert...Near them, on the sand,\nHalf sunk, a shattered visage lies, whose frown,\nAnd wrinkled lip, and sneer of cold command,\nTell that its sculptor well those passions read\nWhich yet survive, stamped on these lifeless things,\nThe hand that mocked them, and the heart that fed:\nAnd on the pedestal these words appear:\n'My name is Ozymandias, king of kings:\nLook on my works, ye Mighty, and despair!'\nNothing beside remains. Round the decay\nOf that colossal wreck, boundless and bare\nThe lone and level sands stretch far away.",
+    text: "I met a traveller from an antique land\nWho said: Two vast and trunkless legs of stone\nStand in the desert... Near them, on the sand,\nHalf sunk, a shattered visage lies, whose frown,\nAnd wrinkled lip, and sneer of cold command,\nTell that its sculptor well those passions read\nWhich yet survive, stamped on these lifeless things,\nThe hand that mocked them, and the heart that fed:\nAnd on the pedestal these words appear:\n'My name is Ozymandias, king of kings:\nLook on my works, ye Mighty, and despair!'\nNothing beside remains. Round the decay\nOf that colossal wreck, boundless and bare\nThe lone and level sands stretch far away.",
     attribution: "Percy Bysshe Shelley",
     note: "Ozymandias",
   },
   {
     id: "poetry-percy-bysshe-shelley-to-the-moon",
     source: "poetry",
-    text: "Art thou pale for weariness\nOf climbing heaven and gazing on the earth,\nWandering companionless\nAmong the stars that have a different birth, -\nAnd ever changing, like a joyless eye\nThat finds no object worth its constancy?\n2.\nThou chosen sister of the Spirit,\nThat grazes on thee till in thee it pities...",
+    text: "Art thou pale for weariness\nOf climbing heaven and gazing on the earth,\nWandering companionless\nAmong the stars that have a different birth, -\nAnd ever changing, like a joyless eye\nThat finds no object worth its constancy?\nThou chosen sister of the Spirit,\nThat gazes on thee till in thee it pities...",
     attribution: "Percy Bysshe Shelley",
     note: "To The Moon",
   },
   {
     id: "poetry-percy-bysshe-shelley-love-s-philosophy",
     source: "poetry",
-    text: "The fountains mingle with the river\nAnd the rivers with the Ocean,\nThe winds of Heaven mix for ever\nWith a sweet emotion;\nNothing in the world is single;\nAll things by a law divine\nIn one spirit meet and mingle.\nWhy not I with thine? -\n2.\nSee the mountains kiss high Heaven\nAnd the waves clasp one another;\nNo sister-flower would be forgiven\nIf it disdained its brother;\nAnd the sunlight clasps the earth\nAnd the moonbeams kiss the sea:\nWhat is all this sweet work worth\nIf thou kiss not me?",
+    text: "The fountains mingle with the river\nAnd the rivers with the Ocean,\nThe winds of Heaven mix for ever\nWith a sweet emotion;\nNothing in the world is single;\nAll things by a law divine\nIn one spirit meet and mingle.\nWhy not I with thine? -\nSee the mountains kiss high Heaven\nAnd the waves clasp one another;\nNo sister-flower would be forgiven\nIf it disdained its brother;\nAnd the sunlight clasps the earth\nAnd the moonbeams kiss the sea:\nWhat is all this sweet work worth\nIf thou kiss not me?",
     attribution: "Percy Bysshe Shelley",
     note: "Love's Philosophy",
   },
   {
     id: "poetry-percy-bysshe-shelley-the-waning-moon",
     source: "poetry",
-    text: "And like a dying lady, lean and pale,\nWho totters forth, wrapped in a gauzy veil,\nOut of her chamber, led by the insane\nAnd feeble wanderings of her fading brain,\nThe moon arose up in the murky East,\nA white and shapeless mass -",
+    text: "And like a dying lady, lean and pale,\nWho totters forth, wrapped in a gauzy veil,\nOut of her chamber, led by the insane\nAnd feeble wanderings of her fading brain,\nThe moon arose up in the murky East,\nA white and shapeless mass.",
     attribution: "Percy Bysshe Shelley",
     note: "The Waning Moon",
   },
@@ -346,7 +346,7 @@ export const POETRY_QUOTES: Quote[] = [
   {
     id: "poetry-emily-dickinson-i-m-nobody",
     source: "poetry",
-    text: "I'm Nobody!    Who are you?\nAre you nobody, too?\nThen there's a pair of us -- don't tell!\nThey 'd banish us, you know.\nHow dreary to be somebody!\nHow public, like a frog\nTo tell your name the livelong day\nTo an admiring bog!",
+    text: "I'm Nobody!    Who are you?\nAre you nobody, too?\nThen there's a pair of us -- don't tell!\nThey'd banish us, you know.\nHow dreary to be somebody!\nHow public, like a frog\nTo tell your name the livelong day\nTo an admiring bog!",
     attribution: "Emily Dickinson",
     note: "I'm Nobody!",
   },
@@ -416,7 +416,7 @@ export const POETRY_QUOTES: Quote[] = [
   {
     id: "poetry-alfred-lord-tennyson-flower-in-the-crannied-wall",
     source: "poetry",
-    text: "Flower in the crannied wall,\nI pluck you out of the crannies,\nI hold you here, root and all, in my hand,\nLittle flower'but if I could understand\nWhat you are, root and all, and all in all,\nI should know what God and man is.",
+    text: "Flower in the crannied wall,\nI pluck you out of the crannies,\nI hold you here, root and all, in my hand,\nLittle flower—but if I could understand\nWhat you are, root and all, and all in all,\nI should know what God and man is.",
     attribution: "Alfred, Lord Tennyson",
     note: "Flower In The Crannied Wall",
   },
@@ -458,7 +458,7 @@ export const POETRY_QUOTES: Quote[] = [
   {
     id: "poetry-matthew-arnold-a-caution-to-poets",
     source: "poetry",
-    text: "What poets feel not, when they make,\nA pleasure in creating,\nThe world, in its turn, will not take\nPleasure in contemplating",
+    text: "What poets feel not, when they make,\nA pleasure in creating,\nThe world, in its turn, will not take\nPleasure in contemplating.",
     attribution: "Matthew Arnold",
     note: "A Caution To Poets",
   },
@@ -472,7 +472,7 @@ export const POETRY_QUOTES: Quote[] = [
   {
     id: "poetry-edgar-allan-poe-to-i",
     source: "poetry",
-    text: "I heed not that my earthly lot\nHath'little of Earth in it,\nThat years of love have been forgot\nIn the hatred of a minute:\nI mourn not that the desolate\nAre happier, sweet, than I,\nBut that you sorrow for my fate\nWho am a passer-by.",
+    text: "I heed not that my earthly lot\nHath little of Earth in it,\nThat years of love have been forgot\nIn the hatred of a minute:\nI mourn not that the desolate\nAre happier, sweet, than I,\nBut that you sorrow for my fate\nWho am a passer-by.",
     attribution: "Edgar Allan Poe",
     note: "To -- (I)",
   },
@@ -605,7 +605,7 @@ export const POETRY_QUOTES: Quote[] = [
   {
     id: "poetry-john-greenleaf-whittier-lydia-h-sigourney",
     source: "poetry",
-    text: "She sang alone, ere womanhood had known\nThe gift of song which fills the air to-day\nTender and sweet, a music all her own\nMay fitly linger where she knelt to pray",
+    text: "She sang alone, ere womanhood had known\nThe gift of song which fills the air to-day\nTender and sweet, a music all her own\nMay fitly linger where she knelt to pray.",
     attribution: "John Greenleaf Whittier",
     note: "Lydia H. Sigourney",
   },

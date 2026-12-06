@@ -53,7 +53,7 @@ export const TRANSCENDENTAL_QUOTES: Quote[] = [
   {
     id: "transcendental-008",
     source: "transcendental",
-    text: "Good bye, proud world! I 'm going home; Thou art not my friend, and I 'm not thine.",
+    text: "Good bye, proud world! I'm going home; Thou art not my friend, and I'm not thine.",
     attribution: "Ralph Waldo Emerson",
     note: "Good Bye.",
   },
@@ -193,7 +193,7 @@ export const TRANSCENDENTAL_QUOTES: Quote[] = [
   {
     id: "transcendental-028",
     source: "transcendental",
-    text: "Fear not, then, thou child infirm; There 's no god dare wrong a worm.",
+    text: "Fear not, then, thou child infirm; There's no god dare wrong a worm.",
     attribution: "Ralph Waldo Emerson",
     note: "Compensation.",
   },
@@ -537,13 +537,6 @@ export const TRANSCENDENTAL_QUOTES: Quote[] = [
     id: "transcendental-077",
     source: "transcendental",
     text: "I thus found that the student who wishes for a shelter can obtain one for a lifetime at an expense not greater than the rent which he now pays annually.",
-    attribution: "Henry David Thoreau",
-    note: "Walden",
-  },
-  {
-    id: "transcendental-078",
-    source: "transcendental",
-    text: "Farinam in mortarium indito, aquæ paulatim addito, subigitoque pulchre.",
     attribution: "Henry David Thoreau",
     note: "Walden",
   },

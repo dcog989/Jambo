@@ -11,7 +11,7 @@ export const DRAMA_QUOTES: Quote[] = [
   {
     id: "drama-002",
     source: "drama",
-    text: "There 's nothing ill can dwell in such a temple: If the ill spirit have so fair a house, Good things will strive to dwell with 't.",
+    text: "There's nothing ill can dwell in such a temple: If the ill spirit have so fair a house, Good things will strive to dwell with 't.",
     attribution: "William Shakespeare",
     note: "The Tempest. Act i. Sc. 2.",
   },
@@ -53,7 +53,7 @@ export const DRAMA_QUOTES: Quote[] = [
   {
     id: "drama-008",
     source: "drama",
-    text: "What 's mine is yours, and what is yours is mine.",
+    text: "What's mine is yours, and what is yours is mine.",
     attribution: "William Shakespeare",
     note: "Measure for Measure. Act v. Sc. 1.",
   },
@@ -235,7 +235,7 @@ export const DRAMA_QUOTES: Quote[] = [
   {
     id: "drama-034",
     source: "drama",
-    text: "And if his name be George, I 'll call him Peter; For new-made honour doth forget men's names.",
+    text: "And if his name be George, I'll call him Peter; For new-made honour doth forget men's names.",
     attribution: "William Shakespeare",
     note: "King John. Act i. Sc. 1.",
   },
@@ -375,7 +375,7 @@ export const DRAMA_QUOTES: Quote[] = [
   {
     id: "drama-054",
     source: "drama",
-    text: "Chaste as the icicle That 's curdied by the frost from purest snow And hangs on Dian's temple.",
+    text: "Chaste as the icicle That's curdied by the frost from purest snow And hangs on Dian's temple.",
     attribution: "William Shakespeare",
     note: "Coriolanus. Act v. Sc. 3.",
   },
@@ -389,7 +389,7 @@ export const DRAMA_QUOTES: Quote[] = [
   {
     id: "drama-056",
     source: "drama",
-    text: "My man 's as true as steel.",
+    text: "My man's as true as steel.",
     attribution: "William Shakespeare",
     note: "Romeo and Juliet. Act ii. Sc. 4.",
   },
@@ -592,7 +592,7 @@ export const DRAMA_QUOTES: Quote[] = [
   {
     id: "drama-085",
     source: "drama",
-    text: "There 's a divinity that shapes our ends, Rough-hew them how we will.",
+    text: "There's a divinity that shapes our ends, Rough-hew them how we will.",
     attribution: "William Shakespeare",
     note: "Hamlet. Act v. Sc. 2.",
   },
@@ -669,7 +669,7 @@ export const DRAMA_QUOTES: Quote[] = [
   {
     id: "drama-096",
     source: "drama",
-    text: "Sometime we see a cloud that 's dragonish; A vapour sometime like a bear or lion, A tower'd citadel, a pendent rock, A forked mountain, or blue promontory With trees upon 't.",
+    text: "Sometime we see a cloud that's dragonish; A vapour sometime like a bear or lion, A tower'd citadel, a pendent rock, A forked mountain, or blue promontory With trees upon 't.",
     attribution: "William Shakespeare",
     note: "Antony and Cleopatra. Act iv. Sc. 14.",
   },
