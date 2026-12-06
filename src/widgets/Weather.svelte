@@ -27,7 +27,8 @@ let {
 }: { settings: WeatherSettings; background: string; onupdate: (next: WeatherSettings) => void } = $props();
 
 let visible = $state(true);
-let forcedRefresh = false;
+/** Location and cached reading already forced; another settings edit must not refetch it. */
+let forcedRefresh: string | undefined;
 
 const readable = $derived(readableForeground(parseHex(background), 60));
 const style = $derived(
@@ -62,22 +63,25 @@ function rememberAttempt(latitude: number, longitude: number): void {
 }
 
 async function refresh(force = false) {
-  if (settings.latitude === undefined || settings.longitude === undefined) return;
+  const { latitude, longitude } = settings;
+  if (latitude === undefined || longitude === undefined) return;
   if (document.visibilityState !== "visible") return;
-  if (!force && !requestDue(readLastAttempt(settings.latitude, settings.longitude))) {
+  if (!force && !requestDue(readLastAttempt(latitude, longitude))) {
     if (isStale(settings.cached)) visible = false;
     return;
   }
 
-  rememberAttempt(settings.latitude, settings.longitude);
+  rememberAttempt(latitude, longitude);
 
   try {
-    const cached = await fetchWeather(settings.latitude, settings.longitude);
+    const cached = await fetchWeather(latitude, longitude);
+    // A location change during the request makes this reading obsolete.
+    if (settings.latitude !== latitude || settings.longitude !== longitude) return;
     visible = true;
     onupdate({ ...settings, cached });
   } catch (error) {
     logger.warn("weather", "refresh failed", error);
-    if (isStale(settings.cached)) visible = false;
+    if (settings.latitude === latitude && settings.longitude === longitude && isStale(settings.cached)) visible = false;
   }
 }
 
@@ -97,9 +101,11 @@ $effect(() => {
     timer = setInterval(refresh, REFRESH_MS);
   };
   const refreshIfMissing = () => {
-    const missing = needsRefresh(settings.cached, settings.showSunTimes);
-    if (missing && !forcedRefresh && settings.latitude !== undefined && settings.longitude !== undefined) {
-      forcedRefresh = true;
+    const { latitude, longitude } = settings;
+    if (latitude === undefined || longitude === undefined) return;
+    const attempt = `${latitude},${longitude}|${settings.cached?.fetchedAt ?? "none"}`;
+    if (needsRefresh(settings.cached, settings.showSunTimes) && forcedRefresh !== attempt) {
+      forcedRefresh = attempt;
       refresh(true);
     }
   };
