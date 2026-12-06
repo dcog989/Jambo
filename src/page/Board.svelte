@@ -129,9 +129,13 @@ function moveLinkBy(groupId: string, linkId: string, delta: number) {
   onchange(moveLink(board, linkId, groupId, index + delta));
 }
 
-/** While a group is dragged, any drop outside a card lands in the gap under the pointer, or at the end. */
+/**
+ * Every drag that starts here must absorb the browser's default drop, or a link
+ * released outside a card opens in this tab. A group dropped outside a card lands
+ * in the gap under the pointer, or at the end.
+ */
 $effect(() => {
-  if (dragging?.type !== "group") return;
+  if (!dragging) return;
 
   const onOver = (event: DragEvent) => event.preventDefault();
   const onDrop = (event: DragEvent) => {

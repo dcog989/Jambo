@@ -122,6 +122,11 @@ let dragged = $state(false);
 let over = $state(false);
 
 function startDrag(event: DragEvent) {
+  // Sorted views are read-only; the anchor stays natively draggable even when the row is not.
+  if (!movable) {
+    event.preventDefault();
+    return;
+  }
   // The grip and the row share one drag; menu buttons stay click-only.
   if (event.target instanceof Element && event.target.closest(".menu")) {
     event.preventDefault();
@@ -175,7 +180,7 @@ function markUsed(event: MouseEvent) {
   class:icons={showIcons && !editing}
   class:editing
   class:dragging={dragged}
-  class:drop-target={over && dragging !== null && !(dragging.type === "link" && dragging.id === link.id)}
+  class:drop-target={over && dragging !== null && dragging.type === "link" && dragging.id !== link.id}
   draggable={movable && !editing && !iconOpen}
   bind:this={row}
   ondragstart={startDrag}
