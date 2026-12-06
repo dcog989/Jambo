@@ -22,14 +22,13 @@ export function starterBoard(): Board {
   return { groups: [group] };
 }
 
-/** The default page: a warm background, dust fairies, clock, weather and one quote source. */
+/** The default page: a warm background, dust fairies, clock and one quote source. */
 export function starterSettings(): Settings {
   const settings = defaultSettings();
   return {
     ...settings,
     background: { type: "color", color: STARTER_BACKGROUND },
     effect: "dust",
-    weather: { ...settings.weather, enabled: true },
     quote: { ...settings.quote, sources: ["wisdom"] },
   };
 }

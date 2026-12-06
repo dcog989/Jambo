@@ -62,7 +62,7 @@ function rememberAttempt(latitude: number, longitude: number): void {
 }
 
 async function refresh(force = false) {
-  if (!settings.enabled || settings.latitude === undefined || settings.longitude === undefined) return;
+  if (settings.latitude === undefined || settings.longitude === undefined) return;
   if (document.visibilityState !== "visible") return;
   if (!force && !requestDue(readLastAttempt(settings.latitude, settings.longitude))) {
     if (isStale(settings.cached)) visible = false;
@@ -82,7 +82,7 @@ async function refresh(force = false) {
 }
 
 $effect(() => {
-  if (!settings.enabled) return;
+  if (settings.latitude === undefined || settings.longitude === undefined) return;
 
   let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -125,7 +125,7 @@ $effect(() => {
 });
 </script>
 
-{#if settings.enabled && settings.cached && visible}
+{#if settings.cached && visible && settings.latitude !== undefined && settings.longitude !== undefined}
   <a class="weather fade-in" href={source} rel="noreferrer" title="Open-Meteo" {style}>
     <span class="reading">
       <span class="icon" aria-hidden="true">

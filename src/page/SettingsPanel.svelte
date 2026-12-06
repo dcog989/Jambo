@@ -347,23 +347,6 @@ function setWeather(patch: Partial<WeatherSettings>) {
   onchange({ ...settings, weather: { ...settings.weather, ...patch } });
 }
 
-async function toggleWeather(event: Event) {
-  const input = event.currentTarget as HTMLInputElement;
-  const enabled = input.checked;
-  weatherError = null;
-
-  if (!enabled) {
-    setWeather({ enabled: false });
-    return;
-  }
-  if (!(await requestWeatherAccess())) {
-    input.checked = false;
-    weatherError = t("weatherAccessDenied");
-    return;
-  }
-  setWeather({ enabled: true });
-}
-
 async function submitCity(event: SubmitEvent) {
   event.preventDefault();
   weatherError = null;
@@ -376,7 +359,6 @@ async function submitCity(event: SubmitEvent) {
     }
     const place = await geocodeCity(city);
     setWeather({
-      enabled: true,
       latitude: place.latitude,
       longitude: place.longitude,
       place: place.place,
@@ -389,6 +371,12 @@ async function submitCity(event: SubmitEvent) {
   } finally {
     searching = false;
   }
+}
+
+function clearWeather() {
+  weatherError = null;
+  city = "";
+  setWeather({ latitude: undefined, longitude: undefined, place: undefined, cached: undefined });
 }
 
 function setWeatherUnit(event: Event) {
@@ -781,10 +769,6 @@ async function reset() {
 
     <fieldset>
       <legend>{t("weather")}</legend>
-      <label class="row">
-        <span>{t("enabled")}</span>
-        <input type="checkbox" checked={settings.weather.enabled} onchange={toggleWeather}>
-      </label>
       <form class="search" onsubmit={submitCity}>
         <input
           bind:value={city}
@@ -793,12 +777,10 @@ async function reset() {
           autocomplete="off"
         >
         <button type="submit" disabled={searching}>{t("search")}</button>
+        <button type="button" onclick={clearWeather}>{t("clearWeather")}</button>
       </form>
-      {#if settings.weather.place}
-        <p class="hint">{settings.weather.place}</p>
-      {/if}
       <label class="row">
-        <span>{t("unit")}</span>
+        <span>{t("temperature")}</span>
         <select onchange={setWeatherUnit}>
           <option value="c" selected={settings.weather.unit === "c"}>°C</option>
           <option value="f" selected={settings.weather.unit === "f"}>°F</option>

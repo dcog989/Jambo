@@ -268,7 +268,6 @@ function parseWeather(value: unknown, fallback: WeatherSettings): WeatherSetting
   if (!isRecord(value)) return fallback;
 
   return {
-    enabled: value.enabled === true,
     latitude: finiteNumber(value.latitude),
     longitude: finiteNumber(value.longitude),
     place: nonEmptyString(value.place),

@@ -108,7 +108,6 @@ export interface WeatherCache {
 }
 
 export interface WeatherSettings {
-  enabled: boolean;
   latitude?: number;
   longitude?: number;
   place?: string;
@@ -197,7 +196,7 @@ export function defaultSettings(): Settings {
     background: { type: "color", color: DEFAULT_BACKGROUND },
     effect: "none",
     clock: { face: "digital", hour12: false, seconds: "none", date: "none", size: 1 },
-    weather: { enabled: false, unit: "c", size: 1, showSunTimes: false },
+    weather: { unit: "c", size: 1, showSunTimes: false },
     quote: defaultQuoteSettings(),
   };
 }
