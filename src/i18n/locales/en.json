@@ -78,6 +78,7 @@
   "closeSettings": { "message": "Close settings" },
   "horizontal": { "message": "Horizontal alignment" },
   "vertical": { "message": "Vertical alignment" },
+  "alignment": { "message": "Alignment" },
   "alignTop": { "message": "Top" },
   "alignBottom": { "message": "Bottom" },
   "alignLeft": { "message": "Left" },

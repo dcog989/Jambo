@@ -568,26 +568,25 @@ async function reset() {
           {/each}
         </select>
       </label>
-      <label class="row">
-        <span>{t("horizontal")}</span>
-        <select onchange={setHorizontalAlignment}>
-          {#each HORIZONTAL_ALIGNMENTS as option (option.value)}
-            <option value={option.value} selected={settings.alignment.horizontal === option.value}>
-              {t(option.label)}
-            </option>
-          {/each}
-        </select>
-      </label>
-      <label class="row">
-        <span>{t("vertical")}</span>
-        <select onchange={setVerticalAlignment}>
-          {#each VERTICAL_ALIGNMENTS as option (option.value)}
-            <option value={option.value} selected={settings.alignment.vertical === option.value}>
-              {t(option.label)}
-            </option>
-          {/each}
-        </select>
-      </label>
+      <div class="row">
+        <span>{t("alignment")}</span>
+        <span class="align">
+          <select aria-label={t("vertical")} onchange={setVerticalAlignment}>
+            {#each VERTICAL_ALIGNMENTS as option (option.value)}
+              <option value={option.value} selected={settings.alignment.vertical === option.value}>
+                {t(option.label)}
+              </option>
+            {/each}
+          </select>
+          <select aria-label={t("horizontal")} onchange={setHorizontalAlignment}>
+            {#each HORIZONTAL_ALIGNMENTS as option (option.value)}
+              <option value={option.value} selected={settings.alignment.horizontal === option.value}>
+                {t(option.label)}
+              </option>
+            {/each}
+          </select>
+        </span>
+      </div>
     </fieldset>
 
     <fieldset>
@@ -1021,6 +1020,11 @@ footer button {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+}
+
+.align {
+  display: flex;
+  gap: 0.375rem;
 }
 
 output {
