@@ -13,6 +13,7 @@ import {
   type HorizontalAlignment,
   ICON_SIZE_MAX,
   ICON_SIZE_MIN,
+  ICON_SVG_MAX_BYTES,
   type Link,
   type LocalImageInfo,
   MAX_PERIOD_MINUTES,
@@ -104,7 +105,16 @@ export function parseLink(raw: unknown): Link {
     throw error;
   }
 
-  return { id: nonEmptyString(raw.id) ?? crypto.randomUUID(), title: title || href, href };
+  const icon = customIcon(raw.icon);
+  return { id: nonEmptyString(raw.id) ?? crypto.randomUUID(), title: title || href, href, ...(icon ? { icon } : {}) };
+}
+
+/** Keeps pasted icons that are SVG and within the size cap; anything else falls back to a fetched icon. */
+function customIcon(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const svg = value.trim();
+  if (!svg.toLowerCase().startsWith("<svg")) return undefined;
+  return new Blob([svg]).size <= ICON_SVG_MAX_BYTES ? svg : undefined;
 }
 
 export function parseCategory(raw: unknown): Category {

@@ -14,6 +14,13 @@ describe("parseLink", () => {
   it("rejects an unsafe address and names the link", () => {
     expect(() => parseLink({ title: "Bad", href: "javascript:alert(1)" })).toThrow(/Bad/);
   });
+
+  it("keeps a pasted SVG icon within the cap and drops anything else", () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><circle r="4"/></svg>';
+    expect(parseLink({ href: "https://example.com", icon: svg }).icon).toBe(svg);
+    expect(parseLink({ href: "https://example.com", icon: "<div>no</div>" }).icon).toBeUndefined();
+    expect(parseLink({ href: "https://example.com", icon: `<svg>${"x".repeat(6000)}</svg>` }).icon).toBeUndefined();
+  });
 });
 
 describe("parseBoard", () => {

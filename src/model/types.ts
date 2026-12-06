@@ -39,6 +39,9 @@ export const ICON_SIZE_MIN = 1.5;
 export const ICON_SIZE_MAX = 6;
 export const ICON_SIZE_STEP = 0.25;
 
+/** Cap on a link's pasted SVG icon; large enough for any icon, small enough for the stored board. */
+export const ICON_SVG_MAX_BYTES = 5 * 1024;
+
 export const WIDGET_SIZE_MIN = 0.5;
 export const WIDGET_SIZE_MAX = 3;
 export const WIDGET_SIZE_STEP = 0.1;
@@ -120,6 +123,8 @@ export interface Link {
   id: string;
   title: string;
   href: string;
+  /** Pasted SVG markup, at most ICON_SVG_MAX_BYTES, shown instead of a fetched icon. */
+  icon?: string;
 }
 
 export interface LinkUsage {

@@ -19,6 +19,7 @@ interface LoadResult {
 }
 
 const icon = $derived(linkIcon(link.title, link.href));
+const customIcon = $derived(link.icon ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(link.icon)}` : null);
 const target = $derived(iconTargetPixels(size));
 const candidates = $derived.by<Stage[]>(() => {
   if (source !== "duckduckgo" || !icon.host) return [];
@@ -123,7 +124,7 @@ $effect(() => {
 });
 
 $effect(() => {
-  if (!visible) return;
+  if (link.icon || !visible) return;
   const list = urls;
   const needed = target;
   let cancelled = false;
@@ -170,22 +171,28 @@ function onerror() {
 }
 </script>
 
-<span class="host" class:loaded bind:this={host}>
-  <span class="icon monogram" style:background-color={icon.colour} aria-hidden="true">{icon.label}</span>
-  {#if src}
-    <img
-      class="icon"
-      {src}
-      alt=""
-      aria-hidden="true"
-      loading="lazy"
-      decoding="async"
-      referrerpolicy="no-referrer"
-      onload={() => (loaded = true)}
-      {onerror}
-    >
-  {/if}
-</span>
+{#if customIcon}
+  <span class="host loaded">
+    <img class="icon" src={customIcon} alt="" aria-hidden="true">
+  </span>
+{:else}
+  <span class="host" class:loaded bind:this={host}>
+    <span class="icon monogram" style:background-color={icon.colour} aria-hidden="true">{icon.label}</span>
+    {#if src}
+      <img
+        class="icon"
+        {src}
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        decoding="async"
+        referrerpolicy="no-referrer"
+        onload={() => (loaded = true)}
+        {onerror}
+      >
+    {/if}
+  </span>
+{/if}
 
 <style>
 .host {

@@ -14,6 +14,7 @@ import {
   renameCategory,
   setCategorySort,
   setCategorySpan,
+  setLinkIcon,
   updateLink,
 } from "./boardOps";
 import CategoryCard from "./CategoryCard.svelte";
@@ -190,6 +191,7 @@ $effect(() => {
       onaddlink={(title, href) => addLinkTo(category.id, title, href)}
       onupdatelink={(linkId, title, href, targetCategoryId) =>
         updateLinkIn(category.id, linkId, title, href, targetCategoryId)}
+      onsetlinkicon={(linkId, svg) => onchange(setLinkIcon(board, category.id, linkId, svg))}
       onremovelink={(linkId) => onchange(removeLink(board, category.id, linkId))}
       onmovelink={(linkId, delta) => moveLinkBy(category.id, linkId, delta)}
       {onimport}

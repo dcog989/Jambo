@@ -27,6 +27,7 @@ let {
   onmovecategory,
   onaddlink,
   onupdatelink,
+  onsetlinkicon,
   onremovelink,
   onmovelink,
   onimport,
@@ -49,6 +50,7 @@ let {
   onmovecategory: (delta: number) => void;
   onaddlink: (title: string, href: string) => string | null;
   onupdatelink: (linkId: string, title: string, href: string, categoryId: string) => string | null;
+  onsetlinkicon: (linkId: string, svg: string | undefined) => void;
   onremovelink: (linkId: string) => void;
   onmovelink: (linkId: string, delta: number) => void;
   onimport: (folders: ImportFolder[]) => string;
@@ -337,6 +339,7 @@ function remove() {
         {ondragend}
         ondrop={(linkId) => ondroplink(category.id, linkId)}
         onupdate={(linkId, title, href, targetCategoryId) => onupdatelink(linkId, title, href, targetCategoryId)}
+        onicon={(svg) => onsetlinkicon(link.id, svg)}
         onremove={() => onremovelink(link.id)}
         onmove={(delta) => onmovelink(link.id, delta)}
       />

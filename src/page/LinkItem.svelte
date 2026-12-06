@@ -1,6 +1,6 @@
 <script lang="ts">
 import { t } from "../i18n";
-import type { Category, IconSource, Link } from "../model/types";
+import { type Category, ICON_SVG_MAX_BYTES, type IconSource, type Link } from "../model/types";
 import { safeHref } from "../model/url";
 import { recordUse } from "../model/usage.svelte.js";
 import type { DragItem } from "./drag";
@@ -19,6 +19,7 @@ let {
   ondragend,
   ondrop,
   onupdate,
+  onicon,
   onremove,
   onmove,
 }: {
@@ -34,6 +35,7 @@ let {
   ondragend: () => void;
   ondrop: (linkId: string) => void;
   onupdate: (linkId: string, title: string, href: string, categoryId: string) => string | null;
+  onicon: (svg: string | undefined) => void;
   onremove: () => void;
   onmove: (delta: number) => void;
 } = $props();
@@ -43,6 +45,13 @@ let draftTitle = $state("");
 let draftHref = $state("");
 let draftCategory = $state("");
 let error = $state<string | null>(null);
+
+let iconDialog: HTMLDialogElement | undefined = $state();
+let iconDraft = $state("");
+let iconError = $state<string | null>(null);
+let iconOpen = $state(false);
+
+const iconLimitKb = String(ICON_SVG_MAX_BYTES / 1024);
 
 const href = $derived(safeHref(link.href));
 
@@ -71,6 +80,41 @@ function cancelOnEscape(event: KeyboardEvent) {
 
 function confirmRemove() {
   if (confirm(t("deleteLinkConfirm", [link.title]))) onremove();
+}
+
+function openIcon() {
+  iconDraft = link.icon ?? "";
+  iconError = null;
+  iconOpen = true;
+  iconDialog?.showModal();
+}
+
+function closeIcon() {
+  iconDialog?.close();
+}
+
+function saveIcon(event: SubmitEvent) {
+  event.preventDefault();
+  const svg = iconDraft.trim();
+  if (!svg) {
+    removeIcon();
+    return;
+  }
+  if (!svg.toLowerCase().startsWith("<svg")) {
+    iconError = t("customIconInvalid");
+    return;
+  }
+  if (new Blob([svg]).size > ICON_SVG_MAX_BYTES) {
+    iconError = t("customIconTooLarge", [iconLimitKb]);
+    return;
+  }
+  onicon(svg);
+  closeIcon();
+}
+
+function removeIcon() {
+  onicon(undefined);
+  closeIcon();
 }
 
 let row: HTMLLIElement | undefined = $state();
@@ -132,7 +176,7 @@ function markUsed(event: MouseEvent) {
   class:editing
   class:dragging={dragged}
   class:drop-target={over && dragging !== null && !(dragging.type === "link" && dragging.id === link.id)}
-  draggable={!editing}
+  draggable={!editing && !iconOpen}
   bind:this={row}
   ondragstart={startDrag}
   ondragend={endDrag}
@@ -228,12 +272,39 @@ function markUsed(event: MouseEvent) {
           <button type="button" popovertarget="link-menu-{link.id}" popovertargetaction="hide" onclick={startEdit}>
             {t("edit")}
           </button>
+          <button type="button" popovertarget="link-menu-{link.id}" popovertargetaction="hide" onclick={openIcon}>
+            {t("customIcon")}
+          </button>
           <button type="button" popovertarget="link-menu-{link.id}" popovertargetaction="hide" onclick={confirmRemove}>
             {t("delete")}
           </button>
         </div>
       </div>
     </span>
+
+    <dialog
+      class="icon-dialog"
+      bind:this={iconDialog}
+      aria-labelledby="icon-dialog-{link.id}"
+      onclose={() => (iconOpen = false)}
+    >
+      <form onsubmit={saveIcon}>
+        <h2 id="icon-dialog-{link.id}">{t("customIcon")}</h2>
+        <label>
+          {t("customIconLabel")}
+          <textarea bind:value={iconDraft} rows="8" spellcheck="false" placeholder="<svg …>"></textarea>
+        </label>
+        <p class="hint">{t("customIconHint", [iconLimitKb])}</p>
+        {#if iconError}
+          <p class="error" role="alert">{iconError}</p>
+        {/if}
+        <div class="dialog-actions">
+          <button type="submit">{t("save")}</button>
+          <button type="button" onclick={removeIcon} disabled={!link.icon}>{t("removeIcon")}</button>
+          <button type="button" onclick={closeIcon}>{t("cancel")}</button>
+        </div>
+      </form>
+    </dialog>
   {/if}
 </li>
 
@@ -449,6 +520,54 @@ form select {
   margin: 0;
   color: var(--danger);
   font-size: 0.8rem;
+}
+
+.icon-dialog {
+  width: min(38rem, 92vw);
+  padding: 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-large);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.icon-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.icon-dialog form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.6rem;
+}
+
+.icon-dialog h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.icon-dialog label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+}
+
+.icon-dialog textarea {
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+  resize: vertical;
+}
+
+.icon-dialog .hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: end;
+  gap: 0.5rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

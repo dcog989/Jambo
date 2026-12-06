@@ -9,6 +9,7 @@ import {
   removeCategory,
   renameCategory,
   setCategorySpan,
+  setLinkIcon,
   updateLink,
 } from "../src/page/boardOps";
 
@@ -40,6 +41,17 @@ describe("board operations", () => {
   it("adds a category with a trimmed name", () => {
     const board = addCategory(sample(), "  New  ");
     expect(board.categories.at(-1)?.name).toBe("New");
+  });
+
+  it("keeps a custom icon through a title edit and clears it on request", () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>';
+    const withIcon = setLinkIcon(sample(), "cat-a", "a1", svg);
+    expect(withIcon.categories[0]?.links[0]?.icon).toBe(svg);
+
+    const edited = updateLink(withIcon, "cat-a", "a1", "Renamed", "https://a.test/1");
+    expect(edited.categories[0]?.links[0]).toMatchObject({ title: "Renamed", icon: svg });
+
+    expect(setLinkIcon(edited, "cat-a", "a1", undefined).categories[0]?.links[0]?.icon).toBeUndefined();
   });
 
   it("adds a link and rejects an unsafe address", () => {

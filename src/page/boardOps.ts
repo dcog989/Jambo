@@ -67,13 +67,28 @@ export function addLink(board: Board, categoryId: string, title: string, href: s
 }
 
 export function updateLink(board: Board, categoryId: string, linkId: string, title: string, href: string): Board {
-  const link = parseLink({ id: linkId, title, href });
   return {
     categories: board.categories.map((category) => {
       if (category.id !== categoryId) return category;
       return {
         ...category,
-        links: category.links.map((existing) => (existing.id === linkId ? link : existing)),
+        // The existing fields, including any custom icon, survive a title or address edit.
+        links: category.links.map((existing) =>
+          existing.id === linkId ? parseLink({ ...existing, title, href }) : existing,
+        ),
+      };
+    }),
+  };
+}
+
+/** Sets or clears a link's pasted SVG icon. */
+export function setLinkIcon(board: Board, categoryId: string, linkId: string, icon: string | undefined): Board {
+  return {
+    categories: board.categories.map((category) => {
+      if (category.id !== categoryId) return category;
+      return {
+        ...category,
+        links: category.links.map((existing) => (existing.id === linkId ? parseLink({ ...existing, icon }) : existing)),
       };
     }),
   };
