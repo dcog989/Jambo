@@ -1,7 +1,6 @@
 {
   "extensionName": { "message": "Jambo" },
   "extensionDescription": { "message": "Jambo, the Firefox homepage: fat on features, slim on weight." },
-  "appName": { "message": "Jambo" },
   "pageTitle": { "message": "homepage Jambo" },
   "couldNotSaveBoard": { "message": "Could not save groups and links." },
   "couldNotSaveSettings": { "message": "Could not save settings." },
@@ -28,7 +27,6 @@
   "dismissMessages": { "message": "Dismiss messages" },
   "dismissMessage": { "message": "Dismiss message" },
   "titleLabel": { "message": "Title" },
-  "addressLabel": { "message": "Address" },
   "addressPlaceholder": { "message": "https://example.com" },
   "addLink": { "message": "Add link" },
   "importBookmarks": { "message": "Import bookmarks" },
@@ -78,7 +76,6 @@
   "closeSettings": { "message": "Close settings" },
   "horizontal": { "message": "Horizontal alignment" },
   "vertical": { "message": "Vertical alignment" },
-  "alignment": { "message": "Alignment" },
   "alignTop": { "message": "Top" },
   "alignBottom": { "message": "Bottom" },
   "alignLeft": { "message": "Left" },
