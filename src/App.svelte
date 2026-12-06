@@ -25,7 +25,7 @@ import { hasIconAccess, onStorageChanged, pageStorage, type StorageChange } from
 import { clearLog, logger, setLoggingEnabled } from "./platform/log";
 import Quote from "./quotes/Quote.svelte";
 import { clearState, loadState, STORAGE_KEYS, saveBoard, saveSettings, saveState } from "./storage/state";
-import { clearIconCache, clearWallpapers, deleteWallpaper, localImageNames } from "./storage/wallpapers";
+import { clearIconCache, clearWallpapers, deleteWallpaper } from "./storage/wallpapers";
 import Clock from "./widgets/Clock.svelte";
 import Weather from "./widgets/Weather.svelte";
 
@@ -247,11 +247,8 @@ function importFirstRun(folders: ImportFolder[]): string {
   return message;
 }
 
-async function exportBackup() {
-  const background = settings.background;
-  const localImages =
-    background.type === "image" && background.source === "local" ? await localImageNames(background.imageIds) : [];
-  const payload = serializeBackup(buildBackup(settings, board, localImages));
+function exportBackup() {
+  const payload = serializeBackup(buildBackup(settings, board));
   const blob = new Blob([payload], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");

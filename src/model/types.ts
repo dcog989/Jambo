@@ -153,17 +153,11 @@ export interface Board {
   groups: Group[];
 }
 
-export interface LocalImageInfo {
-  id: string;
-  name: string;
-}
-
 export interface Backup {
   app: "jambo";
   schema: number;
   settings: Settings;
   board: Board;
-  localImages?: LocalImageInfo[];
 }
 
 export function defaultQuoteSettings(): QuoteSettings {

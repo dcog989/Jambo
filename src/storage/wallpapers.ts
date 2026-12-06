@@ -1,12 +1,9 @@
 import { t } from "../i18n";
-import type { LocalImageInfo } from "../model/types";
 
 export interface WallpaperRecord {
   id: string;
   source: "local" | "remote";
   blob: Blob;
-  /** Original file name for local images; missing on records stored before it was kept. */
-  name?: string;
   fetchedAt: number;
 }
 
@@ -74,16 +71,6 @@ export function putWallpaper(record: WallpaperRecord): Promise<IDBValidKey> {
 
 export function getWallpaper(id: string): Promise<WallpaperRecord | undefined> {
   return run(WALLPAPER_STORE, "readonly", (store) => store.get(id)) as Promise<WallpaperRecord | undefined>;
-}
-
-/** File names of the configured local wallpapers, for the backup. */
-export async function localImageNames(ids: string[]): Promise<LocalImageInfo[]> {
-  const names: LocalImageInfo[] = [];
-  for (const id of ids) {
-    const record = await getWallpaper(id);
-    if (record?.name) names.push({ id, name: record.name });
-  }
-  return names;
 }
 
 export function deleteWallpaper(id: string): Promise<undefined> {

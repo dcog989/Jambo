@@ -137,7 +137,7 @@
   "exportSettings": { "message": "Export settings" },
   "importHint": { "message": "Also imports Bonjourr exports, one group per parent." },
   "backupContentsHint": {
-    "message": "Backups contain link titles, local file paths and wallpaper file names. Wallpaper images are not included."
+    "message": "Backups contain link titles and local file paths. Local wallpaper images cannot be saved."
   },
   "merge": { "message": "Merge" },
   "replace": { "message": "Replace" },
