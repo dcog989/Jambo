@@ -1,4 +1,4 @@
-export interface Particle {
+export interface Fairy {
   x: number;
   y: number;
   vx: number;
@@ -8,13 +8,13 @@ export interface Particle {
   age: number;
   /** Total seconds before it fades out and is reborn elsewhere. */
   life: number;
-  /** Brightness ceiling, so some particles glow brighter than others. */
+  /** Brightness ceiling, so some fairies glow brighter than others. */
   peak: number;
   /** Current opacity, derived from age and peak. */
   alpha: number;
   /** Peak sideways wander in px/s; 0 keeps a straight path. */
   sway: number;
-  /** Phase offset for the wander, so no two motes drift in step. */
+  /** Phase offset for the wander, so no two fairies drift in step. */
   phase: number;
   color: string;
 }
@@ -24,50 +24,44 @@ const MIN_LIFE = 14;
 const MAX_LIFE = 34;
 const MAX_FADE_IN = 2;
 const MAX_FADE_OUT = 5;
-const MIN_PEAK = 0.05;
-const PEAK_RANGE = 0.4;
+const MIN_PEAK = 0.1;
+const PEAK_RANGE = 0.45;
 const MIN_RADIUS = 0.5;
-const RADIUS_RANGE = 8;
-/** Dust drifts: a slow heading, most motes near the floor. */
+const RADIUS_RANGE = 12;
+/** Dust drifts: a slow heading, most fairies near the floor. */
 const MIN_SPEED = 3;
 const MAX_SPEED = 15;
-/** A mote weaves around its heading instead of tracking a straight line. */
+/** A fairy weaves around its heading instead of tracking a straight line. */
 const SWAY_SPEED = 7;
 const SWAY_RATE = 0.35;
 
-export function particleCount(width: number, height: number): number {
+export function fairyCount(width: number, height: number): number {
   return Math.round(Math.min(120, Math.max(40, (width * height) / 40_000)));
 }
 
-export function createParticles(count: number, width: number, height: number, random = Math.random): Particle[] {
-  return Array.from({ length: count }, () => createParticle(width, height, random));
+export function createFairies(count: number, width: number, height: number, random = Math.random): Fairy[] {
+  return Array.from({ length: count }, () => createFairy(width, height, random));
 }
 
-export function stepParticles(
-  particles: Particle[],
-  dt: number,
-  width: number,
-  height: number,
-  random = Math.random,
-): void {
-  for (const particle of particles) {
-    particle.age += dt;
-    if (particle.age >= particle.life) {
-      Object.assign(particle, createParticle(width, height, random));
+export function stepFairies(fairies: Fairy[], dt: number, width: number, height: number, random = Math.random): void {
+  for (const fairy of fairies) {
+    fairy.age += dt;
+    if (fairy.age >= fairy.life) {
+      Object.assign(fairy, createFairy(width, height, random));
     }
 
-    const wave = particle.age * SWAY_RATE + particle.phase;
-    particle.x += (particle.vx + Math.sin(wave) * particle.sway) * dt;
-    particle.y += (particle.vy + Math.cos(wave) * particle.sway) * dt;
+    const wave = fairy.age * SWAY_RATE + fairy.phase;
+    fairy.x += (fairy.vx + Math.sin(wave) * fairy.sway) * dt;
+    fairy.y += (fairy.vy + Math.cos(wave) * fairy.sway) * dt;
 
-    // Motes that leave the frame simply fade out; they are reborn elsewhere at the end of their life.
-    particle.alpha = particle.peak * envelope(particle.age, particle.life);
+    // Fairies that leave the frame simply fade out; they are reborn elsewhere at the end of their life.
+    fairy.alpha = fairy.peak * envelope(fairy.age, fairy.life);
   }
 }
 
-function createParticle(width: number, height: number, random: () => number): Particle {
+function createFairy(width: number, height: number, random: () => number): Fairy {
   const life = MIN_LIFE + random() * (MAX_LIFE - MIN_LIFE);
-  // Squaring skews most particles dim and leaves a few bright ones.
+  // Squaring skews most fairies dim and leaves a few bright ones.
   const peak = MIN_PEAK + random() ** 2 * PEAK_RANGE;
   const x = random() * width;
   const y = random() * height;
@@ -79,7 +73,7 @@ function createParticle(width: number, height: number, random: () => number): Pa
     y,
     vx: Math.cos(heading) * speed,
     vy: Math.sin(heading) * speed,
-    // Squaring skews most motes tiny and leaves a few soft orbs.
+    // Squaring skews most fairies tiny and leaves a few soft orbs.
     radius: MIN_RADIUS + random() ** 2 * RADIUS_RANGE,
     age: 0,
     life,

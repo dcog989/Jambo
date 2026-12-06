@@ -2,8 +2,8 @@
 import { onMount } from "svelte";
 import { backupFilename, buildBackup, mergeBoard, type RestoreMode, serializeBackup } from "./backup/backup";
 import Background from "./bg/Background.svelte";
+import Dust from "./bg/Dust.svelte";
 import Matrix from "./bg/Matrix.svelte";
-import Particles from "./bg/Particles.svelte";
 import Rain from "./bg/Rain.svelte";
 import Snow from "./bg/Snow.svelte";
 import Spotlights from "./bg/Spotlights.svelte";
@@ -362,8 +362,8 @@ async function resetAll(): Promise<void> {
 
 <div class="shell" style:background-color={backgroundColour}>
   <Background settings={settings.background} onsample={(sample) => (wallpaperSample = sample)} />
-  {#if settings.effect === "particles"}
-    <Particles />
+  {#if settings.effect === "dust"}
+    <Dust />
   {:else if settings.effect === "spotlights"}
     <Spotlights />
   {:else if settings.effect === "matrix"}

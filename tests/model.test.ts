@@ -128,11 +128,15 @@ describe("parseSettings", () => {
   });
 
   it("keeps an ambient effect it knows", () => {
-    expect(parseSettings({ effect: "particles" }).effect).toBe("particles");
+    expect(parseSettings({ effect: "dust" }).effect).toBe("dust");
     expect(parseSettings({ effect: "spotlights" }).effect).toBe("spotlights");
     expect(parseSettings({ effect: "matrix" }).effect).toBe("matrix");
     expect(parseSettings({ effect: "rain" }).effect).toBe("rain");
     expect(parseSettings({ effect: "snow" }).effect).toBe("snow");
+  });
+
+  it("maps the old particle effect to the dust fairies", () => {
+    expect(parseSettings({ effect: "particles" }).effect).toBe("dust");
   });
 
   it("keeps a valid accent colour and falls back otherwise", () => {

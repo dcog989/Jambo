@@ -77,7 +77,7 @@ export function parseSettings(raw: unknown): Settings {
       quote: revealValue(reveal.quote),
     },
     background: parseBackground(raw.background, defaults.background),
-    effect: EFFECTS.includes(raw.effect as Effect) ? (raw.effect as Effect) : "none",
+    effect: parseEffect(raw.effect),
     clock: parseClock(raw.clock, defaults.clock),
     weather: parseWeather(raw.weather, defaults.weather),
     quote: parseQuote(raw.quote) ?? defaults.quote,
@@ -199,6 +199,12 @@ function parseBackground(value: unknown, fallback: Background): Background {
     };
   }
   return fallback;
+}
+
+/** "particles" is the old id for the dust fairies effect. */
+function parseEffect(value: unknown): Effect {
+  const effect = value === "particles" ? "dust" : value;
+  return EFFECTS.includes(effect as Effect) ? (effect as Effect) : "none";
 }
 
 function parseImageIds(value: unknown): string[] {

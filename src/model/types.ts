@@ -17,7 +17,7 @@ export type DateFormat = (typeof DATE_FORMATS)[number];
 export const SORT_MODES = ["manual", "alpha", "most", "recent"] as const;
 export type SortMode = (typeof SORT_MODES)[number];
 
-export const EFFECTS = ["matrix", "none", "particles", "rain", "snow", "spotlights"] as const;
+export const EFFECTS = ["dust", "matrix", "none", "rain", "snow", "spotlights"] as const;
 export type Effect = (typeof EFFECTS)[number];
 
 export const QUOTE_SOURCES = [

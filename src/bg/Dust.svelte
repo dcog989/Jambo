@@ -1,9 +1,9 @@
 <script lang="ts">
-import { createParticles, type Particle, particleCount, stepParticles } from "./particles";
+import { createFairies, type Fairy, fairyCount, stepFairies } from "./dust";
 
 /** Drift this slow reads the same at 30 fps, and a 240 Hz panel would otherwise draw it 8×. */
 const FRAME_SECONDS = 1 / 30;
-/** Longest gap folded into one step, so a stalled tab does not teleport particles. */
+/** Longest gap folded into one step, so a stalled tab does not teleport fairies. */
 const MAX_STEP_SECONDS = 0.1;
 const SPRITE_PIXELS = 64;
 /** Radial falloff of the disc: a short core, then a wide soft tail that blends into the wallpaper. */
@@ -47,7 +47,7 @@ $effect(() => {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   let width = 0;
   let height = 0;
-  let particles: Particle[] = [];
+  let fairies: Fairy[] = [];
   let frame = 0;
   let last = 0;
   let pending = 0;
@@ -59,7 +59,7 @@ $effect(() => {
     // The discs are soft, so device pixels buy nothing but a larger surface to clear.
     element.width = Math.round(width);
     element.height = Math.round(height);
-    particles = createParticles(particleCount(width, height), width, height);
+    fairies = createFairies(fairyCount(width, height), width, height);
   }
 
   function queueResize() {
@@ -73,12 +73,12 @@ $effect(() => {
   function draw(dt: number) {
     if (!context) return;
     context.clearRect(0, 0, width, height);
-    stepParticles(particles, dt, width, height);
+    stepFairies(fairies, dt, width, height);
 
-    for (const particle of particles) {
-      const size = particle.radius * 2;
-      context.globalAlpha = particle.alpha;
-      context.drawImage(sprite(particle.color), particle.x - particle.radius, particle.y - particle.radius, size, size);
+    for (const fairy of fairies) {
+      const size = fairy.radius * 2;
+      context.globalAlpha = fairy.alpha;
+      context.drawImage(sprite(fairy.color), fairy.x - fairy.radius, fairy.y - fairy.radius, size, size);
     }
     context.globalAlpha = 1;
   }
