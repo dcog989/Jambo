@@ -6,7 +6,7 @@ Jambo, the Firefox homepage: fat on features, slim on weight.
 
 ## Features
 
-- Groups with configurable widths, alignment, manual, A–Z, most-used or recently-used order, and drag or keyboard reordering.
+- Groups with configurable widths, alignment, and a global manual, A–Z, most-used or recently-used link order, with drag or keyboard group reordering.
 - Links to URLs or local files, with edit, delete and move between groups.
 - Optional icon view with adjustable size: local monograms by default, or remote favicons from DuckDuckGo and Google cached locally, with the site's own icon as fallback.
 - Import bookmark folders, merged into existing groups without duplicates.

@@ -26,6 +26,7 @@ import {
   type QuoteSettings,
   type QuoteSource,
   type Settings,
+  type SortMode,
   type VerticalAlignment,
   type WeatherSettings,
   WIDGET_SIZE_MAX,
@@ -65,6 +66,12 @@ const VERTICAL_ALIGNMENTS = [
   { value: "top", label: "alignTop" },
   { value: "centre", label: "alignCentre" },
   { value: "bottom", label: "alignBottom" },
+] as const;
+const SORT_OPTIONS = [
+  { mode: "manual", label: "manualSort" },
+  { mode: "alpha", label: "alphaSort" },
+  { mode: "most", label: "mostUsedSort" },
+  { mode: "recent", label: "recentlyUsedSort" },
 ] as const;
 const QUOTE_SOURCES = [
   { value: "bible", label: "quoteBible" },
@@ -170,6 +177,10 @@ function setIconColumns(event: Event) {
 
 function setGroupWidth(event: Event) {
   onchange({ ...settings, groupWidth: Number((event.currentTarget as HTMLInputElement).value) });
+}
+
+function setSort(event: Event) {
+  onchange({ ...settings, sort: (event.currentTarget as HTMLSelectElement).value as SortMode });
 }
 
 let iconError = $state<string | null>(null);
@@ -580,6 +591,14 @@ async function reset() {
           <output>{settings.groupWidth}rem</output>
         </label>
       {/if}
+      <label class="row">
+        <span>{t("sortLinks")}</span>
+        <select onchange={setSort}>
+          {#each SORT_OPTIONS as option (option.mode)}
+            <option value={option.mode} selected={settings.sort === option.mode}>{t(option.label)}</option>
+          {/each}
+        </select>
+      </label>
       <label class="row">
         <span>{t("horizontal")}</span>
         <select onchange={setHorizontalAlignment}>

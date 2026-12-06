@@ -13,6 +13,7 @@ let {
   groups,
   maxIconColumns,
   showIcons,
+  sort,
   iconSource,
   iconSize,
   dragging,
@@ -21,7 +22,6 @@ let {
   ondropgroup,
   ondroplink,
   onrename,
-  onsort,
   onremove,
   onmovegroup,
   onaddlink,
@@ -35,6 +35,7 @@ let {
   groups: Group[];
   maxIconColumns: number;
   showIcons: boolean;
+  sort: SortMode;
   iconSource: IconSource;
   iconSize: number;
   dragging: DragItem | null;
@@ -43,7 +44,6 @@ let {
   ondropgroup: (groupId: string, after: boolean) => void;
   ondroplink: (groupId: string, linkId: string) => void;
   onrename: (name: string) => void;
-  onsort: (sort: SortMode) => void;
   onremove: () => void;
   onmovegroup: (delta: number) => void;
   onaddlink: (title: string, href: string) => string | null;
@@ -74,18 +74,12 @@ $effect(() => {
   return () => document.removeEventListener("pointerdown", closeOnPointerDown);
 });
 
-const links = $derived(visibleLinks(group, usage));
-const movable = $derived(group.sort === "manual");
+const links = $derived(visibleLinks(group, sort, usage));
+const movable = $derived(sort === "manual");
 /** Squarest icon block; the last row may be shorter, and the setting caps its width. */
 const iconColumns = $derived(
   Math.min(maxIconColumns, Math.max(1, Math.ceil(Math.sqrt(links.length + (showIcons && !addingLink ? 1 : 0))))),
 );
-const sortOptions = [
-  { mode: "manual", label: "manualSort" },
-  { mode: "alpha", label: "alphaSort" },
-  { mode: "most", label: "mostUsedSort" },
-  { mode: "recent", label: "recentlyUsedSort" },
-] as const;
 
 function focusOnMount(node: HTMLInputElement) {
   node.focus();
@@ -271,19 +265,6 @@ function remove() {
         ☰
       </button>
       <div id="group-menu-{group.id}" popover class="menu-items" style="position-anchor: --group-menu-{group.id};">
-        <p class="menu-heading">{t("sortLinks")}</p>
-        {#each sortOptions as option}
-          <label class="menu-radio">
-            <input
-              type="radio"
-              name="sort-{group.id}"
-              value={option.mode}
-              checked={group.sort === option.mode}
-              onchange={() => onsort(option.mode)}
-            >
-            {t(option.label)}
-          </label>
-        {/each}
         <button
           type="button"
           popovertarget="group-menu-{group.id}"
@@ -504,31 +485,6 @@ header > button:focus-visible,
 
 .menu-items:popover-open {
   display: flex;
-}
-
-.menu-heading {
-  margin: 0.25rem 0.5rem 0.125rem;
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 0.7rem;
-}
-
-.menu-radio {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.5rem;
-  border-radius: var(--radius-x-small);
-  cursor: pointer;
-}
-
-.menu-radio:hover,
-.menu-radio:focus-within {
-  background: var(--overlay-hover);
-}
-
-.menu-radio input {
-  margin: 0;
-  accent-color: AccentColor;
 }
 
 .menu-items button {

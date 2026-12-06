@@ -70,6 +70,7 @@ export function parseSettings(raw: unknown): Settings {
 
   return {
     alignment: parseAlignment(raw.alignment),
+    sort: SORT_MODES.includes(raw.sort as SortMode) ? (raw.sort as SortMode) : "manual",
     showIcons: raw.showIcons === true,
     iconSize: clamp(raw.iconSize, ICON_SIZE_MIN, ICON_SIZE_MAX, defaults.iconSize),
     iconColumns: intInRange(raw.iconColumns, defaults.iconColumns, ICON_COLUMNS_MIN, ICON_COLUMNS_MAX),
@@ -130,7 +131,6 @@ export function parseGroup(raw: unknown): Group {
   return {
     id: nonEmptyString(raw.id) ?? crypto.randomUUID(),
     name: nonEmptyString(raw.name)?.trim() ?? t("untitled"),
-    sort: SORT_MODES.includes(raw.sort as SortMode) ? (raw.sort as SortMode) : "manual",
     links: Array.isArray(raw.links) ? raw.links.map(parseLink) : [],
   };
 }

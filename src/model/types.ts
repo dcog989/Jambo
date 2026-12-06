@@ -111,6 +111,7 @@ export interface QuoteSettings {
 
 export interface Settings {
   alignment: Alignment;
+  sort: SortMode;
   showIcons: boolean;
   iconSize: number;
   /** Cap on icons per row in icon view. */
@@ -145,7 +146,6 @@ export type UsageMap = Record<string, LinkUsage | undefined>;
 export interface Group {
   id: string;
   name: string;
-  sort: SortMode;
   links: Link[];
 }
 
@@ -175,6 +175,7 @@ export const DEFAULT_BACKGROUND = "#1b1b1f";
 export function defaultSettings(): Settings {
   return {
     alignment: { horizontal: "left", vertical: "top" },
+    sort: "manual",
     showIcons: false,
     iconSize: 2,
     iconColumns: 4,

@@ -74,13 +74,13 @@ describe("sort", () => {
   const group = board.groups[0];
 
   it("sorts alpha without touching stored order", () => {
-    const sorted = visibleLinks({ ...group, sort: "alpha" });
+    const sorted = visibleLinks(group, "alpha");
     expect(sorted.map((link) => link.title)).toEqual(["alpha", "Zulu"]);
     expect(group.links.map((link) => link.title)).toEqual(["Zulu", "alpha"]);
   });
 
   it("keeps the stored order in manual mode", () => {
-    expect(visibleLinks({ ...group, sort: "manual" }).map((link) => link.title)).toEqual(["Zulu", "alpha"]);
+    expect(visibleLinks(group, "manual").map((link) => link.title)).toEqual(["Zulu", "alpha"]);
   });
 
   it("sorts by usage without touching stored order", () => {
@@ -90,8 +90,8 @@ describe("sort", () => {
       [alpha.id]: { visits: 3, lastUsed: 5 },
     };
 
-    expect(visibleLinks({ ...group, sort: "most" }, usage).map((link) => link.title)).toEqual(["alpha", "Zulu"]);
-    expect(visibleLinks({ ...group, sort: "recent" }, usage).map((link) => link.title)).toEqual(["Zulu", "alpha"]);
+    expect(visibleLinks(group, "most", usage).map((link) => link.title)).toEqual(["alpha", "Zulu"]);
+    expect(visibleLinks(group, "recent", usage).map((link) => link.title)).toEqual(["Zulu", "alpha"]);
   });
 });
 
@@ -99,6 +99,7 @@ describe("parseSettings", () => {
   it("clamps values to their allowed ranges", () => {
     const settings = parseSettings({
       alignment: { horizontal: "diagonal", vertical: "up" },
+      sort: "bogus",
       iconSize: 9,
       iconColumns: 99,
       groupWidth: 999,
@@ -108,6 +109,7 @@ describe("parseSettings", () => {
     });
 
     expect(settings.alignment).toEqual({ horizontal: "left", vertical: "top" });
+    expect(settings.sort).toBe("manual");
     expect(settings.iconSize).toBe(6);
     expect(settings.iconColumns).toBe(ICON_COLUMNS_MAX);
     expect(settings.groupWidth).toBe(GROUP_WIDTH_MAX);

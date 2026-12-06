@@ -1,13 +1,12 @@
-import type { Group, Link, UsageMap } from "./types";
+import type { Group, Link, SortMode, UsageMap } from "./types";
 
 /** Links to render for a group. Alpha keeps the stored manual order untouched. */
-export function visibleLinks(group: Group, usage: UsageMap = {}): Link[] {
-  if (group.sort === "manual") return group.links;
+export function visibleLinks(group: Group, sort: SortMode, usage: UsageMap = {}): Link[] {
+  if (sort === "manual") return group.links;
   const links = [...group.links];
-  if (group.sort === "alpha") return links.sort(compareTitles);
+  if (sort === "alpha") return links.sort(compareTitles);
 
-  const score =
-    group.sort === "most" ? (id: string) => usage[id]?.visits ?? 0 : (id: string) => usage[id]?.lastUsed ?? 0;
+  const score = sort === "most" ? (id: string) => usage[id]?.visits ?? 0 : (id: string) => usage[id]?.lastUsed ?? 0;
   // Ties keep the stored order, which sort() preserves.
   return links.sort((left, right) => score(right.id) - score(left.id));
 }

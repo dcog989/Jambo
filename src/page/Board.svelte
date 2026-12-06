@@ -1,7 +1,7 @@
 <script lang="ts">
 import { t } from "../i18n";
 import type { ImportFolder } from "../import/bookmarks";
-import type { Board, Group, Settings, SortMode } from "../model/types";
+import type { Board, Group, Settings } from "../model/types";
 import BookmarkImport from "./BookmarkImport.svelte";
 import {
   addGroup,
@@ -12,7 +12,6 @@ import {
   removeGroup,
   removeLink,
   renameGroup,
-  setGroupSort,
   setLinkIcon,
   updateLink,
 } from "./boardOps";
@@ -130,10 +129,6 @@ function moveLinkBy(groupId: string, linkId: string, delta: number) {
   onchange(moveLink(board, linkId, groupId, index + delta));
 }
 
-function setSort(groupId: string, sort: SortMode) {
-  onchange(setGroupSort(board, groupId, sort));
-}
-
 /** While a group is dragged, any drop outside a card lands in the gap under the pointer, or at the end. */
 $effect(() => {
   if (dragging?.type !== "group") return;
@@ -173,6 +168,7 @@ $effect(() => {
       groups={board.groups}
       maxIconColumns={settings.iconColumns}
       showIcons={settings.showIcons}
+      sort={settings.sort}
       iconSource={settings.iconSource}
       iconSize={settings.iconSize}
       {dragging}
@@ -181,7 +177,6 @@ $effect(() => {
       ondropgroup={dropOnGroup}
       ondroplink={dropOnLink}
       onrename={(name) => onchange(renameGroup(board, group.id, name))}
-      onsort={(sort) => setSort(group.id, sort)}
       onremove={() => onchange(removeGroup(board, group.id))}
       onmovegroup={(delta) => moveGroupBy(group.id, delta)}
       onaddlink={(title, href) => addLinkTo(group.id, title, href)}

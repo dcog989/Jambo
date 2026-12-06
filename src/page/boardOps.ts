@@ -1,12 +1,11 @@
 import { t } from "../i18n";
-import type { Board, Group, SortMode } from "../model/types";
+import type { Board, Group } from "../model/types";
 import { parseLink } from "../model/validate";
 
 export function addGroup(board: Board, name: string): Board {
   const group: Group = {
     id: crypto.randomUUID(),
     name: name.trim() || t("untitled"),
-    sort: "manual",
     links: [],
   };
   return { groups: [...board.groups, group] };
@@ -18,10 +17,6 @@ export function renameGroup(board: Board, id: string, name: string): Board {
   return {
     groups: board.groups.map((group) => (group.id === id ? { ...group, name: value } : group)),
   };
-}
-
-export function setGroupSort(board: Board, id: string, sort: SortMode): Board {
-  return { groups: board.groups.map((group) => (group.id === id ? { ...group, sort } : group)) };
 }
 
 export function removeGroup(board: Board, id: string): Board {
