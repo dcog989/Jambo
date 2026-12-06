@@ -7,29 +7,18 @@ import { logger } from "../platform/log";
 import BookmarkImport from "./BookmarkImport.svelte";
 
 let {
-  onadd,
+  onstart,
   onimport,
   onrestore,
 }: {
-  onadd: (title: string, href: string) => string | null;
+  onstart: () => void;
   onimport: (folders: ImportFolder[]) => string;
   onrestore: (backup: Backup) => string;
 } = $props();
 
-let title = $state("");
-let href = $state("");
-let error = $state<string | null>(null);
+let bookmarks = $state(false);
 let restoreMessage = $state<string | null>(null);
 let restoreError = $state<string | null>(null);
-
-function submit(event: SubmitEvent) {
-  event.preventDefault();
-  error = onadd(title, href);
-  if (!error) {
-    title = "";
-    href = "";
-  }
-}
 
 async function chooseBackup(event: Event) {
   const input = event.currentTarget as HTMLInputElement;
@@ -50,103 +39,117 @@ async function chooseBackup(event: Event) {
 </script>
 
 <main class="onboarding fade-in">
-  <h1>{t("appName")}</h1>
-  <p>{t("onboardingIntro")}</p>
-  <form onsubmit={submit}>
-    <label>
-      {t("titleLabel")}
-      <input bind:value={title} autocomplete="off">
-    </label>
-    <label>
-      {t("addressLabel")}
-      <input bind:value={href} placeholder={t("addressPlaceholder")} required autocomplete="off">
-    </label>
-    <button type="submit">{t("addLink")}</button>
-    {#if error}
-      <p class="error" role="alert">{error}</p>
-    {/if}
-  </form>
-  <div class="import">
-    <label class="file-row">
-      <span>{t("importSettings")}</span>
+  <img class="logo" src="./icons/icon.svg" alt="" width="240" height="240">
+  <h1>{t("onboardingHeading")}</h1>
+  <div class="actions">
+    <label class="action">
+      {t("importSettings")}
       <input type="file" accept="application/json,.json" onchange={chooseBackup}>
     </label>
-    {#if restoreMessage}
-      <p class="hint" role="status">{restoreMessage}</p>
-    {/if}
-    {#if restoreError}
-      <p class="error" role="alert">{restoreError}</p>
-    {/if}
+    <button type="button" class="action" onclick={() => (bookmarks = !bookmarks)} aria-expanded={bookmarks}>
+      {t("importBookmarks")}
+    </button>
+    <button type="button" class="action start" onclick={onstart}>{t("startDefaultPage")}</button>
   </div>
-  <div class="import">
-    <p class="import-title">{t("importBookmarks")}</p>
-    <BookmarkImport {onimport} />
-  </div>
+  {#if restoreMessage}
+    <p class="hint" role="status">{restoreMessage}</p>
+  {/if}
+  {#if restoreError}
+    <p class="error" role="alert">{restoreError}</p>
+  {/if}
+  {#if bookmarks}
+    <div class="bookmarks">
+      <BookmarkImport {onimport} />
+    </div>
+  {/if}
 </main>
 
 <style>
 .onboarding {
   display: grid;
   place-content: center;
+  justify-items: center;
   box-sizing: border-box;
+  gap: 1.25rem;
   min-height: calc(100vh - 4rem);
   max-width: 100%;
   overflow-x: clip;
   text-align: center;
 }
 
+.logo {
+  width: clamp(9rem, 30vh, 15rem);
+  height: auto;
+  user-select: none;
+}
+
 h1 {
   margin: 0;
-  font-size: 2rem;
+  font-size: clamp(1.4rem, 3vh, 2rem);
   font-weight: 600;
 }
 
-p {
-  margin: 0.5rem 0 1.5rem;
-  color: var(--text-muted);
-}
-
-form {
-  display: grid;
-  gap: 0.75rem;
-  width: min(22rem, 80vw);
-  text-align: left;
-}
-
-label {
-  display: grid;
-  gap: 0.25rem;
-  font-size: 0.85rem;
-}
-
-form input {
-  box-sizing: border-box;
-  width: 100%;
-}
-
-.import {
+.actions {
   display: grid;
   gap: 0.5rem;
-  min-width: 0;
-  width: min(22rem, 80vw);
-  margin-top: 1rem;
+  width: min(18rem, 80vw);
 }
 
-.file-row {
+.action {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 0.75rem;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-medium);
+  background: var(--control-surface);
+  cursor: pointer;
+  transition:
+    background-color var(--hover-duration) ease,
+    border-color var(--hover-duration) ease;
+}
+
+.action:hover {
+  border-color: var(--control-border-hover);
+  background: var(--surface-active);
+}
+
+.action:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.start {
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+/* The file input keeps the label keyboard-reachable without showing a native control. */
+.action input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hint,
+.error {
+  max-width: min(24rem, 90vw);
+  margin: 0;
+}
+
+.bookmarks {
+  width: min(24rem, 90vw);
   text-align: left;
 }
 
-.file-row input {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.hint {
-  text-align: left;
+@media (prefers-reduced-motion: reduce) {
+  .action {
+    transition: none;
+  }
 }
 </style>

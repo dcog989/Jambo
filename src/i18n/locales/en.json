@@ -5,8 +5,6 @@
   "pageTitle": { "message": "homepage Jambo" },
   "couldNotSaveBoard": { "message": "Could not save groups and links." },
   "couldNotSaveSettings": { "message": "Could not save settings." },
-  "couldNotCreateGroup": { "message": "Could not create a group." },
-  "couldNotAddLink": { "message": "Could not add the link." },
   "couldNotSaveRestored": { "message": "Could not save the restored backup." },
   "iconAccessRevoked": { "message": "DuckDuckGo icon access was revoked; showing monograms." },
   "linkCount_one": { "message": "$1 link" },
@@ -24,10 +22,11 @@
   "replaceConfirm": {
     "message": "Replace groups and links? The current $1 and $2 will be deleted. Settings are restored from the backup."
   },
-  "defaultGroupName": { "message": "Links" },
+  "onboardingHeading": { "message": "Welcome to Jambo homepage" },
+  "startDefaultPage": { "message": "Start with default page" },
+  "starterGroupName": { "message": "Popular" },
   "dismissMessages": { "message": "Dismiss messages" },
   "dismissMessage": { "message": "Dismiss message" },
-  "onboardingIntro": { "message": "Add a link to get started." },
   "titleLabel": { "message": "Title" },
   "addressLabel": { "message": "Address" },
   "addressPlaceholder": { "message": "https://example.com" },

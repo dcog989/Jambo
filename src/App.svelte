@@ -6,6 +6,7 @@ import Particles from "./bg/Particles.svelte";
 import type { WallpaperSample } from "./contrast/sample";
 import { plural, t } from "./i18n";
 import { type ImportFolder, mergeImports } from "./import/bookmarks";
+import { starterBoard, starterSettings } from "./model/starter";
 import {
   type Alignment,
   type Backup,
@@ -18,7 +19,6 @@ import {
 import { resetUsage } from "./model/usage.svelte.js";
 import { parseBoard, parseSettings } from "./model/validate";
 import BoardView from "./page/Board.svelte";
-import { addGroup, addLink } from "./page/boardOps";
 import Onboarding from "./page/Onboarding.svelte";
 import SettingsPanel from "./page/SettingsPanel.svelte";
 import { hasIconAccess, onStorageChanged, pageStorage, type StorageChange } from "./platform/browser";
@@ -232,17 +232,15 @@ async function discardUnusedLocalImages(previous: Settings["background"], next: 
   );
 }
 
-function addFirstLink(title: string, href: string): string | null {
-  try {
-    const withGroup = addGroup(board, t("defaultGroupName"));
-    const group = withGroup.groups.at(-1);
-    if (!group) return t("couldNotCreateGroup");
-    update(addLink(withGroup, group.id, title, href));
-    return null;
-  } catch (error) {
-    logger.warn("board", "could not add the first link", error);
-    return error instanceof Error ? error.message : t("couldNotAddLink");
-  }
+/** Seeds the default page from the onboarding, then persists it. */
+function startDefaultPage(): void {
+  board = starterBoard();
+  settings = starterSettings();
+  wallpaperSample = null;
+  void saveState(storage, settings, board).catch((error) => {
+    addError(t("couldNotSaveBoard"));
+    logger.error("storage", "save default page failed", error);
+  });
 }
 
 function linkCount(count: number): string {
@@ -408,7 +406,7 @@ async function resetAll(): Promise<void> {
       <Quote settings={settings.quote} />
       {#if board.groups.length === 0 && !boardFailed}
         <Onboarding
-          onadd={addFirstLink}
+          onstart={startDefaultPage}
           onimport={importFirstRun}
           onrestore={(backup) => restoreBackup(backup, "replace")}
         />
