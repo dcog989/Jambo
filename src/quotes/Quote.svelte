@@ -1,4 +1,5 @@
 <script lang="ts">
+import { onDestroy } from "svelte";
 import type { QuoteSettings } from "../model/types";
 import { logger } from "../platform/log";
 import { loadQuotes, type Quote } from "./corpus";
@@ -7,29 +8,37 @@ import { pickQuote, readLastQuote, rememberQuote } from "./select";
 let { settings }: { settings: QuoteSettings } = $props();
 
 let quote = $state<Quote | null>(null);
+/** Sources already shown; a rebuilt settings object with the same sources must not repick. */
+let sourceKey = "";
+/** Bumped when the sources change or the widget goes away, to drop an older load. */
+let loadRun = 0;
+
+onDestroy(() => {
+  loadRun += 1;
+});
 
 $effect(() => {
   const sources = [...settings.sources];
-  if (sources.length === 0) {
-    quote = null;
-    return;
-  }
+  const key = sources.join("\n");
+  if (key === sourceKey) return;
+  sourceKey = key;
 
-  let cancelled = false;
+  const id = ++loadRun;
+  quote = null;
+  if (sources.length === 0) return;
+
   void loadQuotes(sources)
     .then((pool) => {
-      if (cancelled) return;
+      if (id !== loadRun) return;
       const picked = pickQuote(pool, readLastQuote());
       quote = picked;
       if (picked) rememberQuote(picked.id);
     })
     .catch((error) => {
+      if (id !== loadRun) return;
+      sourceKey = "";
       logger.warn("quotes", "could not load the quote corpus", error);
     });
-
-  return () => {
-    cancelled = true;
-  };
 });
 </script>
 
