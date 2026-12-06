@@ -81,8 +81,12 @@ function dropOnLink(targetGroupId: string, targetLinkId: string) {
 
   if (dragging.id === targetLinkId) return;
   const target = board.groups.find((group) => group.id === targetGroupId);
-  const index = target?.links.findIndex((link) => link.id === targetLinkId) ?? 0;
-  onchange(moveLink(board, dragging.id, targetGroupId, index));
+  if (!target) return;
+  const index = target.links.findIndex((link) => link.id === targetLinkId);
+  if (index === -1) return;
+  // moveLink inserts after the dragged link leaves the list, so a source earlier in this group shifts the target left.
+  const source = target.links.findIndex((link) => link.id === dragging.id);
+  onchange(moveLink(board, dragging.id, targetGroupId, source !== -1 && source < index ? index - 1 : index));
   dragging = null;
 }
 

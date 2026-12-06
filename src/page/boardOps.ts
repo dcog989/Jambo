@@ -87,6 +87,7 @@ export function removeLink(board: Board, groupId: string, linkId: string): Board
   };
 }
 
+/** Move a link; as in moveGroup, toIndex is measured after the link leaves its old place. */
 export function moveLink(board: Board, linkId: string, toGroupId: string, toIndex: number): Board {
   let sourceGroupId: string | undefined;
   let sourceIndex = -1;
@@ -104,8 +105,6 @@ export function moveLink(board: Board, linkId: string, toGroupId: string, toInde
   const link = board.groups.find((group) => group.id === sourceGroupId)?.links[sourceIndex];
   if (!link) return board;
 
-  const targetIndex = sourceGroupId === toGroupId && sourceIndex < toIndex ? toIndex - 1 : toIndex;
-
   return {
     groups: board.groups.map((group) => {
       if (group.id !== sourceGroupId && group.id !== toGroupId) return group;
@@ -113,7 +112,7 @@ export function moveLink(board: Board, linkId: string, toGroupId: string, toInde
       const links = group.id === sourceGroupId ? group.links.filter((item) => item.id !== linkId) : [...group.links];
 
       if (group.id === toGroupId) {
-        links.splice(Math.max(0, Math.min(links.length, targetIndex)), 0, link);
+        links.splice(Math.max(0, Math.min(links.length, toIndex)), 0, link);
       }
       return { ...group, links };
     }),

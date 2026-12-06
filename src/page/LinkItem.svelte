@@ -176,7 +176,7 @@ function markUsed(event: MouseEvent) {
   class:editing
   class:dragging={dragged}
   class:drop-target={over && dragging !== null && !(dragging.type === "link" && dragging.id === link.id)}
-  draggable={!editing && !iconOpen}
+  draggable={movable && !editing && !iconOpen}
   bind:this={row}
   ondragstart={startDrag}
   ondragend={endDrag}

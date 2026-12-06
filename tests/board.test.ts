@@ -71,6 +71,23 @@ describe("board operations", () => {
     expect(titles("group-a", board)).toEqual(["A2", "A1"]);
   });
 
+  it("swaps a link with its neighbour when moved down one place", () => {
+    const board = parseBoard({
+      groups: [
+        {
+          id: "group-a",
+          name: "Alpha",
+          links: [
+            { id: "a1", title: "A1", href: "https://a.test/1" },
+            { id: "a2", title: "A2", href: "https://a.test/2" },
+            { id: "a3", title: "A3", href: "https://a.test/3" },
+          ],
+        },
+      ],
+    });
+    expect(titles("group-a", moveLink(board, "a2", "group-a", 2))).toEqual(["A1", "A3", "A2"]);
+  });
+
   it("moves a group", () => {
     const board = moveGroup(sample(), "group-b", 0);
     expect(board.groups.map((group) => group.name)).toEqual(["Beta", "Alpha"]);
