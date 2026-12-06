@@ -1,4 +1,5 @@
 <script lang="ts">
+import { tick } from "svelte";
 import { t } from "../i18n";
 import {
   type BookmarkNode,
@@ -18,6 +19,8 @@ let selectedIds = $state<string[]>([]);
 let message = $state<string | null>(null);
 let error = $state<string | null>(null);
 let loading = $state(false);
+let foldersElement = $state<HTMLDivElement | null>(null);
+let loadButton = $state<HTMLButtonElement | null>(null);
 
 async function loadFolders() {
   error = null;
@@ -38,6 +41,9 @@ async function loadFolders() {
     error = t("couldNotReadBookmarks");
   } finally {
     loading = false;
+    // The load button is replaced by the list; keep keyboard focus in the panel.
+    await tick();
+    (foldersElement ?? loadButton)?.focus();
   }
 }
 
@@ -60,6 +66,8 @@ async function importFolders(ids: string[]) {
     tree = null;
     folders = [];
     selectedIds = [];
+    await tick();
+    loadButton?.focus();
   } catch (cause) {
     logger.warn("import", "could not save the imported folders", cause);
     error = cause instanceof Error ? cause.message : t("couldNotUpdateBoard");
@@ -77,7 +85,7 @@ function importSelected() {
 
 <div class="bookmark-import">
   {#if tree && folders.length > 0}
-    <div class="folders">
+    <div class="folders" role="group" aria-label={t("importBookmarks")} tabindex="-1" bind:this={foldersElement}>
       {#each folders as folder (folder.id)}
         <label class="check">
           <input type="checkbox" checked={selectedIds.includes(folder.id)} onchange={() => toggleFolder(folder.id)}>
@@ -93,7 +101,7 @@ function importSelected() {
       <button type="button" onclick={importSelected}>{t("importSelected")}</button>
     </div>
   {:else}
-    <button type="button" onclick={loadFolders} disabled={loading}>
+    <button type="button" onclick={loadFolders} disabled={loading} bind:this={loadButton}>
       {loading ? t("loading") : t("loadBookmarkFolders")}
     </button>
   {/if}
