@@ -14,6 +14,11 @@ describe("normaliseHref", () => {
     expect(normaliseHref("https://x.test/a?b=1#c")).toBe("https://x.test/a?b=1#c");
   });
 
+  it("converts a Windows absolute path to a file URL", () => {
+    expect(normaliseHref("C:\\Users\\me\\My File.txt")).toBe("file:///C:/Users/me/My%20File.txt");
+    expect(normaliseHref("C:/Users/me/My File.txt")).toBe("file:///C:/Users/me/My%20File.txt");
+  });
+
   it("rejects unsupported schemes", () => {
     expect(() => normaliseHref("javascript:alert(1)")).toThrow(InvalidLinkError);
     expect(() => normaliseHref("data:text/html,x")).toThrow(InvalidLinkError);

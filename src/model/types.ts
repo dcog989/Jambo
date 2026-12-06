@@ -1,33 +1,39 @@
 export const SCHEMA_VERSION = 1;
 
-export type HorizontalAlignment = "left" | "centre" | "right";
+export const HORIZONTAL_ALIGNMENTS = ["left", "centre", "right"] as const;
+export type HorizontalAlignment = (typeof HORIZONTAL_ALIGNMENTS)[number];
 
-export type VerticalAlignment = "top" | "centre" | "bottom";
+export const VERTICAL_ALIGNMENTS = ["top", "centre", "bottom"] as const;
+export type VerticalAlignment = (typeof VERTICAL_ALIGNMENTS)[number];
 
 export interface Alignment {
   horizontal: HorizontalAlignment;
   vertical: VerticalAlignment;
 }
 
-export type DateFormat = "system" | "iso" | "dmy" | "mdy" | "weekday";
+export const DATE_FORMATS = ["system", "iso", "dmy", "mdy", "weekday"] as const;
+export type DateFormat = (typeof DATE_FORMATS)[number];
 
-export type SortMode = "manual" | "alpha" | "most" | "recent";
+export const SORT_MODES = ["manual", "alpha", "most", "recent"] as const;
+export type SortMode = (typeof SORT_MODES)[number];
 
 export type Effect = "none" | "particles";
 
-export type QuoteSource =
-  | "bible"
-  | "quran"
-  | "wisdom"
-  | "poetry"
-  | "stoics"
-  | "eastern"
-  | "tao"
-  | "persian"
-  | "transcendental"
-  | "proverbs"
-  | "drama"
-  | "science";
+export const QUOTE_SOURCES = [
+  "bible",
+  "quran",
+  "wisdom",
+  "poetry",
+  "stoics",
+  "eastern",
+  "tao",
+  "persian",
+  "transcendental",
+  "proverbs",
+  "drama",
+  "science",
+] as const;
+export type QuoteSource = (typeof QUOTE_SOURCES)[number];
 
 export type IconSource = "monogram" | "duckduckgo";
 

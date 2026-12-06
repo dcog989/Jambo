@@ -4,6 +4,7 @@ import {
   defaultSettings,
   GROUP_WIDTH_MAX,
   ICON_COLUMNS_MAX,
+  QUOTE_SOURCES,
   SCHEMA_VERSION,
   WIDGET_SIZE_MAX,
   WIDGET_SIZE_MIN,
@@ -20,6 +21,12 @@ describe("parseLink", () => {
 
   it("rejects an unsafe address and names the link", () => {
     expect(() => parseLink({ title: "Bad", href: "javascript:alert(1)" })).toThrow(/Bad/);
+  });
+
+  it("names an untitled local path after its file", () => {
+    const link = parseLink({ href: "/home/bubba/my notes.md" });
+    expect(link.title).toBe("my notes.md");
+    expect(link.href).toBe("file:///home/bubba/my%20notes.md");
   });
 
   it("keeps a pasted SVG icon within the cap and drops anything else", () => {
@@ -142,6 +149,28 @@ describe("parseSettings", () => {
       background: { type: "image", source: "remote", imageUrls: [], periodMinutes: 2 },
     });
     expect(settings.background).toMatchObject({ periodMinutes: 5 });
+  });
+
+  it("deduplicates local image ids and remote image urls", () => {
+    const settings = parseSettings({
+      background: {
+        type: "image",
+        source: "local",
+        imageIds: ["one", "one", "two"],
+        periodMinutes: 0,
+      },
+    });
+    expect(settings.background).toMatchObject({ imageIds: ["one", "two"] });
+
+    const remote = parseSettings({
+      background: { type: "image", source: "remote", imageUrls: ["https://x.test/a.png", "https://x.test/a.png"] },
+    });
+    expect(remote.background).toMatchObject({ imageUrls: ["https://x.test/a.png"] });
+  });
+
+  it("keeps every quote source", () => {
+    const settings = parseSettings({ quote: { sources: [...QUOTE_SOURCES] } });
+    expect(settings.quote.sources).toEqual([...QUOTE_SOURCES]);
   });
 
   it("clamps clock and weather sizes", () => {

@@ -270,31 +270,32 @@ async function useRemoteImages(event: SubmitEvent) {
   event.preventDefault();
   imageError = null;
 
-  const urls: string[] = [];
+  const urls = new Set<string>();
   for (const line of imageUrlsText.split(/\s+/)) {
     if (!line) continue;
     try {
       const url = new URL(line);
       if (url.protocol !== "https:") throw new Error();
-      urls.push(url.href);
+      urls.add(url.href);
     } catch {
       imageError = t("notHttpsImageUrl", [line]);
       return;
     }
   }
 
-  if (urls.length === 0) {
+  if (urls.size === 0) {
     imageError = t("addAtLeastOneImage");
     return;
   }
-  if (!(await requestHostAccess(urls))) {
+  const list = [...urls];
+  if (!(await requestHostAccess(list))) {
     imageError = t("allowImageHosts");
     return;
   }
 
   const period = normalisePeriodMinutes(periodMinutes);
   periodMinutes = period;
-  onchange({ ...settings, background: { type: "image", source: "remote", imageUrls: urls, periodMinutes: period } });
+  onchange({ ...settings, background: { type: "image", source: "remote", imageUrls: list, periodMinutes: period } });
 }
 
 function setReveal(key: keyof Settings["reveal"], event: Event) {

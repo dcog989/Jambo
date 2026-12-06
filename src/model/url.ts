@@ -1,6 +1,8 @@
 import { t } from "../i18n";
 
 const ALLOWED_PROTOCOLS = new Set(["http:", "https:", "file:"]);
+const WINDOWS_PATH_PATTERN = /^[a-z]:[\\/]/i;
+const WINDOWS_DRIVE_SEGMENT = /^[a-z]:$/i;
 
 export class InvalidLinkError extends Error {
   constructor(message: string) {
@@ -14,7 +16,8 @@ export function normaliseHref(raw: string): string {
   const value = raw.trim();
   if (!value) throw new InvalidLinkError(t("errorEmptyAddress"));
 
-  const url = value.startsWith("/") ? fileUrlFromPath(value) : parseUrl(value);
+  const path = WINDOWS_PATH_PATTERN.test(value) ? `/${value.replaceAll("\\", "/")}` : value;
+  const url = path.startsWith("/") ? fileUrlFromPath(path) : parseUrl(value);
 
   if (!ALLOWED_PROTOCOLS.has(url.protocol)) {
     throw new InvalidLinkError(t("errorUnsupportedScheme", [url.protocol]));
@@ -81,7 +84,8 @@ function parseUrl(value: string): URL {
 function fileUrlFromPath(path: string): URL {
   const encoded = path
     .split("/")
-    .map((segment) => encodeURIComponent(segment))
+    // The drive colon belongs to the file URL scheme, not the path text.
+    .map((segment) => (WINDOWS_DRIVE_SEGMENT.test(segment) ? segment : encodeURIComponent(segment)))
     .join("/");
   return parseUrl(`file://${encoded}`);
 }

@@ -5,12 +5,14 @@ import {
   type Backup,
   type Board,
   type ClockSettings,
+  DATE_FORMATS,
   type DateFormat,
   DEFAULT_BACKGROUND,
   defaultSettings,
   GROUP_WIDTH_MAX,
   GROUP_WIDTH_MIN,
   type Group,
+  HORIZONTAL_ALIGNMENTS,
   type HorizontalAlignment,
   ICON_COLUMNS_MAX,
   ICON_COLUMNS_MIN,
@@ -20,12 +22,15 @@ import {
   type Link,
   MAX_PERIOD_MINUTES,
   normalisePeriodMinutes,
+  QUOTE_SOURCES,
   type QuoteSettings,
   type QuoteSource,
   SCHEMA_VERSION,
   type Settings,
+  SORT_MODES,
   type SortMode,
   type TemperatureUnit,
+  VERTICAL_ALIGNMENTS,
   type VerticalAlignment,
   type WeatherCache,
   type WeatherSettings,
@@ -35,24 +40,6 @@ import {
 import { InvalidLinkError, normaliseHref, titleFromHref } from "./url";
 
 const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
-const HORIZONTAL_ALIGNMENTS: readonly HorizontalAlignment[] = ["left", "centre", "right"];
-const VERTICAL_ALIGNMENTS: readonly VerticalAlignment[] = ["top", "centre", "bottom"];
-const DATE_FORMATS: readonly DateFormat[] = ["system", "iso", "dmy", "mdy", "weekday"];
-const QUOTE_SOURCES: readonly QuoteSource[] = [
-  "bible",
-  "quran",
-  "wisdom",
-  "poetry",
-  "stoics",
-  "eastern",
-  "tao",
-  "persian",
-  "transcendental",
-  "proverbs",
-  "drama",
-  "science",
-];
-const SORT_MODES: readonly SortMode[] = ["manual", "alpha", "most", "recent"];
 
 export class InvalidDataError extends Error {
   constructor(message: string) {
@@ -97,19 +84,20 @@ export function parseLink(raw: unknown): Link {
   if (!isRecord(raw)) throw new InvalidDataError(t("errorLinkObject"));
 
   const input = typeof raw.href === "string" ? raw.href : "";
-  const title = typeof raw.title === "string" && raw.title.trim() ? raw.title.trim() : titleFromHref(input);
+  const rawTitle = typeof raw.title === "string" && raw.title.trim() ? raw.title.trim() : undefined;
 
   let href: string;
   try {
     href = normaliseHref(input);
   } catch (error) {
     if (error instanceof InvalidLinkError) {
-      throw new InvalidDataError(t("errorLinkUnsupported", [title || input || t("untitledLink")]));
+      throw new InvalidDataError(t("errorLinkUnsupported", [rawTitle || input || t("untitledLink")]));
     }
     throw error;
   }
 
   const icon = customIcon(raw.icon);
+  const title = rawTitle ?? titleFromHref(href);
   return { id: nonEmptyString(raw.id) ?? crypto.randomUUID(), title: title || href, href, ...(icon ? { icon } : {}) };
 }
 
@@ -211,18 +199,18 @@ function parseBackground(value: unknown, fallback: Background): Background {
 
 function parseImageIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
-  const ids: string[] = [];
+  const ids = new Set<string>();
   for (const item of value) {
     const id = nonEmptyString(item);
-    if (id && !ids.includes(id)) ids.push(id);
+    if (id) ids.add(id);
   }
-  return ids;
+  return [...ids];
 }
 
 function parseImageUrls(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
 
-  const urls: string[] = [];
+  const urls = new Set<string>();
   for (const item of value) {
     if (typeof item !== "string") continue;
     let url: URL;
@@ -231,9 +219,9 @@ function parseImageUrls(value: unknown): string[] {
     } catch {
       continue;
     }
-    if (url.protocol === "https:") urls.push(url.href);
+    if (url.protocol === "https:") urls.add(url.href);
   }
-  return urls;
+  return [...urls];
 }
 
 function parseClock(value: unknown, fallback: ClockSettings): ClockSettings {
