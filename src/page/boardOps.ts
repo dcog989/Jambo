@@ -1,11 +1,10 @@
-import { t } from "../i18n";
 import type { Board, Group } from "../model/types";
 import { parseLink } from "../model/validate";
 
 export function addGroup(board: Board, name: string): Board {
   const group: Group = {
     id: crypto.randomUUID(),
-    name: name.trim() || t("untitled"),
+    name: name.trim(),
     links: [],
   };
   return { groups: [...board.groups, group] };
