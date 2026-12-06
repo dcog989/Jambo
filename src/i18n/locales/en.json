@@ -202,6 +202,8 @@
   "quoteProverbs": { "message": "Proverbs" },
   "quoteDrama": { "message": "Drama" },
   "quoteScience": { "message": "Science" },
+  "previousQuote": { "message": "Previous quote" },
+  "nextQuote": { "message": "Next quote" },
   "quoteHint": {
     "message": "Bundled public-domain texts; no network."
   },

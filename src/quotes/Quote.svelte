@@ -1,13 +1,15 @@
 <script lang="ts">
 import { onDestroy } from "svelte";
+import { t } from "../i18n";
 import type { QuoteSettings } from "../model/types";
 import { logger } from "../platform/log";
 import { loadQuotes, type Quote } from "./corpus";
-import { pickQuote, readLastQuote, rememberQuote } from "./select";
+import { pickQuote, readLastQuote, rememberQuote, stepQuote } from "./select";
 
 let { settings }: { settings: QuoteSettings } = $props();
 
 let quote = $state<Quote | null>(null);
+let pool = $state<Quote[]>([]);
 /** Sources already shown; a rebuilt settings object with the same sources must not repick. */
 let sourceKey = "";
 /** Bumped when the sources change or the widget goes away, to drop an older load. */
@@ -25,14 +27,17 @@ $effect(() => {
 
   const id = ++loadRun;
   quote = null;
+  pool = [];
   if (sources.length === 0) return;
 
   void loadQuotes(sources)
-    .then((pool) => {
+    .then((loaded) => {
       if (id !== loadRun) return;
-      const picked = pickQuote(pool, readLastQuote());
+      const picked = pickQuote(loaded, readLastQuote());
+      if (!picked) return;
+      pool = loaded;
       quote = picked;
-      if (picked) rememberQuote(picked.id);
+      rememberQuote(picked.id);
     })
     .catch((error) => {
       if (id !== loadRun) return;
@@ -40,6 +45,13 @@ $effect(() => {
       logger.warn("quotes", "could not load the quote corpus", error);
     });
 });
+
+function move(step: number) {
+  const picked = quote ? stepQuote(pool, quote.id, step) : null;
+  if (!picked) return;
+  quote = picked;
+  rememberQuote(picked.id);
+}
 </script>
 
 {#if quote}
@@ -49,6 +61,26 @@ $effect(() => {
       {#if quote.note}
         <span class="note">{quote.note}</span>
       {/if}
+      <div class="steps">
+        <button
+          type="button"
+          aria-label={t("previousQuote")}
+          title={t("previousQuote")}
+          onclick={() => move(-1)}
+          disabled={pool.length < 2}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 4 6 8l4 4" /></svg>
+        </button>
+        <button
+          type="button"
+          aria-label={t("nextQuote")}
+          title={t("nextQuote")}
+          onclick={() => move(1)}
+          disabled={pool.length < 2}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4 10 8l-4 4" /></svg>
+        </button>
+      </div>
     </header>
     <blockquote>{quote.text}</blockquote>
   </aside>
@@ -87,6 +119,31 @@ header {
   gap: 0.5rem;
 }
 
+.steps {
+  display: flex;
+  gap: 0.25rem;
+  margin-left: auto;
+  align-self: center;
+}
+
+.steps button {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+}
+
+.steps svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 cite {
   font-size: 0.85rem;
   font-style: normal;
@@ -99,6 +156,7 @@ cite {
   font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-width: 0;
 }
 
 blockquote {

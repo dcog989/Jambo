@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { loadQuotes } from "../src/quotes/corpus";
-import { pickQuote } from "../src/quotes/select";
+import { pickQuote, stepQuote } from "../src/quotes/select";
 
 describe("quote corpus", () => {
   it("has unique ids and every source", async () => {
@@ -27,6 +27,20 @@ describe("quote corpus", () => {
       expect(quote.text.trim().length).toBeGreaterThan(0);
       expect(quote.attribution.trim().length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("stepQuote", () => {
+  const pool = ["a", "b", "c"].map((id) => ({ id, source: "poetry" as const, text: id, attribution: id }));
+
+  it("moves both ways and wraps", () => {
+    expect(stepQuote(pool, "a", 1)?.id).toBe("b");
+    expect(stepQuote(pool, "c", 1)?.id).toBe("a");
+    expect(stepQuote(pool, "a", -1)?.id).toBe("c");
+  });
+
+  it("returns null for an empty pool", () => {
+    expect(stepQuote([], "a", 1)).toBeNull();
   });
 });
 
