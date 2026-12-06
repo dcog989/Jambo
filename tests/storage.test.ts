@@ -77,8 +77,8 @@ describe("storage", () => {
     });
 
     const loaded = await loadState(area);
-    await saveSettings(area, defaultSettings());
-    await saveBoard(area, emptyBoard());
+    await expect(saveSettings(area, defaultSettings())).rejects.toThrow();
+    await expect(saveBoard(area, emptyBoard())).rejects.toThrow();
 
     expect(loaded.errors[0]).toContain("schema 99");
     expect(loaded.boardFailed).toBe(true);
@@ -108,7 +108,8 @@ describe("storage", () => {
 
     const area = new UnreadableStorage();
     const loaded = await loadState(area);
-    await saveSettings(area, defaultSettings());
+    await expect(saveSettings(area, defaultSettings())).rejects.toThrow();
+    await expect(saveState(area, defaultSettings(), emptyBoard())).rejects.toThrow();
 
     expect(loaded.errors).toEqual(["stored data: storage unavailable"]);
     expect(loaded.boardFailed).toBe(true);

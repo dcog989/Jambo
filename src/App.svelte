@@ -1,13 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
-import {
-  backupFilename,
-  buildBackup,
-  mergeBoard,
-  type RestoreMode,
-  restorableSettings,
-  serializeBackup,
-} from "./backup/backup";
+import { buildBackup, mergeBoard, type RestoreMode, restorableSettings, serializeBackup } from "./backup/backup";
+import { assertBackupSize } from "./backup/file";
 import Background from "./bg/Background.svelte";
 import Dust from "./bg/Dust.svelte";
 import Matrix from "./bg/Matrix.svelte";
@@ -327,8 +321,10 @@ async function importFirstRun(folders: ImportFolder[]): Promise<string> {
   return message;
 }
 
-function exportBackup() {
-  downloadJson(serializeBackup(buildBackup(settings, board)), backupFilename());
+function exportBackup(): void {
+  const text = serializeBackup(buildBackup(settings, board));
+  assertBackupSize(new Blob([text]).size);
+  downloadJson(text, datedFilename("jambo-backup"));
 }
 
 /** Offers the copy kept when the stored board could not be read back into the app. */
@@ -347,30 +343,40 @@ async function downloadRecovery() {
   }
 }
 
+/** Restored settings, minus icons this device has not consented to load; the next load would disable them anyway. */
+async function restorableForDevice(source: Settings): Promise<Settings> {
+  const restored = restorableSettings(source);
+  if (restored.iconSource === "duckduckgo" && !(await hasIconAccess())) {
+    return { ...restored, iconSource: "monogram" };
+  }
+  return restored;
+}
+
 async function restoreBackup(backup: Backup, mode: RestoreMode): Promise<string> {
   const previous = settings.background;
-  const restored = restorableSettings(backup.settings);
   const merged = mode === "merge" ? mergeBoard(board, backup.board) : null;
   const nextBoard = merged?.board ?? backup.board;
+  // A merge adds groups only; the current settings and wallpaper stay as they are.
+  const nextSettings = merged ? settings : await restorableForDevice(backup.settings);
   const message = merged
     ? t("importSummaryLinks", [linkCount(merged.added), linkCount(merged.skipped)])
     : t("restoredGroups", [plural("groupCount", backup.board.groups.length)]);
 
-  replaceBoard(nextBoard);
-  // A merge adds groups only; the current settings and wallpaper stay as they are.
-  if (!merged) {
-    settings = restored;
-    setLoggingEnabled(restored.debugLog);
-    wallpaperSample = null;
-  }
-
+  // Save before swapping the screen, or a failed write leaves a board that reload will drop.
   try {
-    await saveState(storage, settings, nextBoard);
-    if (!merged) await discardUnusedWallpapers(previous, restored.background);
+    await saveState(storage, nextSettings, nextBoard);
   } catch (error) {
     addError(t("couldNotSaveRestored"));
     logger.error("storage", "save restored backup failed", error);
     throw new Error(t("couldNotSaveRestored"));
+  }
+
+  replaceBoard(nextBoard);
+  if (!merged) {
+    settings = nextSettings;
+    setLoggingEnabled(nextSettings.debugLog);
+    wallpaperSample = null;
+    await discardUnusedWallpapers(previous, nextSettings.background);
   }
 
   return message;

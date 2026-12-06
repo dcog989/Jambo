@@ -154,8 +154,11 @@
   "restoreAccessDenied": {
     "message": "Allow access to the backup's image and weather hosts to restore it, or merge instead."
   },
+  "restoreAccessDeniedFirstRun": {
+    "message": "Allow access to the backup's image and weather hosts to restore it."
+  },
   "backupDownloaded": { "message": "Backup downloaded." },
-  "backupTooLarge": { "message": "Backup is larger than 5 MB." },
+  "backupTooLarge": { "message": "Backup is larger than $1 MB." },
   "couldNotReadBackup": { "message": "Could not read the backup." },
   "couldNotCreateBackup": { "message": "Could not create the backup." },
   "diagnostics": { "message": "Diagnostics" },
@@ -275,6 +278,7 @@
   "errorBoardUnreadable": { "message": "groups and links could not be read" },
   "errorStorageRead": { "message": "stored data: $1" },
   "errorStorageUnreadable": { "message": "stored data could not be read" },
+  "errorStorageBlocked": { "message": "saving is paused until the stored data is reset" },
   "downloadRecovery": { "message": "Download the stored copy" },
   "noRecoveryCopy": { "message": "No stored copy is available." },
   "couldNotDownloadRecovery": { "message": "Could not download the stored copy." },

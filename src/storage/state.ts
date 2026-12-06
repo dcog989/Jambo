@@ -94,8 +94,21 @@ export async function loadState(area: StorageArea): Promise<LoadedState> {
   return { settings, board, errors, boardFailed, firstRun };
 }
 
+/** A write while the store holds data this build could not read would destroy it. */
+class StorageBlockedError extends Error {
+  constructor() {
+    super(t("errorStorageBlocked"));
+    this.name = "StorageBlockedError";
+  }
+}
+
+/** A skipped write must reach the caller: silence reads as success. */
+function assertWritable(area: StorageArea): void {
+  if (blockedAreas.has(area)) throw new StorageBlockedError();
+}
+
 export async function saveState(area: StorageArea, settings: Settings, board: Board): Promise<void> {
-  if (blockedAreas.has(area)) return;
+  assertWritable(area);
   await area.set({
     [STORAGE_KEYS.meta]: { schema: SCHEMA_VERSION },
     [STORAGE_KEYS.settings]: storable(settings),
@@ -104,12 +117,12 @@ export async function saveState(area: StorageArea, settings: Settings, board: Bo
 }
 
 export async function saveSettings(area: StorageArea, settings: Settings): Promise<void> {
-  if (blockedAreas.has(area)) return;
+  assertWritable(area);
   await area.set({ [STORAGE_KEYS.meta]: { schema: SCHEMA_VERSION }, [STORAGE_KEYS.settings]: storable(settings) });
 }
 
 export async function saveBoard(area: StorageArea, board: Board): Promise<void> {
-  if (blockedAreas.has(area)) return;
+  assertWritable(area);
   await area.set({ [STORAGE_KEYS.meta]: { schema: SCHEMA_VERSION }, [STORAGE_KEYS.board]: storable(board) });
 }
 

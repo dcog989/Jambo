@@ -3,6 +3,7 @@ import { readBackupFile } from "../backup/file";
 import { t } from "../i18n";
 import type { ImportFolder } from "../import/bookmarks";
 import type { Backup } from "../model/types";
+import { requestRestoreAccess } from "../platform/browser";
 import { logger } from "../platform/log";
 import BookmarkImport from "./BookmarkImport.svelte";
 
@@ -28,7 +29,12 @@ async function chooseBackup(event: Event) {
   restoreMessage = null;
   restoreError = null;
   try {
-    restoreMessage = await onrestore(await readBackupFile(file));
+    const backup = await readBackupFile(file);
+    if (!(await requestRestoreAccess(backup.settings))) {
+      restoreError = t("restoreAccessDeniedFirstRun");
+      return;
+    }
+    restoreMessage = await onrestore(backup);
   } catch (error) {
     logger.warn("backup", "could not restore the backup", error);
     restoreError = error instanceof Error ? error.message : t("couldNotReadBackup");

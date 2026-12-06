@@ -1,7 +1,7 @@
 <script lang="ts">
 import { tick } from "svelte";
 import type { RestoreMode } from "../backup/backup";
-import { readJsonFile } from "../backup/file";
+import { BackupTooLargeError, readJsonFile } from "../backup/file";
 import { readableForeground, rgbaCss, rgbCss } from "../contrast/apca";
 import { plural, t, uiLocale } from "../i18n";
 import { parseBonjourr } from "../import/bonjourr";
@@ -507,7 +507,7 @@ function exportBackup() {
     backupMessage = t("backupDownloaded");
   } catch (error) {
     logger.error("backup", "could not create the backup", error);
-    backupError = t("couldNotCreateBackup");
+    backupError = error instanceof BackupTooLargeError ? error.message : t("couldNotCreateBackup");
   }
 }
 

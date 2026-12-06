@@ -1,11 +1,13 @@
 import { describe, expect, it } from "bun:test";
-import { backupFilename, buildBackup, mergeBoard, restorableSettings, serializeBackup } from "../src/backup/backup";
+import { buildBackup, mergeBoard, restorableSettings, serializeBackup } from "../src/backup/backup";
+import { assertBackupSize, BackupTooLargeError, MAX_BACKUP_BYTES, readJsonFile } from "../src/backup/file";
 import { type Background, DEFAULT_BACKGROUND, defaultSettings } from "../src/model/types";
 import { parseBackup, parseBoard } from "../src/model/validate";
+import { datedFilename } from "../src/platform/filename";
 
 describe("backup file", () => {
   it("names the file by local date", () => {
-    expect(backupFilename(new Date(2026, 11, 5))).toBe("jambo-backup-2026-12-05.json");
+    expect(datedFilename("jambo-backup", new Date(2026, 11, 5))).toBe("jambo-backup-2026-12-05.json");
   });
 
   it("round-trips through parseBackup", () => {
@@ -16,6 +18,20 @@ describe("backup file", () => {
     const restored = parseBackup(JSON.parse(text));
     expect(restored.board).toEqual(board);
     expect(restored.settings).toEqual(defaultSettings());
+  });
+
+  it("refuses a file over the shared cap", () => {
+    expect(() => assertBackupSize(MAX_BACKUP_BYTES + 1)).toThrow(BackupTooLargeError);
+    expect(() => assertBackupSize(MAX_BACKUP_BYTES)).not.toThrow();
+  });
+
+  it("reads a JSON file under the cap", async () => {
+    const file = new File(['{"app":"jambo"}'], "backup.json");
+    await expect(readJsonFile(file)).resolves.toEqual({ app: "jambo" });
+  });
+
+  it("reports unreadable JSON", async () => {
+    await expect(readJsonFile(new File(["not json"], "backup.json"))).rejects.toThrow(/Could not read/);
   });
 });
 

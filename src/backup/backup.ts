@@ -1,6 +1,5 @@
 import { type Backup, type Board, DEFAULT_BACKGROUND, type Link, SCHEMA_VERSION, type Settings } from "../model/types";
 import { normaliseUrl } from "../model/url";
-import { datedFilename } from "../platform/filename";
 import { logger } from "../platform/log";
 
 export type RestoreMode = "merge" | "replace";
@@ -25,10 +24,6 @@ export function buildBackup(settings: Settings, board: Board): Backup {
 
 export function serializeBackup(backup: Backup): string {
   return JSON.stringify(backup, null, 2);
-}
-
-export function backupFilename(date = new Date()): string {
-  return datedFilename("jambo-backup", date);
 }
 
 /** Merge keeps local groups, matching incoming ones by id, then name. */

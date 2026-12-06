@@ -280,9 +280,12 @@ describe("parseBackup", () => {
     expect(backup.board.groups[0]?.links).toHaveLength(5_001);
   });
 
-  it("rejects a foreign file or a newer schema", () => {
+  it("rejects a foreign file, a newer schema or a bad schema", () => {
     expect(() => parseBackup({ app: "other", schema: 1, settings: defaultSettings(), board })).toThrow(/not a Jambo/);
     expect(() => parseBackup({ app: "jambo", schema: 99, settings: defaultSettings(), board })).toThrow(/newer/);
+    for (const schema of [undefined, 0, 1.5, "1"]) {
+      expect(() => parseBackup({ app: "jambo", schema, settings: defaultSettings(), board })).toThrow(/schema/);
+    }
   });
 
   it("rejects an invalid link with its title", () => {
