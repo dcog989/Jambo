@@ -79,6 +79,11 @@ $effect(() => {
 const links = $derived(visibleLinks(category, usage));
 const movable = $derived(category.sort === "manual");
 const span = $derived(maxColumns > 0 ? Math.min(category.span, maxColumns) : 1);
+/** Squarest icon block; the last row may be shorter. */
+const iconColumns = $derived(
+  Math.max(1, Math.ceil(Math.sqrt(links.length + (showIcons && !addingLink ? 1 : 0)))),
+);
+const cardColumns = $derived(Math.max(iconColumns, span));
 const widths = $derived(Array.from({ length: maxColumns }, (_, index) => index + 1));
 const sortOptions = [
   { mode: "manual", label: "manualSort" },
@@ -222,10 +227,11 @@ function remove() {
 
 <section
   class="category"
+  class:icons={showIcons}
   class:dragging={dragged}
   class:drop-target={over && dragging !== null && !(dragging.type === "category" && dragging.id === category.id)}
   aria-label={category.name}
-  style="--span: {span};"
+  style="--span: {span}; --card-cols: {cardColumns};"
   bind:this={section}
   ondragenter={dragOver}
   ondragover={dragOver}
@@ -396,6 +402,27 @@ function remove() {
   padding: 0.75rem;
   border: 1px solid transparent;
   border-radius: var(--radius-large);
+}
+
+/* Icon view has no titles to widen a card, so each card fits its icon block.
+   The span setting keeps its width as a floor. */
+.category.icons {
+  --icon-gap: 0.375rem;
+  --card-min: 8.5rem;
+  --card-editing: 22rem;
+  box-sizing: border-box;
+  flex: none;
+  width: max(
+    var(--card-min),
+    calc(var(--card-cols) * var(--icon-size, 2rem) + (var(--card-cols) - 1) * var(--icon-gap) + 1.5rem + 2px)
+  );
+  max-width: 100%;
+}
+
+/* Editing needs room for the form, not the icon row. */
+.category.icons:has(:global(.link.editing)),
+.category.icons:has(.add-link-panel) {
+  width: min(var(--card-editing), 100%);
 }
 
 .category::before {
@@ -569,9 +596,9 @@ header > button:focus-visible,
 }
 
 .links.icons {
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 0.375rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, var(--icon-size, 2rem));
+  gap: var(--icon-gap, 0.375rem);
 }
 
 .add-link-panel {
@@ -624,17 +651,18 @@ header > button:focus-visible,
 
 .icon-slot {
   display: flex;
+  aspect-ratio: 1;
 }
 
 .add-link-toggle.icon {
   display: grid;
   place-items: center;
-  width: var(--icon-size, 2rem);
-  height: var(--icon-size, 2rem);
+  width: 100%;
+  height: 100%;
   border: 0;
   border-radius: calc(var(--icon-size, 2rem) * 0.25);
   background: var(--overlay);
-  font-size: 1.25rem;
+  font-size: calc(var(--icon-size, 2rem) * 0.625);
   transition:
     transform var(--hover-duration) ease,
     opacity var(--fade-duration) ease;

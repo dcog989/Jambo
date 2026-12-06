@@ -415,8 +415,9 @@ a:focus-visible {
 
 .link.icons {
   position: relative;
-  width: var(--icon-size, 2rem);
-  height: var(--icon-size, 2rem);
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
   padding: 0;
 }
 
@@ -429,6 +430,7 @@ a:focus-visible {
 }
 
 .link.editing {
+  grid-column: 1 / -1;
   width: 100%;
 }
 
@@ -440,8 +442,8 @@ a:focus-visible {
   display: grid;
   flex: none;
   place-items: center;
-  width: var(--icon-size, 2rem);
-  height: var(--icon-size, 2rem);
+  width: 100%;
+  height: 100%;
   border-radius: calc(var(--icon-size, 2rem) * 0.25);
   background: var(--overlay);
   transition: transform var(--hover-duration) ease;

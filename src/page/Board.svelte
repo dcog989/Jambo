@@ -169,7 +169,13 @@ $effect(() => {
 });
 </script>
 
-<main bind:this={boardElement} class="board" class:fixed={settings.columns !== "auto"} style={gridStyle}>
+<main
+  bind:this={boardElement}
+  class="board"
+  class:icons={settings.showIcons}
+  class:fixed={settings.columns !== "auto"}
+  style={gridStyle}
+>
   {#each board.categories as category (category.id)}
     <CategoryCard
       {category}
@@ -245,6 +251,12 @@ $effect(() => {
 
 .board.fixed {
   grid-template-columns: repeat(var(--columns), minmax(0, var(--board-track-max, 1fr)));
+}
+
+/* Icon cards size themselves to their icons, so a grid would leave their tracks empty. */
+.board.icons {
+  display: flex;
+  flex-wrap: wrap;
 }
 
 @media (max-width: 720px) {
