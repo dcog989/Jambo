@@ -1,6 +1,6 @@
 <script lang="ts">
-import { columnCount, createColumns, stepColumns } from "./matrix";
 import { runCanvasLoop } from "./loop";
+import { columnCount, createColumns, stepColumns } from "./matrix";
 
 const CELL = 28;
 const FONT_SIZE = 24;
