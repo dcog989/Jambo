@@ -95,7 +95,9 @@ export async function requestRestoreAccess(settings: Settings): Promise<boolean>
   if (!api?.permissions) return true;
 
   const background = settings.background;
-  const origins = httpsOrigins(background.type === "image" && background.source === "remote" ? background.imageUrls : []);
+  const origins = httpsOrigins(
+    background.type === "image" && background.source === "remote" ? background.imageUrls : [],
+  );
   if (settings.weather.latitude !== undefined && settings.weather.longitude !== undefined) {
     origins.push(...WEATHER_ORIGINS);
   }

@@ -40,6 +40,8 @@ let loaded = $state(false);
 let instant = $state(false);
 let host: HTMLElement | undefined = $state();
 let visible = $state(false);
+/** The custom icon source that failed to decode, so the monogram can show instead. */
+let failedCustom = $state<string | null>(null);
 
 /** Inputs whose icon is shown or loading; a rebuild that changes nothing keeps the image. */
 let shownKey: string | null = null;
@@ -209,8 +211,9 @@ function onerror() {
 </script>
 
 {#if customIcon}
-  <span class="host loaded">
-    <img class="icon" src={customIcon} alt="" aria-hidden="true">
+  <span class="host loaded" class:fallback={customIcon === failedCustom}>
+    <span class="icon monogram" style:background-color={icon.colour} aria-hidden="true">{icon.label}</span>
+    <img class="icon" src={customIcon} alt="" aria-hidden="true" onerror={() => (failedCustom = customIcon)}>
   </span>
 {:else}
   <span class="host" class:loaded class:instant bind:this={host}>
@@ -269,6 +272,15 @@ img.icon {
 
 .host.loaded .monogram {
   opacity: 0;
+}
+
+/* A custom icon that cannot decode falls back to the monogram. */
+.host.fallback img.icon {
+  display: none;
+}
+
+.host.fallback .monogram {
+  opacity: 1;
 }
 
 /* A cached icon is ready on the first frame, where a fade would read as a flicker. */

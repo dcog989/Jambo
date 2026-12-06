@@ -7,8 +7,8 @@ import { plural, t, uiLocale } from "../i18n";
 import { parseBonjourr } from "../import/bonjourr";
 import type { ImportFolder } from "../import/bookmarks";
 import {
-  type Backup,
   type Background,
+  type Backup,
   type ClockFace,
   type ClockSeconds,
   type ClockSettings,

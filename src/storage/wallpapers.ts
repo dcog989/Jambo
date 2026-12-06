@@ -11,7 +11,7 @@ export interface WallpaperRecord {
 export interface IconRecord {
   url: string;
   blob: Blob;
-  /** Larger natural dimension in pixels; unbounded for vector images. Missing on old records. */
+  /** Larger dimension of the stored blob in pixels; unbounded for vector images. Missing on old records. */
   pixels?: number;
   fetchedAt: number;
 }

@@ -40,26 +40,20 @@ export function isGitHubHost(host: string): boolean {
 }
 
 /**
- * The icon shown when a site serves it itself. GitHub's default mark is near-black, invisible on
- * the dark group cards, so it always gets the white variant.
- */
-export function siteIconUrl(host: string): string {
-  return isGitHubHost(host) ? GITHUB_ICON : `https://${host}/favicon.ico`;
-}
-
-/**
  * Icons a site serves itself, in order: a `favicon.*` beside the page, then the host root.
- * Pages under a path, such as GitHub Pages projects, usually declare theirs there.
+ * GitHub's default mark is near-black, invisible on the dark group cards, so it always gets the
+ * white variant. The link's origin is kept, so local and plain-HTTP links keep their port.
  */
 export function siteIconUrls(host: string, href: string): string[] {
   if (isGitHubHost(host)) return [GITHUB_ICON];
 
-  const directory = parseHref(href)?.pathname.replace(/[^/]*$/, "");
+  const url = parseHref(href);
+  if (!url) return [];
+
+  const directory = url.pathname.replace(/[^/]*$/, "");
   const beside =
-    directory && directory !== "/"
-      ? [`https://${host}${directory}favicon.svg`, `https://${host}${directory}favicon.ico`]
-      : [];
-  return [...beside, siteIconUrl(host)];
+    directory === "/" ? [] : [`${url.origin}${directory}favicon.svg`, `${url.origin}${directory}favicon.ico`];
+  return [...beside, `${url.origin}/favicon.svg`, `${url.origin}/favicon.ico`];
 }
 
 function parseHref(href: string): URL | undefined {

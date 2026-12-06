@@ -5,9 +5,9 @@ import {
   isGitHubHost,
   isGoogleHost,
   linkIcon,
-  siteIconUrl,
   siteIconUrls,
 } from "../src/model/icon";
+import { isSvg, scaleToLimit } from "../src/model/iconImage";
 
 describe("linkIcon", () => {
   it("uses the title initial and the bare host for a site", () => {
@@ -61,20 +61,49 @@ describe("icon services", () => {
     expect(isGitHubHost("github.com")).toBe(true);
     expect(isGitHubHost("gist.github.com")).toBe(true);
     expect(isGitHubHost("notgithub.com")).toBe(false);
-    expect(siteIconUrl("github.com")).toBe("https://github.githubassets.com/favicons/favicon-dark.svg");
-    expect(siteIconUrl("example.com")).toBe("https://example.com/favicon.ico");
+    expect(siteIconUrls("github.com", "https://github.com/user/repo")).toEqual([
+      "https://github.githubassets.com/favicons/favicon-dark.svg",
+    ]);
   });
 
   it("looks beside the page before the host root", () => {
     expect(siteIconUrls("dcog989.github.io", "https://dcog989.github.io/Coloropoly/")).toEqual([
       "https://dcog989.github.io/Coloropoly/favicon.svg",
       "https://dcog989.github.io/Coloropoly/favicon.ico",
+      "https://dcog989.github.io/favicon.svg",
       "https://dcog989.github.io/favicon.ico",
     ]);
     // A path without a trailing slash is a document, so its icon sits at the root.
-    expect(siteIconUrls("example.com", "https://example.com/docs")).toEqual(["https://example.com/favicon.ico"]);
-    expect(siteIconUrls("github.com", "https://github.com/user/repo")).toEqual([
-      "https://github.githubassets.com/favicons/favicon-dark.svg",
+    expect(siteIconUrls("example.com", "https://example.com/docs")).toEqual([
+      "https://example.com/favicon.svg",
+      "https://example.com/favicon.ico",
     ]);
+  });
+
+  it("keeps the link origin for local and plain-HTTP sites", () => {
+    expect(siteIconUrls("localhost", "http://localhost:3000/app/")).toEqual([
+      "http://localhost:3000/app/favicon.svg",
+      "http://localhost:3000/app/favicon.ico",
+      "http://localhost:3000/favicon.svg",
+      "http://localhost:3000/favicon.ico",
+    ]);
+  });
+});
+
+describe("iconImage", () => {
+  it("fits a raster into the pixel limit and keeps small images", () => {
+    expect(scaleToLimit(4000, 1000, 100)).toEqual({ width: 100, height: 25 });
+    expect(scaleToLimit(16, 16, 100)).toEqual({ width: 16, height: 16 });
+    expect(scaleToLimit(100, 100, 100)).toEqual({ width: 100, height: 100 });
+  });
+
+  it("detects SVG from the type or the start of the document", async () => {
+    expect(await isSvg(new Blob(["<svg/>"]))).toBe(true);
+    expect(await isSvg(new Blob(['<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg">']))).toBe(true);
+    expect(await isSvg(new Blob(["<svg>"]))).toBe(true);
+    expect(await isSvg(new Blob(["<!-- an icon -->\n<svg>"]))).toBe(true);
+    expect(await isSvg(new Blob(["not an icon"]))).toBe(false);
+    expect(await isSvg(new Blob(["<html><svg></svg></html>"]))).toBe(false);
+    expect(await isSvg(new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: "image/png" }))).toBe(false);
   });
 });

@@ -1,6 +1,7 @@
 import { ICON_SIZE_MAX } from "./types";
 
 const SVG_TYPE = "image/svg+xml";
+const SVG_HEAD = /^(?:<\?xml[^>]*>\s*)?(?:<!doctype[^>]*>\s*)?(?:<!--[\s\S]*?-->\s*)*<svg[\s/>]/;
 const SVG_SNIFF_BYTES = 512;
 const FALLBACK_ROOT_PX = 16;
 const MAX_DPR = 3;
@@ -8,15 +9,18 @@ const MAX_DPR = 3;
 const HOVER_SCALE = 1.15;
 const WEBP_QUALITY = 0.9;
 
-let iconPixelFactor = 0;
+let rootPixelSize = 0;
 
-/** Device pixels for an icon rendered at `rem` rem, including the display scale. */
-export function iconPixels(rem: number): number {
-  if (iconPixelFactor === 0) {
-    const root = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || FALLBACK_ROOT_PX;
-    iconPixelFactor = root * Math.min(MAX_DPR, globalThis.devicePixelRatio || 1);
+function rootPixels(): number {
+  if (rootPixelSize === 0) {
+    rootPixelSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || FALLBACK_ROOT_PX;
   }
-  return Math.ceil(rem * 0.75 * iconPixelFactor);
+  return rootPixelSize;
+}
+
+/** Device pixels for an icon rendered at `rem` rem at the display's current scale. */
+export function iconPixels(rem: number): number {
+  return Math.ceil(rem * 0.75 * rootPixels() * Math.min(MAX_DPR, globalThis.devicePixelRatio || 1));
 }
 
 /** Device pixels needed to keep an icon sharp while its link is hovered. */
@@ -26,11 +30,11 @@ export function iconTargetPixels(rem: number): number {
 
 export interface IconImage {
   blob: Blob;
-  /** Larger natural dimension in pixels; unbounded for vector images. */
+  /** Larger dimension of the stored blob in pixels; unbounded for vector images. */
   pixels: number;
 }
 
-/** Larger natural dimension of a decoded image; unbounded for vector images. */
+/** Larger dimension of the stored blob; unbounded for vector images. */
 export async function iconPixelSize(blob: Blob): Promise<number> {
   if (await isSvg(blob)) return Number.POSITIVE_INFINITY;
 
@@ -44,20 +48,27 @@ export async function iconPixelSize(blob: Blob): Promise<number> {
   }
 }
 
+/** Fits a raster into `limit` device pixels while keeping its aspect ratio. */
+export function scaleToLimit(width: number, height: number, limit: number): { width: number; height: number } {
+  const largest = Math.max(width, height);
+  const scale = Math.min(1, limit / largest);
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
+}
+
 /**
- * Everything except SVG becomes WebP at the largest size the icon view can show. A failed decode or
- * encode keeps the original so a bad image cannot break the icon.
+ * Everything except SVG becomes WebP at the largest size any supported display scale can show. A
+ * failed decode or encode keeps the original so a bad image cannot break the icon.
  */
 export async function optimiseIcon(blob: Blob): Promise<IconImage> {
   if (await isSvg(blob)) return { blob, pixels: Number.POSITIVE_INFINITY };
 
   try {
     const bitmap = await createImageBitmap(blob);
-    const pixels = Math.max(bitmap.width, bitmap.height);
-    const limit = maxIconPixels();
-    const scale = Math.min(1, limit / Math.max(bitmap.width, bitmap.height));
-    const width = Math.max(1, Math.round(bitmap.width * scale));
-    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const sourcePixels = Math.max(bitmap.width, bitmap.height);
+    const { width, height } = scaleToLimit(bitmap.width, bitmap.height, maxIconPixels());
 
     const canvas = document.createElement("canvas");
     canvas.width = width;
@@ -65,20 +76,22 @@ export async function optimiseIcon(blob: Blob): Promise<IconImage> {
     const context = canvas.getContext("2d");
     if (!context) {
       bitmap.close();
-      return { blob, pixels };
+      return { blob, pixels: sourcePixels };
     }
 
     context.drawImage(bitmap, 0, 0, width, height);
     bitmap.close();
 
     const webp = await encodeWebp(canvas);
-    return { blob: webp?.type === "image/webp" ? webp : blob, pixels };
+    if (webp?.type !== "image/webp") return { blob, pixels: sourcePixels };
+    return { blob: webp, pixels: Math.max(width, height) };
   } catch {
     return { blob, pixels: 0 };
   }
 }
 
-async function isSvg(blob: Blob): Promise<boolean> {
+/** Detects SVG by declared type, or by the start of the document so an HTML page is not mistaken for one. */
+export async function isSvg(blob: Blob): Promise<boolean> {
   if (blob.type.toLowerCase() === SVG_TYPE) return true;
 
   try {
@@ -86,14 +99,14 @@ async function isSvg(blob: Blob): Promise<boolean> {
       .replace(/^\uFEFF/, "")
       .trimStart()
       .toLowerCase();
-    return head.includes("<svg");
+    return SVG_HEAD.test(head);
   } catch {
     return false;
   }
 }
 
 function maxIconPixels(): number {
-  return iconTargetPixels(ICON_SIZE_MAX);
+  return Math.ceil(ICON_SIZE_MAX * 0.75 * rootPixels() * MAX_DPR * HOVER_SCALE);
 }
 
 function encodeWebp(canvas: HTMLCanvasElement): Promise<Blob | null> {
