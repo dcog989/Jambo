@@ -36,11 +36,11 @@ just run
 `just run` builds the extension and opens it with a temporary profile; the add-on is removed when Firefox closes.
 
 > [!NOTE]
-> Jambo targets Firefox 153 or newer on desktop. Local file links also need file URL access granted in the add-on's permissions.
+> Jambo targets Firefox 153 or newer on desktop and Android. On desktop it sets the homepage and new tab. Firefox for Android has no homepage or new-tab override, so Jambo redirects a blank new tab to its page. Local file links also need file URL access granted in the add-on's permissions.
 
 ### Homepage (optional)
 
-Firefox does not let an add-on set the homepage. To also open Jambo when Firefox starts:
+Jambo sets the homepage on desktop. If Firefox does not keep it, set **Homepage and new windows** manually:
 
 1. Open a new tab and copy the `moz-extension://…/index.html` address from the address bar.
 2. Open Settings → Home and set **Homepage and new windows** to that address.
@@ -94,7 +94,7 @@ Upload the packaged zip to AMO; AMO signs it and returns the installable `.xpi`.
 
 - `.github/` — CI, tag-driven release and Dependabot
 - `.docs/` — local architecture and planning notes, not committed
-- `public/` — extension icons, generated from `assets/logo.svg` with `just icons`
+- `public/` — static extension files, including icons and the Android new-tab redirect
 - `scripts/` — setup and utility scripts
 - `src/` — source code
   - `i18n/` — locale messages and translation helpers
