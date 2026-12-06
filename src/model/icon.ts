@@ -47,6 +47,21 @@ export function siteIconUrl(host: string): string {
   return isGitHubHost(host) ? GITHUB_ICON : `https://${host}/favicon.ico`;
 }
 
+/**
+ * Icons a site serves itself, in order: a `favicon.*` beside the page, then the host root.
+ * Pages under a path, such as GitHub Pages projects, usually declare theirs there.
+ */
+export function siteIconUrls(host: string, href: string): string[] {
+  if (isGitHubHost(host)) return [GITHUB_ICON];
+
+  const directory = parseHref(href)?.pathname.replace(/[^/]*$/, "");
+  const beside =
+    directory && directory !== "/"
+      ? [`https://${host}${directory}favicon.svg`, `https://${host}${directory}favicon.ico`]
+      : [];
+  return [...beside, siteIconUrl(host)];
+}
+
 function parseHref(href: string): URL | undefined {
   try {
     return new URL(href);

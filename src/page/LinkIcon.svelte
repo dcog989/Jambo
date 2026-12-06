@@ -1,5 +1,5 @@
 <script lang="ts">
-import { duckDuckGoIconUrl, googleIconUrl, isGitHubHost, isGoogleHost, linkIcon, siteIconUrl } from "../model/icon";
+import { duckDuckGoIconUrl, googleIconUrl, isGitHubHost, isGoogleHost, linkIcon, siteIconUrls } from "../model/icon";
 import { type IconImage, iconPixelSize, iconTargetPixels, optimiseIcon } from "../model/iconImage";
 import type { IconSource, Link } from "../model/types";
 import { logger } from "../platform/log";
@@ -38,17 +38,18 @@ let visible = $state(false);
 const urls = $derived.by(() => {
   const list: string[] = [];
   for (const stage of candidates) {
-    const url = stageUrl(stage);
-    if (url && !excluded.includes(url) && !list.includes(url)) list.push(url);
+    for (const url of stageUrls(stage)) {
+      if (!excluded.includes(url) && !list.includes(url)) list.push(url);
+    }
   }
   return list;
 });
 
-function stageUrl(stage: Stage): string | undefined {
-  if (!icon.host) return undefined;
-  if (stage === "duckduckgo") return duckDuckGoIconUrl(icon.host);
-  if (stage === "google") return googleIconUrl(icon.host, link.href);
-  return siteIconUrl(icon.host);
+function stageUrls(stage: Stage): string[] {
+  if (!icon.host) return [];
+  if (stage === "duckduckgo") return [duckDuckGoIconUrl(icon.host)];
+  if (stage === "google") return [googleIconUrl(icon.host, link.href)];
+  return siteIconUrls(icon.host, link.href);
 }
 
 async function resolvePixels(record: IconRecord): Promise<number> {

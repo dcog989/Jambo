@@ -1,5 +1,13 @@
 import { describe, expect, it } from "bun:test";
-import { duckDuckGoIconUrl, googleIconUrl, isGitHubHost, isGoogleHost, linkIcon, siteIconUrl } from "../src/model/icon";
+import {
+  duckDuckGoIconUrl,
+  googleIconUrl,
+  isGitHubHost,
+  isGoogleHost,
+  linkIcon,
+  siteIconUrl,
+  siteIconUrls,
+} from "../src/model/icon";
 
 describe("linkIcon", () => {
   it("uses the title initial and the bare host for a site", () => {
@@ -55,5 +63,18 @@ describe("icon services", () => {
     expect(isGitHubHost("notgithub.com")).toBe(false);
     expect(siteIconUrl("github.com")).toBe("https://github.githubassets.com/favicons/favicon-dark.svg");
     expect(siteIconUrl("example.com")).toBe("https://example.com/favicon.ico");
+  });
+
+  it("looks beside the page before the host root", () => {
+    expect(siteIconUrls("dcog989.github.io", "https://dcog989.github.io/Coloropoly/")).toEqual([
+      "https://dcog989.github.io/Coloropoly/favicon.svg",
+      "https://dcog989.github.io/Coloropoly/favicon.ico",
+      "https://dcog989.github.io/favicon.ico",
+    ]);
+    // A path without a trailing slash is a document, so its icon sits at the root.
+    expect(siteIconUrls("example.com", "https://example.com/docs")).toEqual(["https://example.com/favicon.ico"]);
+    expect(siteIconUrls("github.com", "https://github.com/user/repo")).toEqual([
+      "https://github.githubassets.com/favicons/favicon-dark.svg",
+    ]);
   });
 });
