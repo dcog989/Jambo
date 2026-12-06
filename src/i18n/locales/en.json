@@ -3,7 +3,7 @@
   "extensionDescription": { "message": "Jambo, the Firefox homepage: fat on features, slim on weight." },
   "appName": { "message": "Jambo" },
   "pageTitle": { "message": "homepage Jambo" },
-  "couldNotSaveBoard": { "message": "Could not save the board." },
+  "couldNotSaveBoard": { "message": "Could not save groups and links." },
   "couldNotSaveSettings": { "message": "Could not save settings." },
   "couldNotCreateGroup": { "message": "Could not create a group." },
   "couldNotAddLink": { "message": "Could not add the link." },
@@ -22,19 +22,19 @@
   "restoredGroups": { "message": "Restored $1." },
   "backupSummary": { "message": "Backup: $1, $2." },
   "replaceConfirm": {
-    "message": "Replace the board? The current $1 and $2 will be deleted. Settings are restored from the backup."
+    "message": "Replace groups and links? The current $1 and $2 will be deleted. Settings are restored from the backup."
   },
   "defaultGroupName": { "message": "Links" },
   "dismissMessages": { "message": "Dismiss messages" },
   "dismissMessage": { "message": "Dismiss message" },
-  "onboardingIntro": { "message": "Add your first link to start the board." },
+  "onboardingIntro": { "message": "Add a link to get started." },
   "titleLabel": { "message": "Title" },
   "addressLabel": { "message": "Address" },
   "addressPlaceholder": { "message": "https://example.com" },
   "addLink": { "message": "Add link" },
   "importBookmarks": { "message": "Import bookmarks" },
   "importSettings": { "message": "Import settings" },
-  "couldNotUpdateBoard": { "message": "Could not update the board." },
+  "couldNotUpdateBoard": { "message": "Could not update groups and links." },
   "groupMissing": { "message": "That group no longer exists." },
   "newGroup": { "message": "New group" },
   "cancelNewGroup": { "message": "Cancel new group" },
@@ -162,7 +162,7 @@
     "message": "Deletes groups, links, link titles, local file paths, settings, wallpaper images, cached icons and weather, link usage and debug logs."
   },
   "resetConfirm": {
-    "message": "Reset Jambo? Your groups, links, link titles, local file paths, settings, wallpaper images, cached icons and weather, link usage and debug logs will be deleted. This cannot be undone."
+    "message": "Reset Jambo? All groups, links, link titles, local file paths, settings, wallpaper images, cached icons and weather, link usage and debug logs will be deleted. This cannot be undone."
   },
   "jamboReset": { "message": "Jambo reset." },
   "couldNotReset": { "message": "Could not reset the data." },
@@ -247,7 +247,7 @@
   "errorLinkUnsupported": { "message": "link \"$1\" has an unsupported address" },
   "errorGroupObject": { "message": "group must be an object" },
   "errorGroupLinks": { "message": "group links must be a list" },
-  "errorBoardGroups": { "message": "board must have a groups array" },
+  "errorBoardGroups": { "message": "groups must be a list" },
   "errorBackupObject": { "message": "backup must be an object" },
   "errorBackupForeign": { "message": "backup is not a Jambo file" },
   "errorBackupSchemaInvalid": { "message": "backup schema is missing or invalid" },
@@ -255,9 +255,9 @@
   "errorStoredSchema": { "message": "stored data uses schema $1; this build supports $2" },
   "errorCouldNotPersist": { "message": "could not persist data" },
   "errorSettingsRead": { "message": "settings: $1" },
-  "errorBoardRead": { "message": "board: $1" },
+  "errorBoardRead": { "message": "groups and links: $1" },
   "errorSettingsUnreadable": { "message": "settings could not be read" },
-  "errorBoardUnreadable": { "message": "board could not be read" },
+  "errorBoardUnreadable": { "message": "groups and links could not be read" },
   "wallpaperStorageUnavailable": { "message": "Wallpaper storage is unavailable." },
   "wallpaperRequestFailed": { "message": "Wallpaper request failed." },
   "wallpaperTransactionFailed": { "message": "Wallpaper transaction failed." }
