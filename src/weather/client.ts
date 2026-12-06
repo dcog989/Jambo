@@ -167,7 +167,8 @@ export function formatWind(kph: number | undefined, unit: TemperatureUnit, local
 /** Formats Open-Meteo's local wall-clock time without shifting it to the browser's timezone. */
 export function formatSunTime(value: string | undefined, locale = uiLocale()): string | undefined {
   const match = value?.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
-  if (!match) return undefined;
+  // Open-Meteo reports 00:00 for both sun times on days without sunrise or sunset.
+  if (!match || (match[4] === "00" && match[5] === "00")) return undefined;
 
   const date = new Date(
     Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5])),

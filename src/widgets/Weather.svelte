@@ -1,5 +1,5 @@
 <script lang="ts">
-import { parseHex, readableForeground, rgbaCss, rgbCss } from "../contrast/apca";
+import { parseHex, widgetStyle } from "../contrast/apca";
 import { t } from "../i18n";
 import type { WeatherSettings } from "../model/types";
 import { logger } from "../platform/log";
@@ -10,7 +10,6 @@ import {
   formatTemperature,
   formatWind,
   isDaytime,
-  isStale,
   isWindy,
   needsRefresh,
   REFRESH_MS,
@@ -26,15 +25,7 @@ let {
   onupdate,
 }: { settings: WeatherSettings; background: string; onupdate: (next: WeatherSettings) => void } = $props();
 
-let visible = $state(true);
-/** Location and cached reading already forced; another settings edit must not refetch it. */
-let forcedRefresh: string | undefined;
-
-const readable = $derived(readableForeground(parseHex(background), 60));
-const style = $derived(
-  `color: ${rgbCss(readable.text)};` +
-    (readable.scrim > 0 ? ` background-color: ${rgbaCss(readable.scrimColor, readable.scrim)};` : ""),
-);
+const style = $derived(widgetStyle(parseHex(background), 60));
 const source = $derived(
   settings.latitude !== undefined && settings.longitude !== undefined
     ? `https://open-meteo.com/en/docs?latitude=${settings.latitude}&longitude=${settings.longitude}&timezone=auto`
@@ -62,14 +53,11 @@ function rememberAttempt(latitude: number, longitude: number): void {
   }
 }
 
-async function refresh(force = false) {
+async function refresh() {
   const { latitude, longitude } = settings;
   if (latitude === undefined || longitude === undefined) return;
   if (document.visibilityState !== "visible") return;
-  if (!force && !requestDue(readLastAttempt(latitude, longitude))) {
-    if (isStale(settings.cached)) visible = false;
-    return;
-  }
+  if (!requestDue(readLastAttempt(latitude, longitude))) return;
 
   rememberAttempt(latitude, longitude);
 
@@ -77,11 +65,9 @@ async function refresh(force = false) {
     const cached = await fetchWeather(latitude, longitude);
     // A location change during the request makes this reading obsolete.
     if (settings.latitude !== latitude || settings.longitude !== longitude) return;
-    visible = true;
     onupdate({ ...settings, cached });
   } catch (error) {
     logger.warn("weather", "refresh failed", error);
-    if (settings.latitude === latitude && settings.longitude === longitude && isStale(settings.cached)) visible = false;
   }
 }
 
@@ -101,13 +87,7 @@ $effect(() => {
     timer = setInterval(refresh, REFRESH_MS);
   };
   const refreshIfMissing = () => {
-    const { latitude, longitude } = settings;
-    if (latitude === undefined || longitude === undefined) return;
-    const attempt = `${latitude},${longitude}|${settings.cached?.fetchedAt ?? "none"}`;
-    if (needsRefresh(settings.cached, settings.showSunTimes) && forcedRefresh !== attempt) {
-      forcedRefresh = attempt;
-      refresh(true);
-    }
+    if (needsRefresh(settings.cached, settings.showSunTimes)) refresh();
   };
   const onVisibility = () => {
     if (document.visibilityState === "visible") {
@@ -131,7 +111,7 @@ $effect(() => {
 });
 </script>
 
-{#if settings.cached && visible && settings.latitude !== undefined && settings.longitude !== undefined}
+{#if settings.cached && settings.latitude !== undefined && settings.longitude !== undefined}
   <a class="weather fade-in" href={source} rel="noreferrer" title="Open-Meteo" {style}>
     <span class="reading">
       <span class="icon" aria-hidden="true">
