@@ -740,6 +740,9 @@ async function reset() {
         <span>{t("localImages")}</span>
         <input type="file" accept="image/*" multiple onchange={useLocalFiles}>
       </label>
+      {#if settings.background.type === "image" && settings.background.source === "local"}
+        <p class="hint">{t("selectedImages", [String(settings.background.imageIds.length)])}</p>
+      {/if}
       <label class="row">
         <span>{t("rotateEvery")}</span>
         <input
@@ -758,12 +761,8 @@ async function reset() {
         </label>
         <button type="submit">{t("useImages")}</button>
       </form>
-      {#if settings.background.type === "image"}
-        <p class="hint">
-          {settings.background.source === "local"
-            ? t("usingImages", [plural("localImageCount", settings.background.imageIds.length)])
-            : t("usingImages", [plural("remoteImageCount", settings.background.imageUrls.length)])}
-        </p>
+      {#if settings.background.type === "image" && settings.background.source === "remote"}
+        <p class="hint">{t("usingImages", [plural("remoteImageCount", settings.background.imageUrls.length)])}</p>
       {/if}
       {#if imageError}
         <p class="error" role="alert">{imageError}</p>
