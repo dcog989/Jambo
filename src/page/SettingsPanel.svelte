@@ -240,6 +240,7 @@ async function storeLocalFiles(files: File[], period: number, emptyMessage: stri
       ...settings,
       background: { type: "image", source: "local", imageIds: ids, periodMinutes: period },
     });
+    imageUrlsText = "";
     periodMinutes = period;
   } catch (error) {
     await Promise.all(ids.map((id) => deleteWallpaper(id).catch(() => {})));
@@ -269,8 +270,7 @@ function applyPeriod() {
   onchange({ ...settings, background: { ...background, periodMinutes: period } });
 }
 
-async function useRemoteImages(event: SubmitEvent) {
-  event.preventDefault();
+async function applyRemoteImages() {
   imageError = null;
 
   const urls = new Set<string>();
@@ -286,10 +286,7 @@ async function useRemoteImages(event: SubmitEvent) {
     }
   }
 
-  if (urls.size === 0) {
-    imageError = t("addAtLeastOneImage");
-    return;
-  }
+  if (urls.size === 0) return;
   const list = [...urls];
   if (!(await requestHostAccess(list))) {
     imageError = t("allowImageHosts");
@@ -298,7 +295,16 @@ async function useRemoteImages(event: SubmitEvent) {
 
   const period = normalisePeriodMinutes(periodMinutes);
   periodMinutes = period;
+  imageUrlsText = list.join("\n");
   onchange({ ...settings, background: { type: "image", source: "remote", imageUrls: list, periodMinutes: period } });
+}
+
+/** Drops whichever image source is active; the saved colour becomes the background again. */
+function clearImages() {
+  imageError = null;
+  imageUrlsText = "";
+  periodMinutes = 0;
+  onchange({ ...settings, background: { type: "color", color: DEFAULT_BACKGROUND } });
 }
 
 function setReveal(key: keyof Settings["reveal"], event: Event) {
@@ -834,18 +840,18 @@ async function reset() {
           onchange={applyPeriod}
         >
       </label>
-      <form class="image-form" onsubmit={useRemoteImages}>
-        <label>
-          {t("imageUrlsLabel")}
-          <textarea bind:value={imageUrlsText} rows="3" placeholder="https://…"></textarea>
-        </label>
-        <button type="submit">{t("useImages")}</button>
-      </form>
+      <label class="image-urls">
+        {t("imageUrlsLabel")}
+        <textarea bind:value={imageUrlsText} rows="3" placeholder="https://…" onchange={applyRemoteImages}></textarea>
+      </label>
       {#if settings.background.type === "image" && settings.background.source === "remote"}
         <p class="hint">{t("usingImages", [plural("remoteImageCount", settings.background.imageUrls.length)])}</p>
       {/if}
       {#if imageError}
         <p class="error" role="alert">{imageError}</p>
+      {/if}
+      {#if settings.background.type === "image"}
+        <button type="button" onclick={clearImages}>{t("clearImages")}</button>
       {/if}
     </fieldset>
 
@@ -1124,12 +1130,7 @@ input[type="color"] {
   gap: 0.375rem;
 }
 
-.image-form {
-  display: grid;
-  gap: 0.5rem;
-}
-
-.image-form label {
+.image-urls {
   display: grid;
   gap: 0.25rem;
 }
