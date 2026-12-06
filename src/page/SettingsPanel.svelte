@@ -498,7 +498,7 @@ async function reset() {
 </script>
 
 <button
-  class="trigger"
+  class="trigger fade-in"
   bind:this={trigger}
   type="button"
   aria-label={t("settings")}

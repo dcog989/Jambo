@@ -9,22 +9,35 @@ import { getWallpaper, newestCached, putWallpaper } from "../storage/wallpapers"
 import { nextRotationDelay, wallpaperIndex } from "./wallpaper";
 
 const REMOTE_MAX_AGE_MS = 60 * 60 * 1000;
+/** Must match the wallpaper animation in the style block. */
+const FADE_MS = 600;
+
+interface Layer {
+  id: number;
+  url: string;
+}
+
+interface Loaded {
+  record: WallpaperRecord;
+  /** Remote URL whose cached copy went stale; refetched behind the fade. */
+  refresh?: string;
+}
 
 let { settings, onsample }: { settings: Background; onsample: (sample: WallpaperSample | null) => void } = $props();
 
-let url = $state<string | null>(null);
+/** Newest layer last; the one beneath stays until the crossfade ends. */
+let layers = $state<Layer[]>([]);
 let now = $state(Date.now());
-let objectUrl: string | null = null;
+
+let nextId = 0;
+let shownKey: string | null = null;
+let pruneTimer: ReturnType<typeof setTimeout> | undefined;
+const objectUrls = new Set<string>();
 
 onDestroy(() => {
-  if (objectUrl) URL.revokeObjectURL(objectUrl);
+  if (pruneTimer !== undefined) clearTimeout(pruneTimer);
+  for (const url of objectUrls) URL.revokeObjectURL(url);
 });
-
-function applyUrl(next: string | null) {
-  if (objectUrl) URL.revokeObjectURL(objectUrl);
-  objectUrl = next;
-  url = next;
-}
 
 $effect(() => {
   const background = settings;
@@ -32,21 +45,22 @@ $effect(() => {
   let cancelled = false;
 
   void (async () => {
-    const record = await resolve(background, at);
+    const loaded = await resolve(background, at);
     if (cancelled) return;
 
-    if (!record) {
-      applyUrl(null);
+    if (!loaded) {
+      shownKey = null;
+      clearLayers();
       onsample(null);
       return;
     }
 
-    applyUrl(URL.createObjectURL(record.blob));
-    const sample = await sampleWallpaper(record.blob).catch((error) => {
-      logger.debug("background", "wallpaper sample failed", error);
-      return null;
-    });
-    if (!cancelled) onsample(sample);
+    await display(loaded.record, () => cancelled);
+    if (cancelled || !loaded.refresh) return;
+
+    const fresh = await revalidate(loaded.refresh);
+    if (cancelled || !fresh) return;
+    await display(fresh, () => cancelled);
   })();
 
   const period = background.type === "image" ? background.periodMinutes : 0;
@@ -84,13 +98,89 @@ $effect(() => {
   };
 });
 
-async function resolve(background: Background, at: number): Promise<WallpaperRecord | null> {
+/** Shows a record unless it is already on screen, so refocusing a tab no longer repaints it. */
+async function display(record: WallpaperRecord, cancelled: () => boolean): Promise<void> {
+  const key = `${record.id}:${record.fetchedAt}`;
+  if (key === shownKey) return;
+  if (!(await present(record.blob, cancelled)) || cancelled()) return;
+  shownKey = key;
+
+  const sample = await sampleWallpaper(record.blob).catch((error) => {
+    logger.debug("background", "wallpaper sample failed", error);
+    return null;
+  });
+  if (!cancelled()) onsample(sample);
+}
+
+/** Decodes first, then stacks the image over the current one to fade in. */
+async function present(blob: Blob, cancelled: () => boolean): Promise<boolean> {
+  const url = URL.createObjectURL(blob);
+  objectUrls.add(url);
+  try {
+    await decode(url);
+  } catch (error) {
+    logger.debug("background", "wallpaper decode failed", error);
+    forget(url);
+    return false;
+  }
+  if (cancelled()) {
+    forget(url);
+    return false;
+  }
+
+  const previous = layers.at(-1);
+  layers = previous ? [previous, { id: nextId++, url }] : [{ id: nextId++, url }];
+  schedulePrune();
+  return true;
+}
+
+function decode(url: string): Promise<void> {
+  const image = new Image();
+  image.src = url;
+  return image.decode();
+}
+
+function clearLayers(): void {
+  layers = [];
+  if (pruneTimer !== undefined) {
+    clearTimeout(pruneTimer);
+    pruneTimer = undefined;
+  }
+  prune([]);
+}
+
+/** Revokes the covered layers once the incoming one has finished fading. */
+function schedulePrune(): void {
+  if (pruneTimer !== undefined) clearTimeout(pruneTimer);
+  pruneTimer = setTimeout(() => {
+    pruneTimer = undefined;
+    // Drop the covered layer so only one wallpaper is kept alive.
+    layers = layers.slice(-1);
+    prune(layers);
+  }, FADE_MS);
+}
+
+function prune(keep: Layer[]): void {
+  const live = new Set(keep.map((layer) => layer.url));
+  for (const url of objectUrls) {
+    if (live.has(url)) continue;
+    forget(url);
+  }
+}
+
+function forget(url: string): void {
+  objectUrls.delete(url);
+  URL.revokeObjectURL(url);
+}
+
+async function resolve(background: Background, at: number): Promise<Loaded | null> {
   if (background.type !== "image") return null;
   if (background.source === "local") {
     if (!background.imageIds.length) return null;
     const index = wallpaperIndex(at, background.periodMinutes, background.imageIds.length);
     const id = background.imageIds[index];
-    return id ? getWallpaper(id) : null;
+    const record = id ? await getWallpaper(id) : undefined;
+    return record ? { record } : null;
   }
   if (!background.imageUrls.length) return null;
 
@@ -98,32 +188,45 @@ async function resolve(background: Background, at: number): Promise<WallpaperRec
   const target = background.imageUrls[index];
   if (!target) return null;
 
+  // A cached copy paints at once; a stale one is refetched after it is on screen.
   const cached = await getWallpaper(target);
-  if (cached && Date.now() - cached.fetchedAt < REMOTE_MAX_AGE_MS) return cached;
+  if (cached) {
+    return { record: cached, refresh: Date.now() - cached.fetchedAt < REMOTE_MAX_AGE_MS ? undefined : target };
+  }
 
   try {
-    // Revalidate with the server's cached copy so a changed image is picked up without a custom header.
-    const response = await fetch(target, { cache: "no-cache" });
-    if (!response.ok) throw new Error("Image request failed.");
-    const blob = await response.blob();
-    const record: WallpaperRecord = {
-      id: target,
-      source: "remote",
-      blob,
-      fetchedAt: Date.now(),
-    };
+    const record = await download(target);
+    await putWallpaper(record);
+    return { record };
+  } catch (error) {
+    logger.debug("background", "wallpaper fetch failed", error);
+    const fallback = await newestCached(background.imageUrls);
+    return fallback ? { record: fallback } : null;
+  }
+}
+
+async function revalidate(target: string): Promise<WallpaperRecord | null> {
+  try {
+    const record = await download(target);
     await putWallpaper(record);
     return record;
   } catch (error) {
-    logger.debug("background", "wallpaper fetch failed", error);
-    return cached ?? (await newestCached(background.imageUrls));
+    logger.debug("background", "wallpaper revalidation failed", error);
+    return null;
   }
+}
+
+async function download(target: string): Promise<WallpaperRecord> {
+  // Revalidate with the server's cached copy so a changed image is picked up without a custom header.
+  const response = await fetch(target, { cache: "no-cache" });
+  if (!response.ok) throw new Error("Image request failed.");
+  return { id: target, source: "remote", blob: await response.blob(), fetchedAt: Date.now() };
 }
 </script>
 
-{#if url}
-  <div class="wallpaper" style:background-image={`url("${url}")`}></div>
-{/if}
+{#each layers as layer (layer.id)}
+  <div class="wallpaper" style:background-image={`url("${layer.url}")`}></div>
+{/each}
 
 <style>
 .wallpaper {
@@ -134,5 +237,12 @@ async function resolve(background: Background, at: number): Promise<WallpaperRec
   background-repeat: no-repeat;
   background-size: cover;
   pointer-events: none;
+  animation: wallpaper-in 600ms ease;
+}
+
+@keyframes wallpaper-in {
+  from {
+    opacity: 0;
+  }
 }
 </style>

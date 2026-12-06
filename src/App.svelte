@@ -370,7 +370,7 @@ async function resetAll(): Promise<void> {
           onrestore={(backup) => restoreBackup(backup, "replace")}
         />
       {:else}
-        <div class="board-area x-{settings.alignment.horizontal} y-{settings.alignment.vertical}">
+        <div class="board-area fade-in x-{settings.alignment.horizontal} y-{settings.alignment.vertical}">
           <BoardView {board} {settings} onchange={update} onimport={importSelected} />
         </div>
       {/if}

@@ -62,7 +62,7 @@ $effect(() => {
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (reveal-on-focus requires the widget itself to be focusable) -->
-<aside class="clock" {style} tabindex="0">
+<aside class="clock fade-in" {style} tabindex="0">
   {#if settings.face === "digital"}
     <div class="time">{time}</div>
   {:else}
@@ -98,6 +98,8 @@ $effect(() => {
   transform-origin: right center;
   transition:
     opacity var(--fade-duration) ease,
+    color var(--fade-duration) ease,
+    background-color var(--fade-duration) ease,
     transform var(--hover-duration) ease;
 }
 

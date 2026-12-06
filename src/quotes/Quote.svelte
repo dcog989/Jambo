@@ -34,7 +34,7 @@ $effect(() => {
 </script>
 
 {#if quote}
-  <aside class="quote">
+  <aside class="quote fade-in">
     <header>
       <cite>{quote.attribution}</cite>
       {#if quote.note}

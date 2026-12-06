@@ -49,7 +49,7 @@ async function chooseBackup(event: Event) {
 }
 </script>
 
-<main class="onboarding">
+<main class="onboarding fade-in">
   <h1>{t("appName")}</h1>
   <p>{t("onboardingIntro")}</p>
   <form onsubmit={submit}>

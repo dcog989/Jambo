@@ -122,7 +122,7 @@ $effect(() => {
 
 {#if settings.enabled && settings.cached && visible}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (reveal-on-focus requires the widget itself to be focusable) -->
-  <aside class="weather" {style} tabindex="0">
+  <aside class="weather fade-in" {style} tabindex="0">
     <span class="reading">
       <span class="icon" aria-hidden="true">
         {weatherIcon(settings.cached.code, settings.cached.isDay ?? isDaytime())}
@@ -173,6 +173,8 @@ $effect(() => {
   transform-origin: right center;
   transition:
     opacity var(--fade-duration) ease,
+    color var(--fade-duration) ease,
+    background-color var(--fade-duration) ease,
     transform var(--hover-duration) ease;
 }
 
