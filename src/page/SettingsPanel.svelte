@@ -824,17 +824,23 @@ async function reset() {
         <span>{t("ambientEffect")}</span>
         <select onchange={setEffect}>
           <option value="none" selected={settings.effect === "none"}>{t("none")}</option>
-          <option value="particles" selected={settings.effect === "particles"}>{t("particles")}</option>
-          <option value="spotlights" selected={settings.effect === "spotlights"}>{t("spotlights")}</option>
           <option value="matrix" selected={settings.effect === "matrix"}>{t("matrix")}</option>
+          <option value="particles" selected={settings.effect === "particles"}>{t("particles")}</option>
+          <option value="rain" selected={settings.effect === "rain"}>{t("rain")}</option>
+          <option value="snow" selected={settings.effect === "snow"}>{t("snow")}</option>
+          <option value="spotlights" selected={settings.effect === "spotlights"}>{t("spotlights")}</option>
         </select>
       </label>
-      {#if settings.effect === "particles"}
+      {#if settings.effect === "matrix"}
+        <p class="hint">{t("matrixHint")}</p>
+      {:else if settings.effect === "particles"}
         <p class="hint">{t("particlesHint")}</p>
+      {:else if settings.effect === "rain"}
+        <p class="hint">{t("rainHint")}</p>
+      {:else if settings.effect === "snow"}
+        <p class="hint">{t("snowHint")}</p>
       {:else if settings.effect === "spotlights"}
         <p class="hint">{t("spotlightsHint")}</p>
-      {:else if settings.effect === "matrix"}
-        <p class="hint">{t("matrixHint")}</p>
       {/if}
     </fieldset>
 

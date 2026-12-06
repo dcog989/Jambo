@@ -176,6 +176,14 @@
   "matrixHint": {
     "message": "Green code rain; it pauses when this tab is hidden and is disabled with reduced motion."
   },
+  "rain": { "message": "Rain" },
+  "rainHint": {
+    "message": "Rain streaks past with a light wind; it pauses when this tab is hidden and is disabled with reduced motion."
+  },
+  "snow": { "message": "Snow" },
+  "snowHint": {
+    "message": "Soft flakes drift down; it pauses when this tab is hidden and is disabled with reduced motion."
+  },
   "quotes": { "message": "Quotes" },
   "quoteBible": { "message": "Bible" },
   "quoteQuran": { "message": "Qur'an" },

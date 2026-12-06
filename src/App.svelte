@@ -4,6 +4,8 @@ import { backupFilename, buildBackup, mergeBoard, type RestoreMode, serializeBac
 import Background from "./bg/Background.svelte";
 import Matrix from "./bg/Matrix.svelte";
 import Particles from "./bg/Particles.svelte";
+import Rain from "./bg/Rain.svelte";
+import Snow from "./bg/Snow.svelte";
 import Spotlights from "./bg/Spotlights.svelte";
 import type { WallpaperSample } from "./contrast/sample";
 import { plural, t } from "./i18n";
@@ -366,6 +368,10 @@ async function resetAll(): Promise<void> {
     <Spotlights />
   {:else if settings.effect === "matrix"}
     <Matrix />
+  {:else if settings.effect === "rain"}
+    <Rain />
+  {:else if settings.effect === "snow"}
+    <Snow />
   {/if}
   <div class="page" style={pageStyle}>
     {#if errors.length > 0}
