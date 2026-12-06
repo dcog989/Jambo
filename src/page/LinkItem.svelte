@@ -373,44 +373,20 @@ a:focus-visible {
 }
 
 .actions button {
-  border: 0;
-  background: transparent;
-  color: inherit;
   padding: 0 0.125rem;
-}
-
-.menu-items {
-  position: fixed;
-  inset: auto;
-  top: anchor(bottom);
-  right: anchor(right);
-  margin: 0.25rem 0 0;
-  min-width: 7rem;
-  padding: 0.25rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-medium);
-  background: var(--surface-raised);
-  box-shadow: var(--shadow-large);
-  flex-direction: column;
-  position-try-fallbacks: flip-block, flip-inline;
-}
-
-.menu-items:popover-open {
-  display: flex;
-}
-
-.menu-items button {
-  padding: 0.35rem 0.5rem;
   border: 0;
   border-radius: var(--radius-x-small);
   background: transparent;
   color: inherit;
-  text-align: left;
 }
 
-.menu-items button:hover,
-.menu-items button:focus-visible {
+.actions button:hover,
+.actions button:focus-visible {
   background: var(--overlay-hover);
+}
+
+.menu-items {
+  min-width: 7rem;
 }
 
 .link.icons {
@@ -519,33 +495,16 @@ form select {
 
 .error {
   grid-column: 1 / -1;
-  margin: 0;
-  color: var(--danger);
-  font-size: 0.8rem;
 }
 
 .icon-dialog {
   width: min(38rem, 92vw);
-  padding: 1rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-large);
-  background: var(--surface);
-  color: var(--text);
-}
-
-.icon-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.6);
 }
 
 .icon-dialog form {
   display: grid;
   grid-template-columns: 1fr;
   gap: 0.6rem;
-}
-
-.icon-dialog h2 {
-  margin: 0;
-  font-size: 1rem;
 }
 
 .icon-dialog label {
@@ -556,13 +515,6 @@ form select {
 
 .icon-dialog textarea {
   font-family: ui-monospace, monospace;
-  font-size: 0.8rem;
-  resize: vertical;
-}
-
-.icon-dialog .hint {
-  margin: 0;
-  color: var(--text-muted);
   font-size: 0.8rem;
 }
 

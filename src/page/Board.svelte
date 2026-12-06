@@ -267,7 +267,7 @@ $effect(() => {
   width: 100%;
   max-width: 22rem;
   padding: 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-large);
   background: var(--surface);
 }
@@ -287,27 +287,23 @@ $effect(() => {
   gap: 0.5rem;
 }
 
-.import-title {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.85rem;
-}
-
 .add-group-toggle {
+  box-sizing: border-box;
   width: 3rem;
   height: 3rem;
+  padding: 0;
   border: 1px solid var(--border-strong);
   border-radius: 50%;
   background: var(--surface);
   color: inherit;
   font-size: 1.75rem;
   line-height: 1;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--shadow-large);
 }
 
 .add-group-toggle:hover,
 .add-group-toggle:focus-visible {
-  border-color: rgba(255, 255, 255, 0.45);
+  border-color: var(--control-border-hover);
   background: var(--surface-active);
 }
 

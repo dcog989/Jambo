@@ -85,7 +85,7 @@
   "alignCentre": { "message": "Centre" },
   "alignRight": { "message": "Right" },
   "groups": { "message": "Groups" },
-  "iconsInsteadOfTitles": { "message": "Icons instead of titles" },
+  "iconsInsteadOfTitles": { "message": "Icons instead of text links" },
   "iconSource": { "message": "Icon source" },
   "iconSize": { "message": "Icon size" },
   "maxIconColumns": { "message": "Max icon columns" },

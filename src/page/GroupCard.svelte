@@ -414,6 +414,7 @@ header {
 .name {
   flex: 1;
   overflow: hidden;
+  padding: 0;
   border: 0;
   background: transparent;
   color: inherit;
@@ -431,7 +432,9 @@ header {
 
 header > button,
 .menu > button {
+  padding: 0 0.25rem;
   border: 0;
+  border-radius: var(--radius-small);
   background: transparent;
   color: inherit;
   opacity: 0.65;
@@ -442,6 +445,7 @@ header > button:focus-visible,
 .menu > button:hover,
 .menu > button:focus-visible,
 .menu:has(.menu-items:popover-open) > button {
+  background: var(--overlay);
   opacity: 1;
 }
 
@@ -465,41 +469,6 @@ header > button:focus-visible,
 .group.drop-target::before {
   border-color: var(--text-faint);
   background: var(--surface-active);
-}
-
-.menu-items {
-  position: fixed;
-  inset: auto;
-  top: anchor(bottom);
-  right: anchor(right);
-  margin: 0.25rem 0 0;
-  min-width: 8rem;
-  padding: 0.25rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-medium);
-  background: var(--surface-raised);
-  box-shadow: var(--shadow-large);
-  flex-direction: column;
-  position-try-fallbacks: flip-block, flip-inline;
-}
-
-.menu-items:popover-open {
-  display: flex;
-}
-
-.menu-items button {
-  padding: 0.35rem 0.5rem;
-  border: 0;
-  border-radius: var(--radius-x-small);
-  background: transparent;
-  color: inherit;
-  text-align: left;
-  white-space: nowrap;
-}
-
-.menu-items button:hover,
-.menu-items button:focus-visible {
-  background: var(--overlay-hover);
 }
 
 .rename input {
@@ -547,17 +516,13 @@ header > button:focus-visible,
   gap: 0.5rem;
 }
 
-.import-title {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.85rem;
-}
-
 .add-link-toggle {
   align-self: center;
+  box-sizing: border-box;
   width: 2.75rem;
   height: 2.75rem;
-  border: 1px dashed rgba(255, 255, 255, 0.25);
+  padding: 0;
+  border: 1px dashed var(--control-border);
   border-radius: 50%;
   background: transparent;
   color: inherit;
@@ -569,7 +534,7 @@ header > button:focus-visible,
 
 .add-link-toggle:hover,
 .add-link-toggle:focus-visible {
-  border-color: rgba(255, 255, 255, 0.5);
+  border-color: var(--control-border-hover);
   background: var(--overlay);
 }
 
@@ -583,6 +548,7 @@ header > button:focus-visible,
   place-items: center;
   width: 100%;
   height: 100%;
+  padding: 0;
   border: 0;
   border-radius: calc(var(--icon-size, 2rem) * 0.25);
   background: var(--overlay);
@@ -600,9 +566,6 @@ header > button:focus-visible,
 
 .error {
   grid-column: 1 / -1;
-  margin: 0;
-  color: var(--danger);
-  font-size: 0.8rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

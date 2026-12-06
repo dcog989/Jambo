@@ -124,12 +124,6 @@ form input {
   width: 100%;
 }
 
-.error {
-  margin: 0;
-  color: var(--danger);
-  font-size: 0.8rem;
-}
-
 .import {
   display: grid;
   gap: 0.5rem;
@@ -152,17 +146,7 @@ form input {
   max-width: 100%;
 }
 
-.import-title {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.85rem;
-  text-align: left;
-}
-
 .hint {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.8rem;
   text-align: left;
 }
 </style>

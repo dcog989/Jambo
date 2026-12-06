@@ -476,10 +476,19 @@ async function resetAll(): Promise<void> {
 
 .errors button,
 .notice button {
+  padding: 0 0.25rem;
   border: 0;
+  border-radius: var(--radius-small);
   background: transparent;
   color: inherit;
   font-size: 1.25rem;
   line-height: 1;
+}
+
+.errors button:hover,
+.errors button:focus-visible,
+.notice button:hover,
+.notice button:focus-visible {
+  background: var(--overlay-hover);
 }
 </style>

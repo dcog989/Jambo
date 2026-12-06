@@ -121,12 +121,6 @@ function importSelected() {
   overflow: auto;
 }
 
-.check {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
 .check .count {
   margin-left: auto;
   font-size: 0.75rem;
@@ -137,19 +131,5 @@ function importSelected() {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-}
-
-.hint,
-.error {
-  margin: 0;
-  font-size: 0.8rem;
-}
-
-.hint {
-  opacity: 0.8;
-}
-
-.error {
-  color: var(--danger);
 }
 </style>

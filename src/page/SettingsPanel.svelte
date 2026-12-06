@@ -891,8 +891,10 @@ async function reset() {
   z-index: var(--layer-settings);
   display: grid;
   place-items: center;
+  box-sizing: border-box;
   width: 48px;
   height: 48px;
+  padding: 0;
   border: 1px solid var(--border-strong);
   border-radius: 50%;
   background: var(--surface);
@@ -913,8 +915,6 @@ dialog {
   margin: auto;
   padding: 0;
   overflow: auto;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-large);
   opacity: 0;
   transition:
     opacity var(--fade-duration) ease,
@@ -936,13 +936,8 @@ dialog[open]:has(.panel:hover) {
   }
 }
 
-dialog::backdrop {
-  backdrop-filter: blur(8px);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  dialog,
-  dialog::backdrop {
+  dialog {
     transition: none;
   }
 }
@@ -968,16 +963,21 @@ header {
   justify-content: space-between;
 }
 
-h2 {
-  margin: 0;
-  font-size: 1.1em;
-}
-
 header button {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
   border: 0;
   background: transparent;
   color: inherit;
   font-size: 1.25em;
+}
+
+header button:hover,
+header button:focus-visible {
+  background: var(--overlay-hover);
 }
 
 .panel button {
@@ -996,21 +996,6 @@ footer button {
   gap: 0.75rem;
 }
 
-fieldset {
-  display: grid;
-  gap: 0.6rem;
-  margin: 0;
-  padding: 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: var(--radius-medium);
-}
-
-legend {
-  padding: 0 0.25rem;
-  font-size: 0.85rem;
-  opacity: 0.85;
-}
-
 output {
   min-width: 3ch;
   text-align: right;
@@ -1022,7 +1007,6 @@ input[type="range"] {
 
 input[type="color"] {
   width: 3rem;
-  padding: 0.1rem;
 }
 
 .backup-actions {
@@ -1036,7 +1020,7 @@ input[type="color"] {
 }
 
 .backup-actions .primary {
-  border-color: rgba(255, 255, 255, 0.55);
+  border-color: var(--control-border-hover);
   font-weight: 600;
 }
 
@@ -1047,10 +1031,9 @@ input[type="color"] {
   color: #ffffff;
 }
 
-.check {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
+.destructive:hover:not(:disabled) {
+  border-color: var(--danger-surface-hover);
+  background: var(--danger-surface-hover);
 }
 
 .checks {
@@ -1075,7 +1058,6 @@ input[type="color"] {
 }
 
 textarea {
-  box-sizing: border-box;
   width: 100%;
   resize: vertical;
 }
@@ -1089,25 +1071,9 @@ input[type="number"] {
   min-width: 0;
 }
 
-.hint {
-  margin: 0;
-  font-size: 0.8rem;
-  opacity: 0.8;
-}
-
-.error {
-  margin: 0;
-  color: var(--danger);
-  font-size: 0.8rem;
-}
-
 footer {
   display: flex;
   justify-content: end;
-}
-
-footer button {
-  padding: 0.35rem 0.9rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
