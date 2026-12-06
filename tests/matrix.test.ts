@@ -8,7 +8,7 @@ describe("matrix", () => {
   });
 
   it("advances the head and changes the glyph only on a new row", () => {
-    const columns = [{ y: 0, speed: 10, row: 0, glyph: "A", brightness: 1 }];
+    const columns = [{ y: 0, speed: 10, row: 0, glyph: "A", brightness: 1, fresh: false }];
 
     stepColumns(columns, 0.05, 10, () => 0.9);
     expect(columns[0]?.row).toBe(0);
@@ -20,7 +20,7 @@ describe("matrix", () => {
   });
 
   it("respawns a column above the top once it leaves the bottom", () => {
-    const columns = [{ y: 9.5, speed: 20, row: 10, glyph: "A", brightness: 1 }];
+    const columns = [{ y: 9.5, speed: 20, row: 10, glyph: "A", brightness: 1, fresh: false }];
 
     stepColumns(columns, 1, 10, () => 0.5);
     expect(columns[0]?.y).toBeLessThan(0);

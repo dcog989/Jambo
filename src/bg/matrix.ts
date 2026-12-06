@@ -8,10 +8,12 @@ export interface Column {
   glyph: string;
   /** Per-column glyph alpha, so the rain is not uniformly bright. */
   brightness: number;
+  /** Set when the head steps down a row, so the vacated cell is painted green once. */
+  fresh: boolean;
 }
 
-/** Digits and Latin glyphs only: every platform font can draw them in a monospace stack. */
-const GLYPHS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$+-*/=%\"'#&_(),.;:?!\\|{}<>[]^~";
+/** Half-width katakana, digits and Latin: the classic rain, all covered by system fallbacks. */
+const GLYPHS = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789ABCDEF";
 const MIN_SPEED = 6;
 const MAX_SPEED = 18;
 
@@ -31,7 +33,8 @@ function createColumn(rows: number, random: () => number, spread: boolean): Colu
     speed: MIN_SPEED + random() * (MAX_SPEED - MIN_SPEED),
     row: Math.floor(y),
     glyph: randomGlyph(random),
-    brightness: 0.45 + random() * 0.55,
+    brightness: 0.7 + random() * 0.3,
+    fresh: false,
   };
 }
 
@@ -46,6 +49,7 @@ export function stepColumns(columns: Column[], dt: number, rows: number, random 
     if (row !== column.row) {
       column.row = row;
       column.glyph = randomGlyph(random);
+      column.fresh = true;
     }
   }
 }

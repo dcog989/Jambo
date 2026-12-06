@@ -4,11 +4,13 @@ import { columnCount, createColumns, stepColumns } from "./matrix";
 /** 30 fps is enough for falling glyphs and keeps the fade pass cheap. */
 const FRAME_SECONDS = 1 / 30;
 const MAX_STEP_SECONDS = 0.1;
-const CELL = 18;
-const FONT_SIZE = 16;
+const CELL = 28;
+const FONT_SIZE = 24;
 /** Alpha removed from every glyph per frame; lower leaves longer trails. */
-const FADE = 0.06;
-const GLYPH_COLOUR = "rgb(80 255 150)";
+const FADE = 0.045;
+const TRAIL_COLOUR = "rgb(60 230 120)";
+const HEAD_COLOUR = "rgb(130 255 175)";
+const FONT = `${FONT_SIZE}px "Noto Sans Mono CJK JP", "Noto Sans CJK JP", monospace`;
 
 let canvas: HTMLCanvasElement | undefined = $state();
 
@@ -57,16 +59,29 @@ $effect(() => {
 
     stepColumns(columns, dt, rows);
 
-    context.fillStyle = GLYPH_COLOUR;
-    context.font = `${FONT_SIZE}px monospace`;
+    context.font = FONT;
     context.textBaseline = "top";
+
+    // Each vacated cell keeps one green glyph; the head is redrawn white every frame.
+    context.fillStyle = TRAIL_COLOUR;
+    for (let index = 0; index < columns.length; index += 1) {
+      const column = columns[index];
+      if (!column?.fresh) continue;
+      context.globalAlpha = column.brightness;
+      context.fillText(column.glyph, index * CELL, (column.row - 1) * CELL);
+      column.fresh = false;
+    }
+
+    context.fillStyle = HEAD_COLOUR;
+    context.shadowColor = "rgb(60 255 130)";
+    context.shadowBlur = 10;
+    context.globalAlpha = 1;
     for (let index = 0; index < columns.length; index += 1) {
       const column = columns[index];
       if (!column) continue;
-      context.globalAlpha = column.brightness;
       context.fillText(column.glyph, index * CELL, column.row * CELL);
     }
-    context.globalAlpha = 1;
+    context.shadowBlur = 0;
   }
 
   function tick(now: number) {
