@@ -1,44 +1,128 @@
 import { describe, expect, it } from "bun:test";
-import { createRain, type Raindrop, rainCount, stepRain } from "../src/bg/rain";
-import { createSnow, type Flake, snowCount, stepSnow } from "../src/bg/snow";
+import {
+  type Fetcher,
+  fetchWeather,
+  formatSunTime,
+  formatTemperature,
+  formatWind,
+  geocodeCity,
+  needsRefresh,
+  REFRESH_MS,
+  requestDue,
+} from "../src/weather/client";
 
-describe("rain", () => {
-  it("scales the drop count with the viewport", () => {
-    expect(rainCount(320, 200)).toBe(60);
-    expect(rainCount(3840, 2160)).toBe(415);
+function fetcher(body: unknown, ok = true): Fetcher {
+  return async () => ({ ok, json: async () => body });
+}
+
+const current = { temperature_2m: 4.2, weather_code: 3, is_day: 0, wind_speed_10m: 42 };
+
+describe("fetchWeather", () => {
+  it("reads the current reading and sun times", async () => {
+    const cache = await fetchWeather(
+      1,
+      2,
+      fetcher({
+        current,
+        daily: { sunrise: ["2026-12-06T09:12"], sunset: ["2026-12-06T14:03"] },
+      }),
+    );
+
+    expect(cache).toMatchObject({
+      temperatureC: 4.2,
+      code: 3,
+      isDay: false,
+      windKph: 42,
+      sunrise: "2026-12-06T09:12",
+      sunset: "2026-12-06T14:03",
+    });
   });
 
-  it("recycles a drop that passes the bottom", () => {
-    const drops: Raindrop[] = createRain(1, 100, 100, () => 0.5);
-    const drop = drops[0] as Raindrop;
-    drop.y = 150;
+  it("rejects a response without a current reading", async () => {
+    await expect(fetchWeather(1, 2, fetcher({ daily: {} }))).rejects.toThrow();
+  });
 
-    stepRain(drops, 1, 100, 100, () => 0.25);
-    expect(drop.y).toBeLessThan(0);
-    expect(drop.x).toBe(25);
+  it("rejects a failed request", async () => {
+    await expect(fetchWeather(1, 2, fetcher({}, false))).rejects.toThrow();
   });
 });
 
-describe("snow", () => {
-  it("scales the flake count with the viewport", () => {
-    expect(snowCount(320, 200)).toBe(60);
-    expect(snowCount(3840, 2160)).toBe(400);
+describe("geocodeCity", () => {
+  it("reads the first result", async () => {
+    const place = await geocodeCity(
+      "Oslo",
+      fetcher({ results: [{ latitude: 59.91, longitude: 10.75, name: "Oslo", country: "Norway" }] }),
+    );
+
+    expect(place).toEqual({ latitude: 59.91, longitude: 10.75, place: "Oslo, Norway" });
   });
 
-  it("makes larger flakes fall faster", () => {
-    const small = createSnow(1, 100, 100, () => 0)[0] as Flake;
-    const large = createSnow(1, 100, 100, () => 0.99)[0] as Flake;
-    expect(large.radius).toBeGreaterThan(small.radius);
-    expect(large.speed).toBeGreaterThan(small.speed);
+  it("rejects an empty result", async () => {
+    await expect(geocodeCity("Nowhere", fetcher({ results: [] }))).rejects.toThrow();
+  });
+});
+
+describe("needsRefresh", () => {
+  const fresh = {
+    temperatureC: 1,
+    code: 0,
+    isDay: true,
+    sunrise: "2026-12-06T09:12",
+    sunset: "2026-12-06T14:03",
+    fetchedAt: Date.now(),
+  };
+
+  it("keeps a fresh complete reading", () => {
+    expect(needsRefresh(fresh)).toBe(false);
   });
 
-  it("recycles a flake that passes the bottom", () => {
-    const flakes: Flake[] = createSnow(1, 100, 100, () => 0.5);
-    const flake = flakes[0] as Flake;
-    flake.y = 150;
+  it("refreshes a missing or stale reading", () => {
+    expect(needsRefresh(undefined)).toBe(true);
+    expect(needsRefresh({ ...fresh, fetchedAt: 0 })).toBe(true);
+  });
 
-    stepSnow(flakes, 1, 100, 100, () => 0.25);
-    expect(flake.y).toBeLessThan(0);
-    expect(flake.x).toBe(25);
+  it("refreshes a reading without day or night", () => {
+    expect(needsRefresh({ ...fresh, isDay: undefined })).toBe(true);
+  });
+
+  it("asks for sun times only when they are shown and missing", () => {
+    const withoutSun = { ...fresh, sunrise: undefined, sunset: undefined };
+    expect(needsRefresh(withoutSun, true)).toBe(true);
+    expect(needsRefresh(withoutSun, false)).toBe(false);
+  });
+});
+
+describe("requestDue", () => {
+  it("allows one request per interval", () => {
+    expect(requestDue(Date.now())).toBe(false);
+    expect(requestDue(Date.now() - REFRESH_MS)).toBe(true);
+  });
+});
+
+describe("formatSunTime", () => {
+  it("keeps the location's wall-clock time", () => {
+    expect(formatSunTime("2026-12-06T09:12", "en-GB")).toBe("09:12");
+  });
+
+  it("treats 00:00 as no sunrise or sunset", () => {
+    expect(formatSunTime("2026-12-06T00:00", "en-GB")).toBeUndefined();
+  });
+
+  it("rejects malformed values", () => {
+    expect(formatSunTime("nonsense", "en-GB")).toBeUndefined();
+    expect(formatSunTime(undefined, "en-GB")).toBeUndefined();
+  });
+});
+
+describe("units", () => {
+  it("converts temperature", () => {
+    expect(formatTemperature(0, "c", "en-GB")).toBe("0°C");
+    expect(formatTemperature(100, "f", "en-GB")).toBe("212°F");
+    expect(formatTemperature(0, "k", "en-GB")).toBe("273K");
+  });
+
+  it("converts wind", () => {
+    expect(formatWind(30, "f", "en-GB")).toBe("19 mph");
+    expect(formatWind(30, "c", "en-GB")).toBe("30 km/h");
   });
 });

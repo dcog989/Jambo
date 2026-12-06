@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { type Flake, snowCount, stepSnow } from "../src/bg/snow";
+import { createSnow, type Flake, snowCount, stepSnow } from "../src/bg/snow";
 
 function flake(overrides: Partial<Flake> = {}): Flake {
   return {
@@ -25,6 +25,14 @@ describe("snowCount", () => {
 });
 
 describe("snow", () => {
+  it("makes larger flakes fall faster", () => {
+    const small = createSnow(1, 100, 100, () => 0)[0] as Flake;
+    const large = createSnow(1, 100, 100, () => 0.99)[0] as Flake;
+
+    expect(large.radius).toBeGreaterThan(small.radius);
+    expect(large.speed).toBeGreaterThan(small.speed);
+  });
+
   it("wraps a flake that falls past the bottom back to the top", () => {
     const flakes = [flake({ y: 803, speed: 100 })];
 
