@@ -35,6 +35,7 @@ let dragging = $state<DragItem | null>(null);
 let newGroup = $state("");
 let addingGroup = $state(false);
 let addGroupPanel = $state<HTMLDivElement>();
+let addGroupToggle: HTMLButtonElement | undefined = $state();
 let boardElement: HTMLElement | undefined = $state();
 
 $effect(() => {
@@ -62,7 +63,13 @@ function addGroupFromForm(event: SubmitEvent) {
   if (!newGroup.trim()) return;
   onchange(addGroup(board, newGroup));
   newGroup = "";
+  closeNewGroup();
+}
+
+/** Escape, Cancel and Add return to the toggle that opened the panel; a click outside already moved focus. */
+function closeNewGroup() {
   addingGroup = false;
+  addGroupToggle?.focus();
 }
 
 function dropOnGroup(groupId: string, after: boolean) {
@@ -202,11 +209,11 @@ $effect(() => {
             aria-label={t("newGroup")}
             autocomplete="off"
             onkeydown={(event) => {
-              if (event.key === "Escape") addingGroup = false;
+              if (event.key === "Escape") closeNewGroup();
             }}
           >
           <button type="submit">{t("add")}</button>
-          <button type="button" aria-label={t("cancelNewGroup")} onclick={() => (addingGroup = false)}>×</button>
+          <button type="button" aria-label={t("cancelNewGroup")} onclick={closeNewGroup}>×</button>
         </form>
         <div class="new-group-import">
           <p class="import-title">{t("importBookmarks")}</p>
@@ -217,6 +224,7 @@ $effect(() => {
     <button
       class="add-group-toggle"
       type="button"
+      bind:this={addGroupToggle}
       aria-label={t("newGroup")}
       title={t("newGroup")}
       aria-expanded={addingGroup}

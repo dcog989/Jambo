@@ -1,4 +1,5 @@
 <script lang="ts">
+import { tick } from "svelte";
 import { plural, t } from "../i18n";
 import type { ImportFolder } from "../import/bookmarks";
 import { visibleLinks } from "../model/sort";
@@ -61,6 +62,7 @@ let addLinkPanel = $state<HTMLDivElement>();
 let newTitle = $state("");
 let newHref = $state("");
 let addError = $state<string | null>(null);
+let nameButton: HTMLButtonElement | undefined = $state();
 
 $effect(() => {
   const panel = addLinkPanel;
@@ -68,7 +70,7 @@ $effect(() => {
 
   const closeOnPointerDown = (event: PointerEvent) => {
     if (event.target instanceof Node && panel?.contains(event.target)) return;
-    cancelAddLink();
+    closeAddLink();
   };
   document.addEventListener("pointerdown", closeOnPointerDown);
   return () => document.removeEventListener("pointerdown", closeOnPointerDown);
@@ -96,10 +98,18 @@ function submitRename(event?: SubmitEvent) {
   if (!renaming) return;
   if (draftName.trim()) onrename(draftName);
   renaming = false;
+  // Enter came from the keyboard and needs focus back; a blur from a click elsewhere already has it.
+  if (event) void focusName();
 }
 
 function cancelRename() {
   renaming = false;
+  void focusName();
+}
+
+async function focusName() {
+  await tick();
+  nameButton?.focus();
 }
 
 let section: HTMLElement | undefined = $state();
@@ -167,9 +177,16 @@ function startAddLink() {
   addingLink = true;
 }
 
-function cancelAddLink() {
+function closeAddLink() {
   addingLink = false;
   addError = null;
+}
+
+/** Escape and Cancel return to the toggle the form replaced; a click outside already moved focus. */
+async function cancelAddLink() {
+  closeAddLink();
+  await tick();
+  section?.querySelector<HTMLButtonElement>(".add-link-toggle")?.focus();
 }
 
 function cancelAddOnEscape(event: KeyboardEvent) {
@@ -237,6 +254,7 @@ function confirmRemove() {
         class="name"
         type="button"
         draggable="true"
+        bind:this={nameButton}
         ondragstart={startDrag}
         ondragend={endDrag}
         onclick={startRename}

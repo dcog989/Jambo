@@ -1,4 +1,5 @@
 <script lang="ts">
+import { tick } from "svelte";
 import { t } from "../i18n";
 import { type Group, ICON_SVG_MAX_BYTES, type IconSource, type Link } from "../model/types";
 import { safeHref } from "../model/url";
@@ -50,6 +51,7 @@ let iconDialog: HTMLDialogElement | undefined = $state();
 let iconDraft = $state("");
 let iconError = $state<string | null>(null);
 let iconOpen = $state(false);
+let menuButton: HTMLButtonElement | undefined = $state();
 
 const iconLimitKb = String(ICON_SVG_MAX_BYTES / 1024);
 
@@ -71,11 +73,25 @@ function startEdit() {
 function save(event: SubmitEvent) {
   event.preventDefault();
   error = onupdate(link.id, draftTitle, draftHref, draftGroup);
-  if (!error) editing = false;
+  if (!error) {
+    editing = false;
+    void focusMenu();
+  }
+}
+
+function cancelEdit() {
+  editing = false;
+  void focusMenu();
 }
 
 function cancelOnEscape(event: KeyboardEvent) {
-  if (event.key === "Escape") editing = false;
+  if (event.key === "Escape") cancelEdit();
+}
+
+/** The edit form replaces the row's own actions, so focus comes back to its menu button. */
+async function focusMenu() {
+  await tick();
+  menuButton?.focus();
 }
 
 function confirmRemove() {
@@ -212,7 +228,7 @@ function markUsed(event: MouseEvent) {
       </select>
       <div class="edit-actions">
         <button type="submit">{t("save")}</button>
-        <button type="button" onclick={() => (editing = false)}>{t("cancel")}</button>
+        <button type="button" onclick={cancelEdit}>{t("cancel")}</button>
       </div>
       {#if error}
         <p class="error" role="alert">{error}</p>
@@ -249,6 +265,7 @@ function markUsed(event: MouseEvent) {
         <button
           type="button"
           popovertarget="link-menu-{link.id}"
+          bind:this={menuButton}
           style="anchor-name: --link-menu-{link.id};"
           aria-label={t("actionsFor", [link.title])}
           title={t("actions")}
