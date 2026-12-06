@@ -103,6 +103,7 @@ let {
 let dialog: HTMLDialogElement | undefined = $state();
 let trigger: HTMLButtonElement | undefined = $state();
 let importInput: HTMLInputElement | undefined = $state();
+let imageInput: HTMLInputElement | undefined = $state();
 
 const colour = $derived(settings.background.type === "color" ? settings.background.color : DEFAULT_BACKGROUND);
 const readable = $derived(readableForeground(SURFACE, TARGET_LC));
@@ -736,13 +737,16 @@ async function reset() {
         <span>{t("backgroundColour")}</span>
         <input type="color" value={colour} onchange={setBackground}>
       </label>
-      <label class="row">
-        <span>{t("localImages")}</span>
-        <input type="file" accept="image/*" multiple onchange={useLocalFiles}>
-      </label>
-      {#if settings.background.type === "image" && settings.background.source === "local"}
-        <p class="hint">{t("selectedImages", [String(settings.background.imageIds.length)])}</p>
-      {/if}
+      <div class="row">
+        <span>
+          {t("localImages")}
+          {#if settings.background.type === "image" && settings.background.source === "local"}
+            <span class="hint">{t("selectedImages", [String(settings.background.imageIds.length)])}</span>
+          {/if}
+        </span>
+        <button type="button" onclick={() => imageInput?.click()}>{t("addImages")}</button>
+      </div>
+      <input class="file" type="file" accept="image/*" multiple bind:this={imageInput} onchange={useLocalFiles}>
       <label class="row">
         <span>{t("rotateEvery")}</span>
         <input

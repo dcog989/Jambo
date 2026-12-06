@@ -122,6 +122,7 @@
   "backgroundColour": { "message": "Background colour" },
   "background": { "message": "Background" },
   "localImages": { "message": "Local images" },
+  "addImages": { "message": "Add images..." },
   "selectedImages": { "message": "($1 selected)" },
   "imageUrlsLabel": { "message": "Image URLs, one per line" },
   "rotateEvery": { "message": "Rotate every (minutes)" },
