@@ -26,7 +26,14 @@ import { parseBoard, parseSettings } from "./model/validate";
 import BoardView from "./page/Board.svelte";
 import Onboarding from "./page/Onboarding.svelte";
 import SettingsPanel from "./page/SettingsPanel.svelte";
-import { hasIconAccess, onStorageChanged, pageStorage, type StorageChange } from "./platform/browser";
+import {
+  hasIconAccess,
+  onStorageChanged,
+  pageStorage,
+  releaseAllAccess,
+  releaseUnusedAccess,
+  type StorageChange,
+} from "./platform/browser";
 import { downloadJson } from "./platform/download";
 import { datedFilename } from "./platform/filename";
 import { clearLog, logger, setLoggingEnabled } from "./platform/log";
@@ -256,14 +263,15 @@ async function update(next: Board): Promise<boolean> {
 
 /** Applies a settings change; `persist` is false while a slider is still being dragged. */
 async function updateSettings(next: Settings, persist = true) {
-  const previous = settings.background;
+  const previous = settings;
   settings = next;
   firstRun = false;
   setLoggingEnabled(next.debugLog);
   if (!persist) return;
   try {
     await saveSettings(storage, next);
-    await discardUnusedWallpapers(previous, next.background);
+    await discardUnusedWallpapers(previous.background, next.background);
+    await releaseUnusedAccess(previous, next);
   } catch (error) {
     addError(t("couldNotSaveSettings"));
     logger.error("storage", "save settings failed", error);
@@ -365,7 +373,7 @@ async function restorableForDevice(source: Settings): Promise<Settings> {
 }
 
 async function restoreBackup(backup: Backup, mode: RestoreMode): Promise<string> {
-  const previous = settings.background;
+  const previousSettings = settings;
   const merged = mode === "merge" ? mergeBoard(board, backup.board) : null;
   const nextBoard = merged?.board ?? backup.board;
   // A merge adds groups only; the current settings and wallpaper stay as they are.
@@ -388,7 +396,8 @@ async function restoreBackup(backup: Backup, mode: RestoreMode): Promise<string>
     settings = nextSettings;
     setLoggingEnabled(nextSettings.debugLog);
     wallpaperSample = null;
-    await discardUnusedWallpapers(previous, nextSettings.background);
+    await discardUnusedWallpapers(previousSettings.background, nextSettings.background);
+    await releaseUnusedAccess(previousSettings, nextSettings);
   }
 
   return message;
@@ -412,7 +421,7 @@ async function resetAll(): Promise<void> {
   setLoggingEnabled(false);
   resetUsage();
   clearLocalHousekeeping();
-  await Promise.all([clearState(storage), clearWallpapers(), clearIconCache(), clearLog()]);
+  await Promise.all([clearState(storage), clearWallpapers(), clearIconCache(), clearLog(), releaseAllAccess()]);
 }
 </script>
 

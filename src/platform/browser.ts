@@ -8,7 +8,7 @@ interface PermissionsApi {
   request(permissions: { permissions?: string[]; origins?: string[]; data_collection?: string[] }): Promise<boolean>;
   remove(permissions: { permissions?: string[]; origins?: string[]; data_collection?: string[] }): Promise<boolean>;
   contains(permissions: { permissions?: string[]; origins?: string[]; data_collection?: string[] }): Promise<boolean>;
-  getAll(): Promise<{ data_collection?: string[] }>;
+  getAll(): Promise<{ data_collection?: string[]; origins?: string[] }>;
 }
 
 interface BookmarksApi {
@@ -94,13 +94,7 @@ export async function requestRestoreAccess(settings: Settings): Promise<boolean>
   const api = (globalThis as { browser?: BrowserApi }).browser;
   if (!api?.permissions) return true;
 
-  const background = settings.background;
-  const origins = httpsOrigins(
-    background.type === "image" && background.source === "remote" ? background.imageUrls : [],
-  );
-  if (settings.weather.latitude !== undefined && settings.weather.longitude !== undefined) {
-    origins.push(...WEATHER_ORIGINS);
-  }
+  const origins = settingsOrigins(settings);
   if (origins.length === 0) return true;
 
   try {
@@ -111,7 +105,48 @@ export async function requestRestoreAccess(settings: Settings): Promise<boolean>
   }
 }
 
-function httpsOrigins(values: string[]): string[] {
+/** Hosts the saved settings need: remote wallpaper hosts and Open-Meteo when weather is set. */
+function settingsOrigins(settings: Settings): string[] {
+  const background = settings.background;
+  const origins = new Set(
+    httpsOrigins(background.type === "image" && background.source === "remote" ? background.imageUrls : []),
+  );
+  if (settings.weather.latitude !== undefined && settings.weather.longitude !== undefined) {
+    for (const origin of WEATHER_ORIGINS) origins.add(origin);
+  }
+  return [...origins];
+}
+
+/** Releases hosts the new settings no longer use. */
+export async function releaseUnusedAccess(previous: Settings, next: Settings): Promise<void> {
+  const api = (globalThis as { browser?: BrowserApi }).browser;
+  if (!api?.permissions) return;
+
+  const keep = new Set(settingsOrigins(next));
+  const origins = settingsOrigins(previous).filter((origin) => !keep.has(origin));
+  if (origins.length === 0) return;
+
+  try {
+    await api.permissions.remove({ origins });
+  } catch (error) {
+    logger.warn("permissions", "could not release unused host access", error);
+  }
+}
+
+/** Revokes optional hosts and icon consent; used by Reset, which keeps no settings. */
+export async function releaseAllAccess(): Promise<void> {
+  const api = (globalThis as { browser?: BrowserApi }).browser;
+  if (!api?.permissions) return;
+
+  try {
+    const granted = await api.permissions.getAll();
+    await api.permissions.remove({ data_collection: [ICON_DATA], origins: granted.origins ?? [] });
+  } catch (error) {
+    logger.warn("permissions", "could not release access", error);
+  }
+}
+
+export function httpsOrigins(values: string[]): string[] {
   const origins = new Set<string>();
   for (const value of values) {
     try {
@@ -156,7 +191,7 @@ export async function releaseIconAccess(): Promise<void> {
   if (!api?.permissions) return;
 
   try {
-    await api.permissions.remove({ data_collection: [ICON_DATA] });
+    await api.permissions.remove({ data_collection: [ICON_DATA], origins: ICON_ORIGINS });
   } catch (error) {
     logger.warn("permissions", "could not release icon access", error);
   }
