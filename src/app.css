@@ -1,8 +1,8 @@
 :root {
   color-scheme: dark light;
-  --page: var(--default-background);
   --text: #f2f2f2;
-  --text-muted: rgba(255, 255, 255, 0.7);
+  --text-muted: rgba(255, 255, 255, 0.8);
+  /* Decoration only: 0.45 reaches APCA Lc 34, below any text target. */
   --text-faint: rgba(255, 255, 255, 0.45);
   --danger: #fca5a5;
   --danger-surface: #b91c1c;
@@ -35,7 +35,8 @@
 
 body {
   margin: 0;
-  background: var(--page);
+  /* Paints before the shell mounts; matches DEFAULT_BACKGROUND. */
+  background: #1b1b1b;
   color: var(--text);
   font-family: system-ui, sans-serif;
 }
@@ -94,7 +95,7 @@ textarea {
 }
 
 :where(button, input, select, textarea, a[href]):focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text, var(--accent));
   outline-offset: 2px;
 }
 
@@ -112,7 +113,7 @@ textarea {
 }
 
 ::placeholder {
-  color: var(--text-faint);
+  color: var(--text-muted);
   opacity: 1;
 }
 
@@ -240,6 +241,7 @@ dialog h2 {
 }
 
 .menu-items button {
+  min-height: 1.5rem;
   padding: 0.35rem 0.5rem;
   border: 0;
   border-radius: var(--radius-x-small);

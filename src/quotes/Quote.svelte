@@ -152,7 +152,7 @@ cite {
 
 .note {
   overflow: hidden;
-  color: var(--text-faint);
+  color: var(--text-muted);
   font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -165,6 +165,17 @@ blockquote {
   font-size: 1rem;
   line-height: 1.5;
   white-space: pre-line;
+}
+
+/* The fixed chrome stacks below 1500px, where this panel no longer owns a corner. */
+@media (max-width: 1500px) {
+  .quote {
+    position: static;
+    inset: auto;
+    width: min(26rem, 100%);
+    transform-origin: right bottom;
+    pointer-events: auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

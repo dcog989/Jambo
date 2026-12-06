@@ -201,7 +201,6 @@ $effect(() => {
 .place,
 .detail {
   font-size: 0.7em;
-  opacity: 0.75;
 }
 
 /* A flex container cannot trim its own end edge, so trim the line that sits on the inset. */

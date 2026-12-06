@@ -124,7 +124,7 @@ h1 {
 }
 
 .action:has(input:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text, var(--accent));
   outline-offset: 2px;
 }
 

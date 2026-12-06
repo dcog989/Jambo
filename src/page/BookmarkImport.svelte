@@ -136,8 +136,8 @@ function importSelected() {
 
 .check .count {
   margin-left: auto;
+  color: var(--text-muted);
   font-size: 0.75rem;
-  opacity: 0.6;
 }
 
 .actions {

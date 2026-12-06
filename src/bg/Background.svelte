@@ -260,4 +260,10 @@ async function download(target: string): Promise<WallpaperRecord> {
     opacity: 0;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .wallpaper {
+    animation: none;
+  }
+}
 </style>

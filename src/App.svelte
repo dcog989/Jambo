@@ -8,6 +8,7 @@ import Matrix from "./bg/Matrix.svelte";
 import Rain from "./bg/Rain.svelte";
 import Snow from "./bg/Snow.svelte";
 import Spotlights from "./bg/Spotlights.svelte";
+import { parseHex, readableAccent, rgbCss } from "./contrast/apca";
 import { type WallpaperSample, type WidgetCorner, widgetRegion } from "./contrast/sample";
 import { plural, t } from "./i18n";
 import { type ImportFolder, mergeImports } from "./import/bookmarks";
@@ -52,8 +53,11 @@ let firstRun = $state(false);
 let errors = $state<string[]>([]);
 let notice = $state<string | null>(null);
 let wallpaperSample = $state<WallpaperSample | null>(null);
+let noHover = $state(false);
 
 const storage = pageStorage();
+/** Matches --surface in app.css; link text and focus rings sit on it. */
+const SURFACE = { r: 24, g: 24, b: 24 };
 
 const backgroundColour = $derived(
   settings.background.type === "color" ? settings.background.color : DEFAULT_BACKGROUND,
@@ -64,15 +68,16 @@ const currentCounts = $derived({
   links: board.groups.reduce((total, group) => total + group.links.length, 0),
 });
 const pageStyle = $derived(
-  `--reveal-groups: ${settings.reveal.groups};` +
-    ` --reveal-links: ${settings.reveal.links};` +
-    ` --reveal-clock: ${settings.reveal.clock};` +
-    ` --reveal-quote: ${settings.reveal.quote};` +
-    ` --reveal-search: ${settings.reveal.search};` +
-    ` --reveal-weather: ${settings.reveal.weather};` +
-    ` --reveal-settings: ${settings.reveal.settings};` +
-    ` --reveal-settings-panel: ${settings.reveal.settingsPanel};` +
+  `--reveal-groups: ${reveal(settings.reveal.groups)};` +
+    ` --reveal-links: ${reveal(settings.reveal.links)};` +
+    ` --reveal-clock: ${reveal(settings.reveal.clock)};` +
+    ` --reveal-quote: ${reveal(settings.reveal.quote)};` +
+    ` --reveal-search: ${reveal(settings.reveal.search)};` +
+    ` --reveal-weather: ${reveal(settings.reveal.weather)};` +
+    ` --reveal-settings: ${reveal(settings.reveal.settings)};` +
+    ` --reveal-settings-panel: ${reveal(settings.reveal.settingsPanel)};` +
     ` --accent: ${settings.accent};` +
+    ` --accent-text: ${rgbCss(readableAccent(parseHex(settings.accent), SURFACE))};` +
     ` --icon-size: ${settings.iconSize}rem;` +
     ` --board-track-max: ${settings.groupWidth}rem;` +
     ` --clock-size: ${settings.clock.size};` +
@@ -80,6 +85,19 @@ const pageStyle = $derived(
     ` --search-size: ${settings.search.size};` +
     layoutVars(settings.alignment),
 );
+
+/** Touch devices have no hover, so a low reveal setting would hide the page with no way back. */
+function reveal(value: number): number {
+  return noHover ? 1 : value;
+}
+
+$effect(() => {
+  const query = window.matchMedia("(hover: none)");
+  const update = () => (noHover = query.matches);
+  update();
+  query.addEventListener("change", update);
+  return () => query.removeEventListener("change", update);
+});
 
 onMount(() => {
   let stopSync: () => void = () => {};
@@ -476,18 +494,20 @@ async function resetAll(): Promise<void> {
         onrestore={restoreBackup}
         onreset={resetAll}
       />
-      <div class="widgets">
-        <Weather
-          settings={settings.weather}
-          background={widgetColour}
-          onupdate={(weather) => updateSettings({ ...settings, weather })}
-        />
-        <Clock settings={settings.clock} background={widgetColour} />
+      <div class="chrome">
+        <Quote settings={settings.quote} />
+        {#if settings.search.enabled}
+          <SearchBar settings={settings.search} onchange={(search) => updateSettings({ ...settings, search })} />
+        {/if}
+        <div class="widgets">
+          <Weather
+            settings={settings.weather}
+            background={widgetColour}
+            onupdate={(weather) => updateSettings({ ...settings, weather })}
+          />
+          <Clock settings={settings.clock} background={widgetColour} />
+        </div>
       </div>
-      <Quote settings={settings.quote} />
-      {#if settings.search.enabled}
-        <SearchBar settings={settings.search} onchange={(search) => updateSettings({ ...settings, search })} />
-      {/if}
       {#if board.groups.length === 0 && !boardFailed}
         <Onboarding
           onstart={startDefaultPage}
@@ -516,7 +536,7 @@ async function resetAll(): Promise<void> {
   box-sizing: border-box;
   min-height: 100vh;
   padding: 2rem;
-  accent-color: var(--accent);
+  accent-color: var(--accent-text, var(--accent));
 }
 
 .board-area {
@@ -605,6 +625,8 @@ async function resetAll(): Promise<void> {
 
 .errors button,
 .notice button {
+  min-width: 1.5rem;
+  min-height: 1.5rem;
   padding: 0 0.25rem;
   border: 0;
   border-radius: var(--radius-small);
@@ -631,5 +653,30 @@ async function resetAll(): Promise<void> {
   padding: 0.25rem 0.5rem;
   font-size: 0.875rem;
   white-space: nowrap;
+}
+
+/* Below this the 26rem quote, 36rem search and widget row cannot share one line. */
+@media (max-width: 1500px) {
+  .chrome {
+    position: fixed;
+    right: 2rem;
+    bottom: 2rem;
+    left: 2rem;
+    z-index: var(--layer-widget);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1rem;
+    /* The stack spans the page width; only its blocks should catch clicks. */
+    pointer-events: none;
+  }
+
+  .chrome .widgets {
+    position: static;
+    inset: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    pointer-events: auto;
+  }
 }
 </style>

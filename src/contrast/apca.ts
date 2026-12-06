@@ -86,7 +86,20 @@ export function widgetStyle(background: Rgb, target = 75): string {
   return `color: ${rgbCss(readable.text)};${scrim ? ` ${scrim}` : ""}`;
 }
 
-/** Scrim declaration shared by the widgets and the settings panel; empty when no scrim is needed. */
+/**
+ * Lightens the accent until it reaches the target over the dark surface.
+ * The page is always dark, so blending towards white is the only direction needed.
+ */
+export function readableAccent(accent: Rgb, background: Rgb, target = 60): Rgb {
+  for (let step = 0; step <= 20; step += 1) {
+    const candidate = step === 0 ? accent : blend(accent, WHITE, step * 0.05);
+    if (Math.abs(apcaLc(candidate, background)) >= target) return candidate;
+  }
+
+  return WHITE;
+}
+
+/** Scrim declaration for text over a sampled background; empty when no scrim is needed. */
 export function scrimBackground(readable: ReadableForeground): string {
   return readable.scrim > 0 ? `background-color: ${rgbaCss(readable.scrimColor, readable.scrim)};` : "";
 }

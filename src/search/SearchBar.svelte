@@ -126,7 +126,12 @@ form {
 }
 
 form:focus-within {
-  border-color: var(--accent);
+  border-color: var(--accent-text, var(--accent));
+}
+
+form:has(:focus-visible) {
+  outline: 2px solid var(--accent-text, var(--accent));
+  outline-offset: 2px;
 }
 
 .engine {
@@ -191,6 +196,17 @@ button:hover:not(:disabled) {
   color: var(--danger);
   text-align: center;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+/* The fixed chrome stacks below 1500px, where this bar no longer owns the centre. */
+@media (max-width: 1500px) {
+  .search-bar {
+    position: static;
+    inset: auto;
+    width: min(36rem, 100%);
+    transform: none;
+    pointer-events: auto;
+  }
 }
 
 @media (max-width: 720px) {

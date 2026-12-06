@@ -1,5 +1,13 @@
 import { describe, expect, it } from "bun:test";
-import { apcaLc, blend, NEAR_BLACK, NEAR_WHITE, parseHex, readableForeground } from "../src/contrast/apca";
+import {
+  apcaLc,
+  blend,
+  NEAR_BLACK,
+  NEAR_WHITE,
+  parseHex,
+  readableAccent,
+  readableForeground,
+} from "../src/contrast/apca";
 
 describe("apcaLc", () => {
   it("is positive for dark text on a light background", () => {
@@ -41,5 +49,17 @@ describe("readableForeground", () => {
 
   it("parses an invalid colour as the default surface", () => {
     expect(parseHex("nope")).toEqual({ r: 27, g: 27, b: 31 });
+  });
+});
+
+describe("readableAccent", () => {
+  it("leaves an accent that already reaches the target", () => {
+    expect(readableAccent(parseHex("#eab308"), parseHex("#181818"))).toEqual(parseHex("#eab308"));
+  });
+
+  it("lightens a dark accent until it is readable", () => {
+    const surface = parseHex("#181818");
+    const result = readableAccent(parseHex("#000000"), surface);
+    expect(Math.abs(apcaLc(result, surface))).toBeGreaterThanOrEqual(60);
   });
 });

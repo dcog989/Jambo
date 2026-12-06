@@ -436,12 +436,14 @@ header {
 
 .count {
   padding: 0 0.25rem;
-  color: var(--text-faint);
+  color: var(--text-muted);
   font-size: 0.75rem;
 }
 
 header > button,
 .menu > button {
+  min-width: 1.5rem;
+  min-height: 1.5rem;
   padding: 0 0.25rem;
   border: 0;
   border-radius: var(--radius-small);

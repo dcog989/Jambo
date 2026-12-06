@@ -335,7 +335,7 @@ function markUsed(event: MouseEvent) {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.125rem 0.25rem;
+  padding: 0.25rem;
   border-radius: var(--radius-small);
   opacity: var(--reveal-links, 1);
   transition: opacity var(--fade-duration) ease;
@@ -367,7 +367,7 @@ a,
 }
 
 a {
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
 }
 
 .link:hover a,
@@ -398,6 +398,8 @@ a:focus-visible {
 }
 
 .actions button {
+  min-width: 1.5rem;
+  min-height: 1.5rem;
   padding: 0 0.125rem;
   border: 0;
   border-radius: var(--radius-x-small);
@@ -499,6 +501,11 @@ a:focus-visible {
     opacity: 1;
     pointer-events: auto;
   }
+
+  /* Keep the always-visible bar clear of the next row's tiles on touch. */
+  .link.icons {
+    margin-bottom: 2rem;
+  }
 }
 
 form {
@@ -552,7 +559,8 @@ form select {
 @media (prefers-reduced-motion: reduce) {
   .link,
   a,
-  .icon-link {
+  .icon-link,
+  .icons .actions {
     transition: none;
   }
 }

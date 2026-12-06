@@ -2,7 +2,7 @@
 import { tick } from "svelte";
 import type { RestoreMode } from "../backup/backup";
 import { BackupTooLargeError, readJsonFile } from "../backup/file";
-import { readableForeground, rgbCss, scrimBackground } from "../contrast/apca";
+import { readableForeground, rgbCss } from "../contrast/apca";
 import { plural, t, uiLocale } from "../i18n";
 import { parseBonjourr } from "../import/bonjourr";
 import type { ImportFolder } from "../import/bookmarks";
@@ -133,7 +133,6 @@ let engines = $state<SearchEngine[]>([]);
 const colour = $derived(settings.background.type === "color" ? settings.background.color : DEFAULT_BACKGROUND);
 const readable = $derived(readableForeground(SURFACE, TARGET_LC));
 const panelStyle = $derived(`background-color: ${rgbCss(SURFACE)}; color: ${rgbCss(readable.text)};`);
-const scrimStyle = $derived(scrimBackground(readable));
 
 function open() {
   previewDate = new Date();
@@ -617,7 +616,6 @@ async function reset() {
   onpointerdown={closeOnBackdrop}
   onclose={onDialogClose}
 >
-  <div class="scrim" style={scrimStyle}></div>
   <div class="panel">
     <header>
       <div class="title">
@@ -671,26 +669,30 @@ async function reset() {
         <span>{t(settings.showIcons ? "maxIconColumns" : "maxGroupWidth")}</span>
         {#if settings.showIcons}
           <input
+            id="icon-columns"
             type="range"
             min={ICON_COLUMNS_MIN}
             max={ICON_COLUMNS_MAX}
             step="1"
             value={settings.iconColumns}
+            aria-label={t("maxIconColumns")}
             oninput={setIconColumns}
             onchange={commitSettings}
           >
-          <output>{settings.iconColumns}</output>
+          <output for="icon-columns">{settings.iconColumns}</output>
         {:else}
           <input
+            id="group-width"
             type="range"
             min={GROUP_WIDTH_MIN}
             max={GROUP_WIDTH_MAX}
             step={GROUP_WIDTH_STEP}
             value={settings.groupWidth}
+            aria-label={t("maxGroupWidth")}
             oninput={setGroupWidth}
             onchange={commitSettings}
           >
-          <output>{settings.groupWidth}rem</output>
+          <output for="group-width">{settings.groupWidth}rem</output>
         {/if}
       </label>
       <div class="row">
@@ -753,15 +755,17 @@ async function reset() {
       <label class="row">
         <span>{t("iconSize")}</span>
         <input
+          id="icon-size"
           type="range"
           min={ICON_SIZE_MIN}
           max={ICON_SIZE_MAX}
           step={ICON_SIZE_STEP}
           value={settings.iconSize}
+          aria-label={t("iconSize")}
           oninput={setIconSize}
           onchange={commitSettings}
         >
-        <output>{settings.iconSize}rem</output>
+        <output for="icon-size">{settings.iconSize}rem</output>
       </label>
       <button type="button" onclick={clearIcons}>{t("clearIconCache")}</button>
       {#if iconCacheMessage}
@@ -898,15 +902,17 @@ async function reset() {
       <label class="row">
         <span>{t("size")}</span>
         <input
+          id="clock-size"
           type="range"
           min={WIDGET_SIZE_MIN}
           max={WIDGET_SIZE_MAX}
           step={WIDGET_SIZE_STEP}
           value={settings.clock.size}
+          aria-label={t("size")}
           oninput={(event) => setClock("size", Number((event.currentTarget as HTMLInputElement).value), false)}
           onchange={commitSettings}
         >
-        <output>{Math.round(settings.clock.size * 100)}%</output>
+        <output for="clock-size">{Math.round(settings.clock.size * 100)}%</output>
       </label>
     </fieldset>
 
@@ -941,15 +947,17 @@ async function reset() {
       <label class="row">
         <span>{t("size")}</span>
         <input
+          id="weather-size"
           type="range"
           min={WIDGET_SIZE_MIN}
           max={WIDGET_SIZE_MAX}
           step={WIDGET_SIZE_STEP}
           value={settings.weather.size}
+          aria-label={t("size")}
           oninput={(event) => setWeather({ size: Number((event.currentTarget as HTMLInputElement).value) }, false)}
           onchange={commitSettings}
         >
-        <output>{Math.round(settings.weather.size * 100)}%</output>
+        <output for="weather-size">{Math.round(settings.weather.size * 100)}%</output>
       </label>
       {#if weatherError}
         <p class="error" role="alert">{weatherError}</p>
@@ -975,15 +983,17 @@ async function reset() {
       <label class="row">
         <span>{t("size")}</span>
         <input
+          id="search-size"
           type="range"
           min={WIDGET_SIZE_MIN}
           max={WIDGET_SIZE_MAX}
           step={WIDGET_SIZE_STEP}
           value={settings.search.size}
+          aria-label={t("size")}
           oninput={setSearchSize}
           onchange={commitSettings}
         >
-        <output>{Math.round(settings.search.size * 100)}%</output>
+        <output for="search-size">{Math.round(settings.search.size * 100)}%</output>
       </label>
     </fieldset>
 
@@ -1155,12 +1165,6 @@ dialog[open]:has(.panel :focus-visible) {
   }
 }
 
-.scrim {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
 .panel {
   position: relative;
   display: grid;
@@ -1265,7 +1269,7 @@ input[type="color"] {
 }
 
 .file-action:has(input:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text, var(--accent));
   outline-offset: 2px;
 }
 
@@ -1331,7 +1335,8 @@ footer {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .trigger {
+  .trigger,
+  .file-action {
     transition: none;
   }
 }

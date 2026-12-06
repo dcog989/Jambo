@@ -141,7 +141,6 @@ $effect(() => {
 
 .date {
   font-size: 0.9em;
-  opacity: 0.85;
 }
 
 svg {
