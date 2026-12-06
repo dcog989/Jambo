@@ -1,12 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
-  <title>Jambo</title>
-
-  <path d="M 26 72 A 24 24 0 0 1 74 72 Z" fill="#F97316" />
-
-  <g stroke="#F97316" stroke-width="8" stroke-linecap="round">
-    <line x1="24.1" y1="53.2" x2="17.6" y2="48.5" />
-    <line x1="40.1" y1="41.6" x2="37.6" y2="34.0" />
-    <line x1="59.9" y1="41.6" x2="62.4" y2="34.0" />
-    <line x1="75.9" y1="53.2" x2="82.4" y2="48.5" />
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <title>Nested circles</title>
+  <circle cx="300" cy="320" r="260" fill="#ff231b"/>
+  <circle cx="300" cy="385" r="195" fill="#fc7e00"/>
+  <circle cx="300" cy="450" r="130" fill="#ffaf00"/>
+  <circle cx="300" cy="515" r="65" fill="#fade00"/>
 </svg>
