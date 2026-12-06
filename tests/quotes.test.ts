@@ -3,7 +3,7 @@ import { loadQuotes } from "../src/quotes/corpus";
 import { pickQuote, stepQuote } from "../src/quotes/select";
 
 describe("quote corpus", () => {
-  it("has unique ids and every source", async () => {
+  it("has unique ids, unique texts and every source", async () => {
     const sources = [
       "bible",
       "quran",
@@ -20,8 +20,10 @@ describe("quote corpus", () => {
     ] as const;
     const quotes = await loadQuotes([...sources]);
     const ids = new Set(quotes.map((quote) => quote.id));
+    const texts = new Set(quotes.map((quote) => quote.text.trim().toLowerCase()));
 
     expect(ids.size).toBe(quotes.length);
+    expect(texts.size).toBe(quotes.length);
     expect(new Set(quotes.map((quote) => quote.source))).toEqual(new Set(sources));
     for (const quote of quotes) {
       expect(quote.text.trim().length).toBeGreaterThan(0);
