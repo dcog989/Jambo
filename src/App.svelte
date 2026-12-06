@@ -26,7 +26,7 @@ import { datedFilename } from "./platform/filename";
 import { clearLog, logger, setLoggingEnabled } from "./platform/log";
 import Quote from "./quotes/Quote.svelte";
 import { clearState, loadState, STORAGE_KEYS, saveBoard, saveSettings, saveState } from "./storage/state";
-import { clearIconCache, clearWallpapers, deleteWallpaper } from "./storage/wallpapers";
+import { clearIconCache, clearWallpapers, deleteWallpaper, preloadIcons } from "./storage/wallpapers";
 import Clock from "./widgets/Clock.svelte";
 import Weather from "./widgets/Weather.svelte";
 
@@ -98,6 +98,10 @@ onMount(() => {
       await saveSettings(storage, settings).catch((error) =>
         logger.warn("storage", "could not save the icon fallback", error),
       );
+    }
+    // Icons come from memory on the first frame, so the board paints without a monogram flash.
+    if (settings.iconSource === "duckduckgo") {
+      await preloadIcons().catch((error) => logger.debug("icon", "could not preload the icon cache", error));
     }
     ready = true;
     logger.info("app", "ready");

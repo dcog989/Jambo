@@ -1,4 +1,5 @@
 <script lang="ts">
+import { onDestroy } from "svelte";
 import { duckDuckGoIconUrl, googleIconUrl, isGitHubHost, isGoogleHost, linkIcon, siteIconUrls } from "../model/icon";
 import { type IconImage, iconPixelSize, iconTargetPixels, optimiseIcon } from "../model/iconImage";
 import type { IconSource, Link } from "../model/types";
@@ -14,6 +15,8 @@ type Stage = "duckduckgo" | "google" | "site";
 
 interface LoadResult {
   image?: IconImage;
+  /** Served from the local cache, so it can replace the monogram without a fade. */
+  cached?: boolean;
   /** The request never reached the server, so an image element may still load the URL. */
   unreachable?: boolean;
 }
@@ -33,8 +36,39 @@ let excluded = $state<string[]>([]);
 let currentUrl = $state<string | null>(null);
 let src = $state<string | null>(null);
 let loaded = $state(false);
+/** A cached icon skips the fade it would otherwise cross-fade from the monogram. */
+let instant = $state(false);
 let host: HTMLElement | undefined = $state();
 let visible = $state(false);
+
+/** Inputs whose icon is shown or loading; a rebuild that changes nothing keeps the image. */
+let shownKey: string | null = null;
+/** Blob URL on screen, revoked when it is replaced or the component goes away. */
+let created: string | null = null;
+/** Bumped to abandon an in-flight resolve when the inputs change. */
+let run = 0;
+
+onDestroy(() => {
+  run += 1;
+  if (created) URL.revokeObjectURL(created);
+});
+
+/** True when a candidate can be painted without a network request. */
+function hasCached(urls: string[]): boolean {
+  return urls.some((url) => {
+    const entry = cachedIcon(url);
+    return entry !== undefined && !("failures" in entry);
+  });
+}
+
+function show(url: string, blob: Blob, cached: boolean): void {
+  const next = URL.createObjectURL(blob);
+  if (created) URL.revokeObjectURL(created);
+  created = next;
+  if (!loaded) instant = cached;
+  currentUrl = url;
+  src = next;
+}
 
 const urls = $derived.by(() => {
   const list: string[] = [];
@@ -71,7 +105,7 @@ async function load(url: string): Promise<LoadResult> {
     }));
 
   if (entry && !("failures" in entry)) {
-    return { image: { blob: entry.blob, pixels: await resolvePixels(entry) } };
+    return { image: { blob: entry.blob, pixels: await resolvePixels(entry) }, cached: true };
   }
 
   const attempts = entry ? entry.failures : 0;
@@ -109,7 +143,13 @@ function rememberFailure(url: string, attempts: number): LoadResult {
 
 $effect(() => {
   const element = host;
-  if (!element) return;
+  if (!element || visible) return;
+
+  // A preloaded icon can paint with the first frame, so it need not wait to scroll into view.
+  if (hasCached(urls)) {
+    visible = true;
+    return;
+  }
 
   const observer = new IntersectionObserver(
     (entries) => {
@@ -127,30 +167,32 @@ $effect(() => {
   if (link.icon || !visible) return;
   const list = urls;
   const needed = target;
-  let cancelled = false;
-  let created: string | null = null;
+  // The board object is rebuilt after every storage write, but the icon inputs do not change.
+  const key = `${link.href}\n${source}\n${list.join("\n")}\n${needed}`;
+  if (key === shownKey) return;
+  shownKey = key;
 
-  src = null;
+  // A new host or source must not keep the previous favicon on screen.
+  if (created) URL.revokeObjectURL(created);
+  created = null;
   currentUrl = null;
+  src = null;
   loaded = false;
+  instant = false;
 
+  const id = ++run;
   void (async () => {
     let bestPixels = -1;
     let unreachable: string | undefined;
 
     for (const url of list) {
-      const { image, unreachable: blocked } = await load(url);
-      if (cancelled) return;
+      const { image, cached, unreachable: blocked } = await load(url);
+      if (id !== run) return;
       if (blocked) unreachable ??= url;
       if (!image || image.pixels <= bestPixels) continue;
 
       bestPixels = image.pixels;
-      const next = URL.createObjectURL(image.blob);
-      if (created) URL.revokeObjectURL(created);
-      created = next;
-      currentUrl = url;
-      src = next;
-
+      show(url, image.blob, cached === true);
       if (bestPixels >= needed) return;
     }
 
@@ -159,11 +201,6 @@ $effect(() => {
     currentUrl = unreachable;
     src = unreachable;
   })();
-
-  return () => {
-    cancelled = true;
-    if (created) URL.revokeObjectURL(created);
-  };
 });
 
 function onerror() {
@@ -176,7 +213,7 @@ function onerror() {
     <img class="icon" src={customIcon} alt="" aria-hidden="true">
   </span>
 {:else}
-  <span class="host" class:loaded bind:this={host}>
+  <span class="host" class:loaded class:instant bind:this={host}>
     <span class="icon monogram" style:background-color={icon.colour} aria-hidden="true">{icon.label}</span>
     {#if src}
       <img
@@ -232,6 +269,12 @@ img.icon {
 
 .host.loaded .monogram {
   opacity: 0;
+}
+
+/* A cached icon is ready on the first frame, where a fade would read as a flicker. */
+.host.instant img.icon,
+.host.instant .monogram {
+  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

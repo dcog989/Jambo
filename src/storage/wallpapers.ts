@@ -130,6 +130,12 @@ export function cachedIcon(url: string): IconEntry | undefined {
   return iconMemory.get(url);
 }
 
+/** Loads the icon cache into memory so the first frame can paint icons instead of monograms. */
+export async function preloadIcons(): Promise<void> {
+  const entries = (await run(ICON_STORE, "readonly", (store) => store.getAll())) as IconEntry[];
+  for (const entry of entries) iconMemory.set(entry.url, entry);
+}
+
 /** Counts a failed fetch; the cache clear is the only reset. */
 export function putIconFailure(url: string, failures: number): Promise<IDBValidKey> {
   iconMemory.set(url, { url, failures });
