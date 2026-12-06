@@ -11,7 +11,7 @@ export interface LogEntry {
   detail?: string;
 }
 
-export const LOG_STORAGE_KEY = "log";
+const LOG_STORAGE_KEY = "log";
 
 const MAX_ENTRIES = 200;
 const MAX_TEXT = 500;
@@ -63,6 +63,7 @@ export async function readLog(): Promise<LogEntry[]> {
   const store = storage();
   if (!store) return [...memory];
 
+  await pending.catch(() => {});
   try {
     const values = await store.get([LOG_STORAGE_KEY]);
     return readEntries(values[LOG_STORAGE_KEY]);
@@ -76,10 +77,8 @@ export async function clearLog(): Promise<void> {
   const store = storage();
   if (!store) return;
 
-  await pending.catch(() => {});
-  try {
-    await store.remove([LOG_STORAGE_KEY]);
-  } catch {}
+  pending = pending.then(() => store.remove([LOG_STORAGE_KEY])).catch(() => {});
+  await pending;
 }
 
 export function logFilename(date = new Date()): string {
