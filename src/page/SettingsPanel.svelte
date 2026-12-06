@@ -546,44 +546,7 @@ async function reset() {
         <span>{t("accentColour")}</span>
         <input type="color" value={settings.accent} onchange={setAccent}>
       </label>
-      <label class="row">
-        <span>{t("iconsInsteadOfTitles")}</span>
-        <input type="checkbox" checked={settings.showIcons} onchange={toggleIcons}>
-      </label>
-      <label class="row">
-        <span>{t("iconSource")}</span>
-        <select disabled={!settings.showIcons} onchange={setIconSource}>
-          <option value="monogram" selected={settings.iconSource === "monogram"}>{t("monogram")}</option>
-          <option value="duckduckgo" selected={settings.iconSource === "duckduckgo"}>{t("remote")}</option>
-        </select>
-      </label>
-      <label class="row">
-        <span>{t("iconSize")}</span>
-        <input
-          type="range"
-          min={ICON_SIZE_MIN}
-          max={ICON_SIZE_MAX}
-          step={ICON_SIZE_STEP}
-          value={settings.iconSize}
-          disabled={!settings.showIcons}
-          oninput={setIconSize}
-        >
-        <output>{settings.iconSize}rem</output>
-      </label>
-      {#if settings.showIcons}
-        <label class="row">
-          <span>{t("maxIconColumns")}</span>
-          <input
-            type="range"
-            min={ICON_COLUMNS_MIN}
-            max={ICON_COLUMNS_MAX}
-            step="1"
-            value={settings.iconColumns}
-            oninput={setIconColumns}
-          >
-          <output>{settings.iconColumns}</output>
-        </label>
-      {:else}
+      {#if !settings.showIcons}
         <label class="row">
           <span>{t("maxGroupWidth")}</span>
           <input
@@ -625,6 +588,48 @@ async function reset() {
           {/each}
         </select>
       </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>{t("icons")}</legend>
+      <label class="row">
+        <span>{t("iconsInsteadOfTitles")}</span>
+        <input type="checkbox" checked={settings.showIcons} onchange={toggleIcons}>
+      </label>
+      <label class="row">
+        <span>{t("iconSource")}</span>
+        <select disabled={!settings.showIcons} onchange={setIconSource}>
+          <option value="monogram" selected={settings.iconSource === "monogram"}>{t("monogram")}</option>
+          <option value="duckduckgo" selected={settings.iconSource === "duckduckgo"}>{t("remote")}</option>
+        </select>
+      </label>
+      <label class="row">
+        <span>{t("iconSize")}</span>
+        <input
+          type="range"
+          min={ICON_SIZE_MIN}
+          max={ICON_SIZE_MAX}
+          step={ICON_SIZE_STEP}
+          value={settings.iconSize}
+          disabled={!settings.showIcons}
+          oninput={setIconSize}
+        >
+        <output>{settings.iconSize}rem</output>
+      </label>
+      {#if settings.showIcons}
+        <label class="row">
+          <span>{t("maxIconColumns")}</span>
+          <input
+            type="range"
+            min={ICON_COLUMNS_MIN}
+            max={ICON_COLUMNS_MAX}
+            step="1"
+            value={settings.iconColumns}
+            oninput={setIconColumns}
+          >
+          <output>{settings.iconColumns}</output>
+        </label>
+      {/if}
       {#if settings.showIcons && settings.iconSource === "duckduckgo"}
         <p class="hint">{t("iconPrivacyHint")}</p>
       {/if}
