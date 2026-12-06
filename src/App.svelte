@@ -590,7 +590,10 @@ async function resetAll(): Promise<void> {
   display: flex;
   /* Box bottoms share the inset line, so weather and clock match the quote's bottom edge. */
   align-items: flex-end;
-  gap: 1rem;
+  /* The gap follows the widget size setting and text zoom, not the root size, so the 15%
+     hover zoom expands into its own share of the gap instead of over the neighbour. */
+  font-size: calc(1rem * max(var(--clock-size, 1), var(--weather-size, 1)));
+  gap: 1.5em;
 }
 
 .errors,
