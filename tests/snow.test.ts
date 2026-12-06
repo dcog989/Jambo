@@ -10,10 +10,21 @@ function flake(overrides: Partial<Flake> = {}): Flake {
     drift: 0,
     sway: 0,
     phase: 0,
+    aspect: 1,
+    angle: 0,
     gust: 0,
     gustPhase: 0,
     alpha: 1,
     ...overrides,
+  };
+}
+
+function sequence(values: number[]): () => number {
+  let index = 0;
+  return () => {
+    const value = values[index % values.length] ?? 0;
+    index += 1;
+    return value;
   };
 }
 
@@ -25,12 +36,16 @@ describe("snowCount", () => {
 });
 
 describe("snow", () => {
-  it("makes larger flakes fall faster", () => {
-    const small = createSnow(1, 100, 100, () => 0)[0] as Flake;
-    const large = createSnow(1, 100, 100, () => 0.99)[0] as Flake;
+  /** size, light, x, y, drift, sway, phase, aspect, angle, gust roll, gust phase, alpha. */
+  const fields = [0, 0, 0.5, 0.5, 0, 0, 0, 0.5, 0, 1, 0, 0];
 
-    expect(large.radius).toBeGreaterThan(small.radius);
+  it("makes larger flakes fall faster and brighter", () => {
+    const small = createSnow(1, 100, 100, sequence(fields))[0] as Flake;
+    const large = createSnow(1, 100, 100, sequence([1, ...fields.slice(1)]))[0] as Flake;
+
+    expect(large.radius / small.radius).toBeGreaterThan(3);
     expect(large.speed).toBeGreaterThan(small.speed);
+    expect(large.alpha).toBeGreaterThan(small.alpha);
   });
 
   it("wraps a flake that falls past the bottom back to the top", () => {

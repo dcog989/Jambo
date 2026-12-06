@@ -2,14 +2,18 @@ export interface Flake {
   x: number;
   y: number;
   radius: number;
-  /** Fall speed in px/s; larger flakes fall faster. */
+  /** Fall speed in px/s; larger flakes fall faster, as aggregates do in air. */
   speed: number;
-  /** Sideways swing in px/s. */
+  /** Peak sideways speed in px/s. */
   drift: number;
   /** Sway rate in rad/s, varied so flakes do not move in lockstep. */
   sway: number;
   /** Current sway angle in radians. */
   phase: number;
+  /** Squash on one axis, so flakes are ellipses rather than circles. */
+  aspect: number;
+  /** Tilt in radians. */
+  angle: number;
   /** Extra sideways speed in px/s for flakes the wind catches; 0 for calm flakes. */
   gust: number;
   /** Gust angle offset, out of step with the sway so buffeted flakes wander. */
@@ -17,10 +21,14 @@ export interface Flake {
   alpha: number;
 }
 
-const MIN_SPEED = 18;
-const MAX_SPEED = 70;
-const MIN_RADIUS = 0.8;
-const RADIUS_RANGE = 2.6;
+const MIN_SPEED = 48;
+const MAX_SPEED = 110;
+const MIN_RADIUS = 1.6;
+const RADIUS_RANGE = 5.4;
+/** Skews the size roll small, so most flakes are specks and a few are broad. */
+const SIZE_SKEW = 1.5;
+const MIN_ASPECT = 0.45;
+const ASPECT_RANGE = 0.55;
 const MIN_DRIFT = 5;
 const DRIFT_RANGE = 12;
 const SWAY_RATE = 0.5;
@@ -31,8 +39,10 @@ const MIN_GUST = 6;
 const GUST_RANGE = 18;
 /** Gusts oscillate faster than the base sway so the two beat against each other. */
 const GUST_RATE = 2.3;
-const MIN_ALPHA = 0.35;
-const ALPHA_RANGE = 0.45;
+const MIN_ALPHA = 0.15;
+const ALPHA_RANGE = 0.85;
+/** Flakes nearer the camera are both larger and brighter. */
+const ALPHA_SIZE_WEIGHT = 0.4;
 
 export function snowCount(width: number, height: number): number {
   return Math.round(Math.min(400, Math.max(60, (width * height) / 14_000)));
@@ -41,7 +51,8 @@ export function snowCount(width: number, height: number): number {
 export function createSnow(count: number, width: number, height: number, random = Math.random): Flake[] {
   return Array.from({ length: count }, () => {
     // size drives both the flake and its fall speed, so the big ones outpace the small ones.
-    const size = random();
+    const size = random() ** SIZE_SKEW;
+    const light = random();
     return {
       x: random() * width,
       y: random() * height,
@@ -50,9 +61,11 @@ export function createSnow(count: number, width: number, height: number, random 
       drift: MIN_DRIFT + random() * DRIFT_RANGE,
       sway: SWAY_RATE + random() * SWAY_RATE_RANGE,
       phase: random() * Math.PI * 2,
+      aspect: MIN_ASPECT + random() * ASPECT_RANGE,
+      angle: random() * Math.PI,
       gust: random() < GUST_CHANCE ? MIN_GUST + random() * GUST_RANGE : 0,
       gustPhase: random() * Math.PI * 2,
-      alpha: MIN_ALPHA + random() * ALPHA_RANGE,
+      alpha: MIN_ALPHA + (ALPHA_SIZE_WEIGHT * size + (1 - ALPHA_SIZE_WEIGHT) * light) * ALPHA_RANGE,
     };
   });
 }
