@@ -8,7 +8,7 @@ import Matrix from "./bg/Matrix.svelte";
 import Rain from "./bg/Rain.svelte";
 import Snow from "./bg/Snow.svelte";
 import Spotlights from "./bg/Spotlights.svelte";
-import type { WallpaperSample } from "./contrast/sample";
+import { type WallpaperSample, type WidgetCorner, widgetRegion } from "./contrast/sample";
 import { plural, t } from "./i18n";
 import { type ImportFolder, mergeImports } from "./import/bookmarks";
 import { starterBoard, starterSettings } from "./model/starter";
@@ -183,15 +183,25 @@ const QUOTE_TOP_RIGHT =
   ` --quote-top: ${CLEARANCE}; --quote-bottom: auto; --quote-left: auto; --quote-right: ${GAP};` +
   " --quote-origin: right top;";
 
-const WIDGETS_BOTTOM_RIGHT =
-  ` --widgets-top: auto; --widgets-bottom: ${GAP}; --widgets-left: auto; --widgets-right: ${GAP};` +
-  " --widgets-origin: right bottom;";
-const WIDGETS_BOTTOM_LEFT =
-  ` --widgets-top: auto; --widgets-bottom: ${GAP}; --widgets-left: ${GAP}; --widgets-right: auto;` +
-  " --widgets-origin: left bottom;";
-const WIDGETS_TOP_RIGHT =
-  ` --widgets-top: ${CLEARANCE}; --widgets-bottom: auto; --widgets-left: auto; --widgets-right: ${GAP};` +
-  " --widgets-origin: right top;";
+const WIDGETS: Record<WidgetCorner, string> = {
+  bottomRight:
+    ` --widgets-top: auto; --widgets-bottom: ${GAP}; --widgets-left: auto; --widgets-right: ${GAP};` +
+    " --widgets-origin: right bottom;",
+  bottomLeft:
+    ` --widgets-top: auto; --widgets-bottom: ${GAP}; --widgets-left: ${GAP}; --widgets-right: auto;` +
+    " --widgets-origin: left bottom;",
+  topRight:
+    ` --widgets-top: ${CLEARANCE}; --widgets-bottom: auto; --widgets-left: auto; --widgets-right: ${GAP};` +
+    " --widgets-origin: right top;",
+};
+
+/** Widgets sit opposite the groups; a centred board leaves them bottom-right. */
+function widgetCorner({ horizontal, vertical }: Alignment): WidgetCorner {
+  if (vertical === "top") return "bottomRight";
+  if (vertical === "bottom") return "topRight";
+  if (horizontal === "right") return "bottomLeft";
+  return "bottomRight";
+}
 
 /**
  * Docks clock, weather and quote opposite the groups.
@@ -199,15 +209,17 @@ const WIDGETS_TOP_RIGHT =
  * centred board moves them to the opposite side.
  * The search bar sits centred between the quote and the weather widgets.
  */
-function layoutVars({ horizontal, vertical }: Alignment): string {
+function layoutVars(alignment: Alignment): string {
+  const { horizontal, vertical } = alignment;
+  const widgets = WIDGETS[widgetCorner(alignment)];
   if (vertical === "top") {
     // A centred board leaves the add-group button in the bottom-left corner.
-    return QUOTE_BOTTOM_LEFT(horizontal === "centre" ? CLEARANCE : GAP) + WIDGETS_BOTTOM_RIGHT + SEARCH_BOTTOM;
+    return QUOTE_BOTTOM_LEFT(horizontal === "centre" ? CLEARANCE : GAP) + widgets + SEARCH_BOTTOM;
   }
-  if (vertical === "bottom") return QUOTE_TOP_LEFT + WIDGETS_TOP_RIGHT + SEARCH_TOP;
-  if (horizontal === "left") return QUOTE_TOP_RIGHT + WIDGETS_BOTTOM_RIGHT + SEARCH_RIGHT;
-  if (horizontal === "right") return QUOTE_TOP_LEFT + WIDGETS_BOTTOM_LEFT + SEARCH_LEFT;
-  return QUOTE_BOTTOM_LEFT(CLEARANCE) + WIDGETS_BOTTOM_RIGHT + SEARCH_BOTTOM;
+  if (vertical === "bottom") return QUOTE_TOP_LEFT + widgets + SEARCH_TOP;
+  if (horizontal === "left") return QUOTE_TOP_RIGHT + widgets + SEARCH_RIGHT;
+  if (horizontal === "right") return QUOTE_TOP_LEFT + widgets + SEARCH_LEFT;
+  return QUOTE_BOTTOM_LEFT(CLEARANCE) + widgets + SEARCH_BOTTOM;
 }
 
 /** Link ids of a board, for pruning usage counts. */
@@ -405,7 +417,11 @@ async function resetAll(): Promise<void> {
 </script>
 
 <div class="shell" style:background-color={backgroundColour}>
-  <Background settings={settings.background} onsample={(sample) => (wallpaperSample = sample)} />
+  <Background
+    settings={settings.background}
+    region={widgetRegion(widgetCorner(settings.alignment))}
+    onsample={(sample) => (wallpaperSample = sample)}
+  />
   {#if settings.effect === "dust"}
     <Dust />
   {:else if settings.effect === "spotlights"}

@@ -1,6 +1,6 @@
 <script lang="ts">
 import { onDestroy } from "svelte";
-import type { WallpaperSample } from "../contrast/sample";
+import type { SampleRegion, WallpaperSample } from "../contrast/sample";
 import { sampleWallpaper } from "../contrast/sample";
 import type { Background } from "../model/types";
 import { logger } from "../platform/log";
@@ -15,6 +15,8 @@ const FADE_MS = 600;
 interface Layer {
   id: number;
   url: string;
+  /** When it was put on screen, so a covered layer is not dropped before the fade ends. */
+  at: number;
 }
 
 interface Loaded {
@@ -23,7 +25,11 @@ interface Loaded {
   refresh?: string;
 }
 
-let { settings, onsample }: { settings: Background; onsample: (sample: WallpaperSample | null) => void } = $props();
+let {
+  settings,
+  region,
+  onsample,
+}: { settings: Background; region: SampleRegion; onsample: (sample: WallpaperSample | null) => void } = $props();
 
 /** Newest layer last; the one beneath stays until the crossfade ends. */
 let layers = $state<Layer[]>([]);
@@ -41,6 +47,7 @@ onDestroy(() => {
 
 $effect(() => {
   const background = settings;
+  const area = region;
   const at = now;
   let cancelled = false;
 
@@ -55,13 +62,13 @@ $effect(() => {
       return;
     }
 
-    await display(loaded.record, () => cancelled);
+    await display(loaded.record, area, () => cancelled);
     if (cancelled || !loaded.refresh) return;
 
     const fresh = await revalidate(loaded.refresh);
     if (cancelled || !fresh) return;
-    await display(fresh, () => cancelled);
-  })();
+    await display(fresh, area, () => cancelled);
+  })().catch((error) => logger.debug("background", "could not load the wallpaper", error));
 
   const period = background.type === "image" ? background.periodMinutes : 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -99,13 +106,14 @@ $effect(() => {
 });
 
 /** Shows a record unless it is already on screen, so refocusing a tab no longer repaints it. */
-async function display(record: WallpaperRecord, cancelled: () => boolean): Promise<void> {
+async function display(record: WallpaperRecord, area: SampleRegion, cancelled: () => boolean): Promise<void> {
   const key = `${record.id}:${record.fetchedAt}`;
-  if (key === shownKey) return;
-  if (!(await present(record.blob, cancelled)) || cancelled()) return;
-  shownKey = key;
+  if (key !== shownKey) {
+    if (!(await present(record.blob, cancelled)) || cancelled()) return;
+    shownKey = key;
+  }
 
-  const sample = await sampleWallpaper(record.blob).catch((error) => {
+  const sample = await sampleWallpaper(record.blob, area).catch((error) => {
     logger.debug("background", "wallpaper sample failed", error);
     return null;
   });
@@ -129,7 +137,11 @@ async function present(blob: Blob, cancelled: () => boolean): Promise<boolean> {
   }
 
   const previous = layers.at(-1);
-  layers = previous ? [previous, { id: nextId++, url }] : [{ id: nextId++, url }];
+  const at = Date.now();
+  // Keep the layer beneath until the incoming one has faded in: a second paint within
+  // FADE_MS (refetch, settings change) must not reveal the background colour.
+  const kept = layers.filter((layer) => layer === previous || at - layer.at < FADE_MS);
+  layers = [...kept, { id: nextId++, url, at }];
   schedulePrune();
   return true;
 }
@@ -180,7 +192,10 @@ async function resolve(background: Background, at: number): Promise<Loaded | nul
     const index = wallpaperIndex(at, background.periodMinutes, background.imageIds.length);
     const id = background.imageIds[index];
     const record = id ? await getWallpaper(id) : undefined;
-    return record ? { record } : null;
+    if (record) return { record };
+    // A stored blob can go missing; show the newest one that is left rather than nothing.
+    const fallback = await newestCached(background.imageIds);
+    return fallback ? { record: fallback } : null;
   }
   if (!background.imageUrls.length) return null;
 
