@@ -1,10 +1,7 @@
 <script lang="ts">
 import { createFairies, type Fairy, fairyCount, stepFairies } from "./dust";
+import { runCanvasLoop } from "./loop";
 
-/** Drift this slow reads the same at 30 fps, and a 240 Hz panel would otherwise draw it 8×. */
-const FRAME_SECONDS = 1 / 30;
-/** Longest gap folded into one step, so a stalled tab does not teleport fairies. */
-const MAX_STEP_SECONDS = 0.1;
 const SPRITE_PIXELS = 64;
 /** Radial falloff of the disc: a short core, then a wide soft tail that blends into the wallpaper. */
 const SPRITE_STOPS: readonly (readonly [number, number])[] = [
@@ -44,101 +41,28 @@ $effect(() => {
   const context = element.getContext("2d");
   if (!context) return;
 
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   let width = 0;
   let height = 0;
   let fairies: Fairy[] = [];
-  let frame = 0;
-  let last = 0;
-  let pending = 0;
-  let resizeFrame = 0;
 
-  function resize() {
-    width = window.innerWidth;
-    height = window.innerHeight;
-    // The discs are soft, so device pixels buy nothing but a larger surface to clear.
-    element.width = Math.round(width);
-    element.height = Math.round(height);
-    fairies = createFairies(fairyCount(width, height), width, height);
-  }
-
-  function queueResize() {
-    if (resizeFrame !== 0) return;
-    resizeFrame = requestAnimationFrame(() => {
-      resizeFrame = 0;
-      resize();
-    });
-  }
-
-  function draw(dt: number) {
-    if (!context) return;
-    context.clearRect(0, 0, width, height);
-    stepFairies(fairies, dt, width, height);
-
-    for (const fairy of fairies) {
-      const size = fairy.radius * 2;
-      context.globalAlpha = fairy.alpha;
-      context.drawImage(sprite(fairy.color), fairy.x - fairy.radius, fairy.y - fairy.radius, size, size);
-    }
-    context.globalAlpha = 1;
-  }
-
-  function tick(now: number) {
-    const delta = last === 0 ? 0 : (now - last) / 1000;
-    last = now;
-    pending += Math.min(MAX_STEP_SECONDS, delta);
-
-    if (pending >= FRAME_SECONDS) {
-      draw(pending);
-      pending = 0;
-    }
-    frame = requestAnimationFrame(tick);
-  }
-
-  function stop() {
-    cancelAnimationFrame(frame);
-    frame = 0;
-    last = 0;
-    pending = 0;
-  }
-
-  function start() {
-    if (reduced.matches || document.visibilityState !== "visible" || frame !== 0) return;
-    last = 0;
-    pending = 0;
-    frame = requestAnimationFrame(tick);
-  }
-
-  function onVisibility() {
-    if (document.visibilityState === "visible") start();
-    else stop();
-  }
-
-  function onReduced() {
-    if (reduced.matches) stop();
-    else start();
-  }
-
-  const idle = requestIdleCallback(
-    () => {
-      resize();
-      start();
+  return runCanvasLoop(element, {
+    resize(nextWidth, nextHeight) {
+      width = nextWidth;
+      height = nextHeight;
+      fairies = createFairies(fairyCount(width, height), width, height);
     },
-    { timeout: 2000 },
-  );
+    draw(dt) {
+      context.clearRect(0, 0, width, height);
+      stepFairies(fairies, dt, width, height);
 
-  window.addEventListener("resize", queueResize);
-  document.addEventListener("visibilitychange", onVisibility);
-  reduced.addEventListener("change", onReduced);
-
-  return () => {
-    cancelIdleCallback(idle);
-    stop();
-    cancelAnimationFrame(resizeFrame);
-    window.removeEventListener("resize", queueResize);
-    document.removeEventListener("visibilitychange", onVisibility);
-    reduced.removeEventListener("change", onReduced);
-  };
+      for (const fairy of fairies) {
+        const size = fairy.radius * 2;
+        context.globalAlpha = fairy.alpha;
+        context.drawImage(sprite(fairy.color), fairy.x - fairy.radius, fairy.y - fairy.radius, size, size);
+      }
+      context.globalAlpha = 1;
+    },
+  });
 });
 </script>
 
