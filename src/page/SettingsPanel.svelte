@@ -542,10 +542,6 @@ async function reset() {
 
     <fieldset>
       <legend>{t("groups")}</legend>
-      <label class="row">
-        <span>{t("accentColour")}</span>
-        <input type="color" value={settings.accent} onchange={setAccent}>
-      </label>
       {#if !settings.showIcons}
         <label class="row">
           <span>{t("maxGroupWidth")}</span>
@@ -639,6 +635,36 @@ async function reset() {
       {/if}
       {#if iconError}
         <p class="error" role="alert">{iconError}</p>
+      {/if}
+    </fieldset>
+
+    <fieldset>
+      <legend>{t("visuals")}</legend>
+      <label class="row">
+        <span>{t("accentColour")}</span>
+        <input type="color" value={settings.accent} onchange={setAccent}>
+      </label>
+      <label class="row">
+        <span>{t("ambientEffect")}</span>
+        <select onchange={setEffect}>
+          <option value="none" selected={settings.effect === "none"}>{t("none")}</option>
+          <option value="matrix" selected={settings.effect === "matrix"}>{t("matrix")}</option>
+          <option value="particles" selected={settings.effect === "particles"}>{t("particles")}</option>
+          <option value="rain" selected={settings.effect === "rain"}>{t("rain")}</option>
+          <option value="snow" selected={settings.effect === "snow"}>{t("snow")}</option>
+          <option value="spotlights" selected={settings.effect === "spotlights"}>{t("spotlights")}</option>
+        </select>
+      </label>
+      {#if settings.effect === "matrix"}
+        <p class="hint">{t("matrixHint")}</p>
+      {:else if settings.effect === "particles"}
+        <p class="hint">{t("particlesHint")}</p>
+      {:else if settings.effect === "rain"}
+        <p class="hint">{t("rainHint")}</p>
+      {:else if settings.effect === "snow"}
+        <p class="hint">{t("snowHint")}</p>
+      {:else if settings.effect === "spotlights"}
+        <p class="hint">{t("spotlightsHint")}</p>
       {/if}
     </fieldset>
 
@@ -820,28 +846,6 @@ async function reset() {
       {/if}
       {#if imageError}
         <p class="error" role="alert">{imageError}</p>
-      {/if}
-      <label class="row">
-        <span>{t("ambientEffect")}</span>
-        <select onchange={setEffect}>
-          <option value="none" selected={settings.effect === "none"}>{t("none")}</option>
-          <option value="matrix" selected={settings.effect === "matrix"}>{t("matrix")}</option>
-          <option value="particles" selected={settings.effect === "particles"}>{t("particles")}</option>
-          <option value="rain" selected={settings.effect === "rain"}>{t("rain")}</option>
-          <option value="snow" selected={settings.effect === "snow"}>{t("snow")}</option>
-          <option value="spotlights" selected={settings.effect === "spotlights"}>{t("spotlights")}</option>
-        </select>
-      </label>
-      {#if settings.effect === "matrix"}
-        <p class="hint">{t("matrixHint")}</p>
-      {:else if settings.effect === "particles"}
-        <p class="hint">{t("particlesHint")}</p>
-      {:else if settings.effect === "rain"}
-        <p class="hint">{t("rainHint")}</p>
-      {:else if settings.effect === "snow"}
-        <p class="hint">{t("snowHint")}</p>
-      {:else if settings.effect === "spotlights"}
-        <p class="hint">{t("spotlightsHint")}</p>
       {/if}
     </fieldset>
 
