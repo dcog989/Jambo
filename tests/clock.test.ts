@@ -19,11 +19,12 @@ describe("formatTime", () => {
 });
 
 describe("formatDate", () => {
-  it("supports ISO, day-first, month-first and weekday", () => {
+  it("supports ISO, day-first, month-first, weekday and long", () => {
     expect(formatDate(date, "iso", "en-GB")).toBe("2026-12-05");
     expect(formatDate(date, "dmy", "en-GB")).toBe("5 Dec 2026");
     expect(formatDate(date, "mdy", "en-US")).toBe("Dec 5, 2026");
     expect(formatDate(date, "weekday", "en-GB")).toBe("Sat 5 Dec 2026");
+    expect(formatDate(date, "long", "en-GB")).toBe("Saturday 5 December");
   });
 
   it("uses the locale's month and weekday names", () => {

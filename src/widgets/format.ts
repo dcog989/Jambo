@@ -2,6 +2,7 @@ import { uiLocale } from "../i18n";
 import type { ClockSettings, DateFormat } from "../model/types";
 
 const DATE_OPTIONS: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
+const LONG_DATE_OPTIONS: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long" };
 
 export interface ClockAngles {
   hour: number;
@@ -24,6 +25,7 @@ export function formatDate(date: Date, format: DateFormat, locale = uiLocale()):
     return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
   }
   if (format === "system") return new Intl.DateTimeFormat(locale, DATE_OPTIONS).format(date);
+  if (format === "long") return new Intl.DateTimeFormat(locale, LONG_DATE_OPTIONS).format(date);
 
   const options = format === "weekday" ? { ...DATE_OPTIONS, weekday: "short" as const } : DATE_OPTIONS;
   const parts = new Intl.DateTimeFormat(locale, options).formatToParts(date);

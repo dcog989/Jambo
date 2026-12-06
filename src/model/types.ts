@@ -11,7 +11,7 @@ export interface Alignment {
   vertical: VerticalAlignment;
 }
 
-export const DATE_FORMATS = ["system", "iso", "dmy", "mdy", "weekday"] as const;
+export const DATE_FORMATS = ["system", "iso", "dmy", "mdy", "weekday", "long"] as const;
 export type DateFormat = (typeof DATE_FORMATS)[number];
 
 export const SORT_MODES = ["manual", "alpha", "most", "recent"] as const;

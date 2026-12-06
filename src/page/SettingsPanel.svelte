@@ -57,7 +57,7 @@ const REVEAL_ROWS = [
 const SORTED_REVEAL_ROWS = [...REVEAL_ROWS].sort((left, right) =>
   t(left.label).localeCompare(t(right.label), uiLocale(), { sensitivity: "base" }),
 );
-const DATE_FORMAT_VALUES: DateFormat[] = ["system", "iso", "dmy", "mdy", "weekday"];
+const DATE_FORMAT_VALUES: DateFormat[] = ["system", "iso", "dmy", "mdy", "weekday", "long"];
 const HORIZONTAL_ALIGNMENTS = [
   { value: "left", label: "alignLeft" },
   { value: "centre", label: "alignCentre" },
