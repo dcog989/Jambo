@@ -20,7 +20,7 @@ import {
   emptyBoard,
   type Settings,
 } from "./model/types";
-import { resetUsage } from "./model/usage.svelte.js";
+import { pruneUsage, resetUsage } from "./model/usage.svelte.js";
 import { parseBoard, parseSettings } from "./model/validate";
 import BoardView from "./page/Board.svelte";
 import Onboarding from "./page/Onboarding.svelte";
@@ -231,6 +231,7 @@ function layoutVars({ horizontal, vertical }: Alignment): string {
 
 async function update(next: Board) {
   board = next;
+  pruneUsage(new Set(next.groups.flatMap((group) => group.links.map((link) => link.id))));
   try {
     await saveBoard(storage, next);
   } catch (error) {

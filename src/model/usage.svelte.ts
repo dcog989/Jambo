@@ -18,11 +18,18 @@ if (typeof window !== "undefined") {
 export function recordUse(id: string): void {
   const previous = usage[id];
   usage[id] = { visits: (previous?.visits ?? 0) + 1, lastUsed: Date.now() };
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(usage));
-  } catch {
-    // Usage is best-effort; sorting still works for this session.
+  persist();
+}
+
+/** Drops counts for links the board no longer has, so a later restore cannot bring deleted counts back. */
+export function pruneUsage(keep: ReadonlySet<string>): void {
+  let removed = false;
+  for (const key of Object.keys(usage)) {
+    if (keep.has(key)) continue;
+    delete usage[key];
+    removed = true;
   }
+  if (removed) persist();
 }
 
 /** Clears both the live counts and the stored copy. */
@@ -32,6 +39,14 @@ export function resetUsage(): void {
     localStorage.removeItem(STORAGE_KEY);
   } catch {
     // localStorage may be unavailable; the in-memory counts are already gone.
+  }
+}
+
+function persist(): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(usage));
+  } catch {
+    // Usage is best-effort; sorting still works for this session.
   }
 }
 
