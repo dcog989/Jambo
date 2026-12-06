@@ -28,7 +28,7 @@ let {
   board: Board;
   settings: Settings;
   onchange: (next: Board) => void;
-  onimport: (folders: ImportFolder[]) => string;
+  onimport: (folders: ImportFolder[]) => Promise<string>;
 } = $props();
 
 let dragging = $state<DragItem | null>(null);

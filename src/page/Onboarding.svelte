@@ -12,8 +12,8 @@ let {
   onrestore,
 }: {
   onstart: () => void;
-  onimport: (folders: ImportFolder[]) => string;
-  onrestore: (backup: Backup) => string;
+  onimport: (folders: ImportFolder[]) => Promise<string>;
+  onrestore: (backup: Backup) => Promise<string>;
 } = $props();
 
 let bookmarks = $state(false);
@@ -28,9 +28,9 @@ async function chooseBackup(event: Event) {
   restoreMessage = null;
   restoreError = null;
   try {
-    restoreMessage = onrestore(await readBackupFile(file));
+    restoreMessage = await onrestore(await readBackupFile(file));
   } catch (error) {
-    logger.warn("backup", "could not read the backup", error);
+    logger.warn("backup", "could not restore the backup", error);
     restoreError = error instanceof Error ? error.message : t("couldNotReadBackup");
   } finally {
     input.value = "";

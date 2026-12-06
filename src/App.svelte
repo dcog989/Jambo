@@ -229,43 +229,49 @@ function replaceBoard(next: Board): void {
   pruneUsage(linkIds(next));
 }
 
-async function update(next: Board) {
+async function update(next: Board): Promise<boolean> {
   board = next;
   firstRun = false;
   pruneUsage(linkIds(next));
   try {
     await saveBoard(storage, next);
+    return true;
   } catch (error) {
     addError(t("couldNotSaveBoard"));
     logger.error("storage", "save board failed", error);
+    return false;
   }
 }
 
-async function updateSettings(next: Settings) {
+/** Applies a settings change; `persist` is false while a slider is still being dragged. */
+async function updateSettings(next: Settings, persist = true) {
   const previous = settings.background;
   settings = next;
   firstRun = false;
   setLoggingEnabled(next.debugLog);
+  if (!persist) return;
   try {
     await saveSettings(storage, next);
-    await discardUnusedLocalImages(previous, next.background);
+    await discardUnusedWallpapers(previous, next.background);
   } catch (error) {
     addError(t("couldNotSaveSettings"));
     logger.error("storage", "save settings failed", error);
   }
 }
 
-function localImageIds(background: Settings["background"]): string[] {
-  return background.type === "image" && background.source === "local" ? background.imageIds : [];
+/** Wallpaper store keys a background keeps: local image ids or cached remote URL keys. */
+function wallpaperKeys(background: Settings["background"]): string[] {
+  if (background.type !== "image") return [];
+  return background.source === "local" ? background.imageIds : background.imageUrls;
 }
 
-/** Deletes blobs for local images the saved background no longer uses; only after a successful save. */
-async function discardUnusedLocalImages(previous: Settings["background"], next: Settings["background"]): Promise<void> {
-  const kept = new Set(localImageIds(next));
-  const stale = localImageIds(previous).filter((id) => !kept.has(id));
+/** Deletes blobs the saved background no longer uses; only after a successful save. */
+async function discardUnusedWallpapers(previous: Settings["background"], next: Settings["background"]): Promise<void> {
+  const kept = new Set(wallpaperKeys(next));
+  const stale = wallpaperKeys(previous).filter((key) => !kept.has(key));
   await Promise.all(
-    stale.map((id) =>
-      deleteWallpaper(id).catch((error) => {
+    stale.map((key) =>
+      deleteWallpaper(key).catch((error) => {
         logger.warn("wallpaper", "could not delete a replaced image", error);
       }),
     ),
@@ -296,20 +302,22 @@ function folderCount(count: number): string {
   return plural("folderCount", count);
 }
 
-function importSelected(folders: ImportFolder[]): string {
+async function importSelected(folders: ImportFolder[]): Promise<string> {
   const result = mergeImports(board, folders);
-  if (result.added > 0) update(result.board);
-  return result.skippedFolders > 0
-    ? t("importSummaryFolders", [
-        linkCount(result.added),
-        linkCount(result.skipped),
-        folderCount(result.skippedFolders),
-      ])
-    : t("importSummaryLinks", [linkCount(result.added), linkCount(result.skipped)]);
+  const message =
+    result.skippedFolders > 0
+      ? t("importSummaryFolders", [
+          linkCount(result.added),
+          linkCount(result.skipped),
+          folderCount(result.skippedFolders),
+        ])
+      : t("importSummaryLinks", [linkCount(result.added), linkCount(result.skipped)]);
+  if (result.added > 0 && !(await update(result.board))) throw new Error(t("couldNotSaveBoard"));
+  return message;
 }
 
-function importFirstRun(folders: ImportFolder[]): string {
-  const message = importSelected(folders);
+async function importFirstRun(folders: ImportFolder[]): Promise<string> {
+  const message = await importSelected(folders);
   if (board.groups.length > 0) notice = message;
   return message;
 }
@@ -334,7 +342,7 @@ async function downloadRecovery() {
   }
 }
 
-function restoreBackup(backup: Backup, mode: RestoreMode): string {
+async function restoreBackup(backup: Backup, mode: RestoreMode): Promise<string> {
   const previous = settings.background;
   const restored = restorableSettings(backup.settings);
   const merged = mode === "merge" ? mergeBoard(board, backup.board) : null;
@@ -351,14 +359,14 @@ function restoreBackup(backup: Backup, mode: RestoreMode): string {
     wallpaperSample = null;
   }
 
-  void saveState(storage, settings, nextBoard)
-    .then(() => {
-      if (!merged) return discardUnusedLocalImages(previous, restored.background);
-    })
-    .catch((error) => {
-      addError(t("couldNotSaveRestored"));
-      logger.error("storage", "save restored backup failed", error);
-    });
+  try {
+    await saveState(storage, settings, nextBoard);
+    if (!merged) await discardUnusedWallpapers(previous, restored.background);
+  } catch (error) {
+    addError(t("couldNotSaveRestored"));
+    logger.error("storage", "save restored backup failed", error);
+    throw new Error(t("couldNotSaveRestored"));
+  }
 
   return message;
 }

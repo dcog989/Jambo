@@ -151,6 +151,9 @@
   },
   "replace": { "message": "Replace" },
   "merge": { "message": "Merge" },
+  "restoreAccessDenied": {
+    "message": "Allow access to the backup's image and weather hosts to restore it, or merge instead."
+  },
   "backupDownloaded": { "message": "Backup downloaded." },
   "backupTooLarge": { "message": "Backup is larger than 5 MB." },
   "couldNotReadBackup": { "message": "Could not read the backup." },

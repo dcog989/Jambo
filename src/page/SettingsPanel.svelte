@@ -8,6 +8,7 @@ import { parseBonjourr } from "../import/bonjourr";
 import type { ImportFolder } from "../import/bookmarks";
 import {
   type Backup,
+  type Background,
   type ClockFace,
   type ClockSeconds,
   type ClockSettings,
@@ -36,8 +37,15 @@ import {
   WIDGET_SIZE_MIN,
   WIDGET_SIZE_STEP,
 } from "../model/types";
+import { httpsUrl } from "../model/url";
 import { parseBackup } from "../model/validate";
-import { releaseIconAccess, requestHostAccess, requestIconAccess, requestWeatherAccess } from "../platform/browser";
+import {
+  releaseIconAccess,
+  requestHostAccess,
+  requestIconAccess,
+  requestRestoreAccess,
+  requestWeatherAccess,
+} from "../platform/browser";
 import { downloadJson } from "../platform/download";
 import { clearLog, logFilename, logger, readLog } from "../platform/log";
 import { loadEngines, type SearchEngine } from "../search/engines";
@@ -109,10 +117,10 @@ let {
 }: {
   settings: Settings;
   current: { groups: number; links: number };
-  onchange: (next: Settings) => void;
-  onimport: (folders: ImportFolder[]) => string;
+  onchange: (next: Settings, persist?: boolean) => void;
+  onimport: (folders: ImportFolder[]) => Promise<string>;
   onexport: () => void;
-  onrestore: (backup: Backup, mode: RestoreMode) => string;
+  onrestore: (backup: Backup, mode: RestoreMode) => Promise<string>;
   onreset: () => Promise<void>;
 } = $props();
 
@@ -130,14 +138,18 @@ const scrimStyle = $derived(
 );
 
 function open() {
-  const current = settings.background;
-  if (current.type === "image") {
-    periodMinutes = current.periodMinutes;
-    imageUrlsText = current.source === "remote" ? current.imageUrls.join("\n") : "";
-  } else {
-    imageUrlsText = "";
-  }
   previewDate = new Date();
+  city = "";
+  iconError = null;
+  iconCacheMessage = null;
+  imageError = null;
+  weatherError = null;
+  backupMessage = null;
+  backupError = null;
+  pendingBackup = null;
+  resetMessage = null;
+  resetError = null;
+  logStatus = null;
   void loadEngines().then((list) => {
     engines = list;
   });
@@ -148,7 +160,9 @@ function close() {
   dialog?.close();
 }
 
-function restoreFocus() {
+/** Closing persists any slider value a release may have missed, then returns focus to the gear. */
+function onDialogClose() {
+  onchange({ ...settings });
   trigger?.focus();
 }
 
@@ -176,15 +190,20 @@ function setLinkFormat(event: Event) {
 }
 
 function setIconSize(event: Event) {
-  onchange({ ...settings, iconSize: Number((event.currentTarget as HTMLInputElement).value) });
+  onchange({ ...settings, iconSize: Number((event.currentTarget as HTMLInputElement).value) }, false);
 }
 
 function setIconColumns(event: Event) {
-  onchange({ ...settings, iconColumns: Number((event.currentTarget as HTMLInputElement).value) });
+  onchange({ ...settings, iconColumns: Number((event.currentTarget as HTMLInputElement).value) }, false);
 }
 
 function setGroupWidth(event: Event) {
-  onchange({ ...settings, groupWidth: Number((event.currentTarget as HTMLInputElement).value) });
+  onchange({ ...settings, groupWidth: Number((event.currentTarget as HTMLInputElement).value) }, false);
+}
+
+/** Saves the value a slider moved to on release; dragging only updates the preview. */
+function commitSettings() {
+  onchange({ ...settings });
 }
 
 function setSort(event: Event) {
@@ -231,14 +250,37 @@ function setBackground(event: Event) {
 let imageUrlsText = $state("");
 let periodMinutes = $state(0);
 let imageError = $state<string | null>(null);
+let syncedBackground: Background | undefined;
 
-async function storeLocalFiles(files: File[], period: number, emptyMessage: string) {
+/** Follows a replaced background (restore, reset, another tab) without clobbering an edit. */
+$effect(() => {
+  const background = settings.background;
+  if (background === syncedBackground) return;
+  syncedBackground = background;
+  if (background.type === "image") {
+    periodMinutes = background.periodMinutes;
+    imageUrlsText = background.source === "remote" ? background.imageUrls.join("\n") : "";
+  } else {
+    periodMinutes = 0;
+    imageUrlsText = "";
+  }
+});
+
+async function storeLocalFiles(files: File[], emptyMessage: string) {
   imageError = null;
+  const images = files.filter((file) => file.type.startsWith("image/"));
+  if (images.length === 0) {
+    imageError = emptyMessage;
+    return;
+  }
+
+  const background = settings.background;
+  const kept = background.type === "image" && background.source === "local" ? background.imageIds : [];
+  const period =
+    kept.length + images.length > 1 ? normalisePeriodMinutes(periodMinutes) || DEFAULT_SLIDESHOW_PERIOD_MINUTES : 0;
+
   const ids: string[] = [];
   try {
-    const images = files.filter((file) => file.type.startsWith("image/"));
-    if (images.length === 0) throw new Error(emptyMessage);
-
     for (const file of images) {
       const id = crypto.randomUUID();
       await putWallpaper({ id, source: "local", blob: file, fetchedAt: Date.now() });
@@ -247,10 +289,8 @@ async function storeLocalFiles(files: File[], period: number, emptyMessage: stri
 
     onchange({
       ...settings,
-      background: { type: "image", source: "local", imageIds: ids, periodMinutes: period },
+      background: { type: "image", source: "local", imageIds: [...kept, ...ids], periodMinutes: period },
     });
-    imageUrlsText = "";
-    periodMinutes = period;
   } catch (error) {
     await Promise.all(ids.map((id) => deleteWallpaper(id).catch(() => {})));
     logger.warn("wallpaper", "could not store the local images", error);
@@ -264,8 +304,7 @@ async function useLocalFiles(event: Event) {
     left.name.localeCompare(right.name, undefined, { numeric: true }),
   );
   try {
-    const period = files.length > 1 ? normalisePeriodMinutes(periodMinutes) || DEFAULT_SLIDESHOW_PERIOD_MINUTES : 0;
-    await storeLocalFiles(files, period, t("chooseImages"));
+    await storeLocalFiles(files, t("chooseImages"));
   } finally {
     input.value = "";
   }
@@ -274,9 +313,7 @@ async function useLocalFiles(event: Event) {
 function applyPeriod() {
   const background = settings.background;
   if (background.type !== "image") return;
-  const period = normalisePeriodMinutes(periodMinutes);
-  periodMinutes = period;
-  onchange({ ...settings, background: { ...background, periodMinutes: period } });
+  onchange({ ...settings, background: { ...background, periodMinutes: normalisePeriodMinutes(periodMinutes) } });
 }
 
 async function applyRemoteImages() {
@@ -285,14 +322,12 @@ async function applyRemoteImages() {
   const urls = new Set<string>();
   for (const line of imageUrlsText.split(/\s+/)) {
     if (!line) continue;
-    try {
-      const url = new URL(line);
-      if (url.protocol !== "https:") throw new Error();
-      urls.add(url.href);
-    } catch {
+    const url = httpsUrl(line);
+    if (!url) {
       imageError = t("notHttpsImageUrl", [line]);
       return;
     }
+    urls.add(url);
   }
 
   if (urls.size === 0) return;
@@ -303,16 +338,11 @@ async function applyRemoteImages() {
   }
 
   const period = normalisePeriodMinutes(periodMinutes);
-  periodMinutes = period;
-  imageUrlsText = list.join("\n");
   onchange({ ...settings, background: { type: "image", source: "remote", imageUrls: list, periodMinutes: period } });
 }
 
-/** Drops whichever image source is active; the saved colour becomes the background again. */
 function clearImages() {
   imageError = null;
-  imageUrlsText = "";
-  periodMinutes = 0;
   onchange({ ...settings, background: { type: "color", color: DEFAULT_BACKGROUND } });
 }
 
@@ -326,8 +356,8 @@ function revealSteps(value: number): number[] {
   return REVEAL_STEPS.includes(value) ? REVEAL_STEPS : [...REVEAL_STEPS, value].sort((left, right) => left - right);
 }
 
-function setClock<K extends keyof ClockSettings>(key: K, value: ClockSettings[K]) {
-  onchange({ ...settings, clock: { ...settings.clock, [key]: value } });
+function setClock<K extends keyof ClockSettings>(key: K, value: ClockSettings[K], persist = true) {
+  onchange({ ...settings, clock: { ...settings.clock, [key]: value } }, persist);
 }
 
 function setClockFace(event: Event) {
@@ -350,8 +380,8 @@ let city = $state("");
 let weatherError = $state<string | null>(null);
 let searching = $state(false);
 
-function setWeather(patch: Partial<WeatherSettings>) {
-  onchange({ ...settings, weather: { ...settings.weather, ...patch } });
+function setWeather(patch: Partial<WeatherSettings>, persist = true) {
+  onchange({ ...settings, weather: { ...settings.weather, ...patch } }, persist);
 }
 
 async function submitCity(event: SubmitEvent) {
@@ -424,13 +454,14 @@ function setSearchMode(event: Event) {
 
 function setSearchSize(event: Event) {
   const size = Number((event.currentTarget as HTMLInputElement).value);
-  onchange({ ...settings, search: { ...settings.search, size } });
+  onchange({ ...settings, search: { ...settings.search, size } }, false);
 }
 
 let pendingBackup = $state<Backup | null>(null);
 
 let backupMessage = $state<string | null>(null);
 let backupError = $state<string | null>(null);
+let restoring = $state(false);
 let resetting = $state(false);
 let resetMessage = $state<string | null>(null);
 let resetError = $state<string | null>(null);
@@ -499,7 +530,7 @@ async function chooseImport(event: Event) {
       backupError = t("noBonjourrLinks");
       return;
     }
-    backupMessage = onimport(folders);
+    backupMessage = await onimport(folders);
   } catch (error) {
     logger.warn("backup", "could not read the import file", error);
     backupError = error instanceof Error ? error.message : t("couldNotReadBackup");
@@ -512,10 +543,27 @@ function isJamboBackup(data: unknown): boolean {
   return typeof data === "object" && data !== null && (data as { app?: unknown }).app === "jambo";
 }
 
-function restoreStaged(mode: RestoreMode) {
-  if (!pendingBackup) return;
-  backupMessage = onrestore(pendingBackup, mode);
-  pendingBackup = null;
+async function restoreStaged(mode: RestoreMode) {
+  if (!pendingBackup || restoring) return;
+
+  restoring = true;
+  backupMessage = null;
+  backupError = null;
+  try {
+    if (mode === "replace" && !(await requestRestoreAccess(pendingBackup.settings))) {
+      backupError = t("restoreAccessDenied");
+      return;
+    }
+
+    const backup = pendingBackup;
+    pendingBackup = null;
+    backupMessage = await onrestore(backup, mode);
+  } catch (error) {
+    logger.warn("backup", "could not restore the backup", error);
+    backupError = error instanceof Error ? error.message : t("couldNotSaveRestored");
+  } finally {
+    restoring = false;
+  }
 }
 
 async function reset() {
@@ -552,7 +600,7 @@ async function reset() {
   aria-labelledby="settings-title"
   style={panelStyle}
   onpointerdown={closeOnBackdrop}
-  onclose={restoreFocus}
+  onclose={onDialogClose}
 >
   <div class="scrim" style={scrimStyle}></div>
   <div class="panel">
@@ -614,6 +662,7 @@ async function reset() {
             step="1"
             value={settings.iconColumns}
             oninput={setIconColumns}
+            onchange={commitSettings}
           >
           <output>{settings.iconColumns}</output>
         {:else}
@@ -624,6 +673,7 @@ async function reset() {
             step={GROUP_WIDTH_STEP}
             value={settings.groupWidth}
             oninput={setGroupWidth}
+            onchange={commitSettings}
           >
           <output>{settings.groupWidth}rem</output>
         {/if}
@@ -667,6 +717,7 @@ async function reset() {
           step={ICON_SIZE_STEP}
           value={settings.iconSize}
           oninput={setIconSize}
+          onchange={commitSettings}
         >
         <output>{settings.iconSize}rem</output>
       </label>
@@ -775,7 +826,8 @@ async function reset() {
           max={WIDGET_SIZE_MAX}
           step={WIDGET_SIZE_STEP}
           value={settings.clock.size}
-          oninput={(event) => setClock("size", Number((event.currentTarget as HTMLInputElement).value))}
+          oninput={(event) => setClock("size", Number((event.currentTarget as HTMLInputElement).value), false)}
+          onchange={commitSettings}
         >
         <output>{Math.round(settings.clock.size * 100)}%</output>
       </label>
@@ -817,7 +869,8 @@ async function reset() {
           max={WIDGET_SIZE_MAX}
           step={WIDGET_SIZE_STEP}
           value={settings.weather.size}
-          oninput={(event) => setWeather({ size: Number((event.currentTarget as HTMLInputElement).value) })}
+          oninput={(event) => setWeather({ size: Number((event.currentTarget as HTMLInputElement).value) }, false)}
+          onchange={commitSettings}
         >
         <output>{Math.round(settings.weather.size * 100)}%</output>
       </label>
@@ -851,6 +904,7 @@ async function reset() {
           step={WIDGET_SIZE_STEP}
           value={settings.search.size}
           oninput={setSearchSize}
+          onchange={commitSettings}
         >
         <output>{Math.round(settings.search.size * 100)}%</output>
       </label>
@@ -909,9 +963,11 @@ async function reset() {
           {t("replaceConfirm", [plural("groupCount", current.groups), plural("linkCount", current.links)])}
         </p>
         <div class="backup-actions" id="import-confirm">
-          <button type="button" class="destructive" onclick={() => restoreStaged("replace")}>{t("replace")}</button>
-          <button type="button" onclick={() => restoreStaged("merge")}>{t("merge")}</button>
-          <button type="button" onclick={() => (pendingBackup = null)}>{t("cancel")}</button>
+          <button type="button" class="destructive" onclick={() => restoreStaged("replace")} disabled={restoring}>
+            {t("replace")}
+          </button>
+          <button type="button" onclick={() => restoreStaged("merge")} disabled={restoring}>{t("merge")}</button>
+          <button type="button" onclick={() => (pendingBackup = null)} disabled={restoring}>{t("cancel")}</button>
         </div>
       {/if}
       <p class="hint">{t("backupContentsHint")}</p>
@@ -987,7 +1043,9 @@ dialog[open] {
   opacity: var(--reveal-settings-panel, 1);
 }
 
-dialog[open]:has(.panel:hover) {
+/* Hover and keyboard focus reveal the panel, so a 0% setting cannot hide it while it is modal. */
+dialog[open]:has(.panel:hover),
+dialog[open]:has(.panel :focus-visible) {
   opacity: max(0.9, var(--reveal-settings-panel, 1));
 }
 

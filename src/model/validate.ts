@@ -45,7 +45,7 @@ import {
   WIDGET_SIZE_MAX,
   WIDGET_SIZE_MIN,
 } from "./types";
-import { InvalidLinkError, normaliseHref, titleFromHref } from "./url";
+import { httpsUrl, InvalidLinkError, normaliseHref, titleFromHref } from "./url";
 
 const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 
@@ -230,13 +230,8 @@ function parseImageUrls(value: unknown): string[] {
   const urls = new Set<string>();
   for (const item of value) {
     if (typeof item !== "string") continue;
-    let url: URL;
-    try {
-      url = new URL(item);
-    } catch {
-      continue;
-    }
-    if (url.protocol === "https:") urls.add(url.href);
+    const url = httpsUrl(item);
+    if (url) urls.add(url);
   }
   return [...urls];
 }

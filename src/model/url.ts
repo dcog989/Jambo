@@ -41,6 +41,16 @@ export function safeHref(raw: string): string | null {
   }
 }
 
+/** Normalised href for an https URL; undefined for anything else. Used for remote image sources. */
+export function httpsUrl(raw: string): string | undefined {
+  try {
+    const url = new URL(raw);
+    return url.protocol === "https:" ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Key used to detect duplicate links: host lowercased, trailing slash dropped when there is no query. */
 export function normaliseUrl(href: string): string {
   const url = parseUrl(href);

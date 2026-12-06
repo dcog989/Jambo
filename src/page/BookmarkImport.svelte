@@ -10,7 +10,7 @@ import {
 import { readBookmarks, requestBookmarkAccess } from "../platform/browser";
 import { logger } from "../platform/log";
 
-let { onimport }: { onimport: (folders: ImportFolder[]) => string } = $props();
+let { onimport }: { onimport: (folders: ImportFolder[]) => Promise<string> } = $props();
 
 let tree = $state<BookmarkNode[] | null>(null);
 let folders = $state<FolderOption[]>([]);
@@ -45,7 +45,7 @@ function toggleFolder(id: string) {
   selectedIds = selectedIds.includes(id) ? selectedIds.filter((value) => value !== id) : [...selectedIds, id];
 }
 
-function importFolders(ids: string[]) {
+async function importFolders(ids: string[]) {
   if (!tree) return;
   error = null;
 
@@ -55,18 +55,23 @@ function importFolders(ids: string[]) {
     return;
   }
 
-  message = onimport(selected);
-  tree = null;
-  folders = [];
-  selectedIds = [];
+  try {
+    message = await onimport(selected);
+    tree = null;
+    folders = [];
+    selectedIds = [];
+  } catch (cause) {
+    logger.warn("import", "could not save the imported folders", cause);
+    error = cause instanceof Error ? cause.message : t("couldNotUpdateBoard");
+  }
 }
 
 function importAll() {
-  importFolders(folders.map((folder) => folder.id));
+  void importFolders(folders.map((folder) => folder.id));
 }
 
 function importSelected() {
-  importFolders(selectedIds);
+  void importFolders(selectedIds);
 }
 </script>
 

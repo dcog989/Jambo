@@ -52,7 +52,7 @@ let {
   onsetlinkicon: (linkId: string, svg: string | undefined) => void;
   onremovelink: (linkId: string) => void;
   onmovelink: (linkId: string, delta: number) => void;
-  onimport: (folders: ImportFolder[]) => string;
+  onimport: (folders: ImportFolder[]) => Promise<string>;
 } = $props();
 
 let renaming = $state(false);

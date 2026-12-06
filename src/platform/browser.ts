@@ -1,4 +1,5 @@
 import type { BookmarkNode } from "../import/bookmarks";
+import type { Settings } from "../model/types";
 import type { StorageArea } from "../storage/area";
 import { logger } from "./log";
 import { MemoryStorage } from "./memory";
@@ -74,8 +75,43 @@ export async function requestHostAccess(urls: string[]): Promise<boolean> {
   const api = (globalThis as { browser?: BrowserApi }).browser;
   if (!api?.permissions) return true;
 
+  const origins = httpsOrigins(urls);
+  if (origins.length === 0) return false;
+
+  try {
+    return await api.permissions.request({ origins });
+  } catch (error) {
+    logger.warn("permissions", "host access request failed", error);
+    return false;
+  }
+}
+
+/**
+ * Requests the hosts a restored backup needs, from the Replace gesture. One prompt for all
+ * origins: only the first request keeps the user gesture, so they cannot be asked separately.
+ */
+export async function requestRestoreAccess(settings: Settings): Promise<boolean> {
+  const api = (globalThis as { browser?: BrowserApi }).browser;
+  if (!api?.permissions) return true;
+
+  const background = settings.background;
+  const origins = httpsOrigins(background.type === "image" && background.source === "remote" ? background.imageUrls : []);
+  if (settings.weather.latitude !== undefined && settings.weather.longitude !== undefined) {
+    origins.push(...WEATHER_ORIGINS);
+  }
+  if (origins.length === 0) return true;
+
+  try {
+    return await api.permissions.request({ origins });
+  } catch (error) {
+    logger.warn("permissions", "restore access request failed", error);
+    return false;
+  }
+}
+
+function httpsOrigins(values: string[]): string[] {
   const origins = new Set<string>();
-  for (const value of urls) {
+  for (const value of values) {
     try {
       const url = new URL(value);
       if (url.protocol === "https:") origins.add(`${url.protocol}//${url.host}/*`);
@@ -83,14 +119,7 @@ export async function requestHostAccess(urls: string[]): Promise<boolean> {
       logger.debug("permissions", "ignored invalid image URL");
     }
   }
-  if (origins.size === 0) return false;
-
-  try {
-    return await api.permissions.request({ origins: [...origins] });
-  } catch (error) {
-    logger.warn("permissions", "host access request failed", error);
-    return false;
-  }
+  return [...origins];
 }
 
 /** Requests consent to send link domains to remote icon services; must be called from a user gesture. */
