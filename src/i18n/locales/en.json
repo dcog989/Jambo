@@ -255,7 +255,7 @@
   "errorBackupSchemaInvalid": { "message": "backup schema is missing or invalid" },
   "errorBackupSchemaNewer": { "message": "backup schema $1 is newer than this build ($2)" },
   "errorStoredSchema": { "message": "stored data uses schema $1; this build supports $2" },
-  "errorCouldNotPersist": { "message": "could not persist migrated data" },
+  "errorCouldNotPersist": { "message": "could not persist data" },
   "errorSettingsRead": { "message": "settings: $1" },
   "errorBoardRead": { "message": "board: $1" },
   "errorSettingsUnreadable": { "message": "settings could not be read" },

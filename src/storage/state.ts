@@ -1,6 +1,6 @@
 import { t } from "../i18n";
 import { type Board, defaultSettings, SCHEMA_VERSION, type Settings } from "../model/types";
-import { migrateSettings, parseBoard, parseSettings } from "../model/validate";
+import { parseBoard, parseSettings } from "../model/validate";
 import type { StorageArea } from "./area";
 
 export const STORAGE_KEYS = {
@@ -38,7 +38,7 @@ export async function loadState(area: StorageArea): Promise<LoadedState> {
   let settings = defaultSettings();
   if (stored[STORAGE_KEYS.settings] !== undefined) {
     try {
-      settings = migrateSettings(parseSettings(stored[STORAGE_KEYS.settings]), schema);
+      settings = parseSettings(stored[STORAGE_KEYS.settings]);
     } catch (error) {
       errors.push(describe(error, "settings"));
     }
@@ -57,7 +57,7 @@ export async function loadState(area: StorageArea): Promise<LoadedState> {
   }
 
   // Never overwrite unreadable data: only persist when everything parsed.
-  if ((meta === undefined || schema < SCHEMA_VERSION) && errors.length === 0) {
+  if (meta === undefined && errors.length === 0) {
     try {
       await saveState(area, settings, board);
     } catch {

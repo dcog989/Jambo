@@ -73,8 +73,7 @@ export function parseSettings(raw: unknown): Settings {
     iconSource: raw.iconSource === "duckduckgo" ? "duckduckgo" : "monogram",
     debugLog: raw.debugLog === true,
     reveal: {
-      // Schema 3 and older stored this as `categories`.
-      groups: revealValue(reveal.groups ?? reveal.categories),
+      groups: revealValue(reveal.groups),
       links: revealValue(reveal.links),
       clock: revealValue(reveal.clock),
       weather: revealValue(reveal.weather),
@@ -134,16 +133,15 @@ export function parseGroup(raw: unknown): Group {
 }
 
 export function parseBoard(raw: unknown): Board {
-  if (!isRecord(raw)) throw new InvalidDataError(t("errorBoardGroups"));
-  // Schema 3 and older stored the list as `categories`.
-  const rawGroups = Array.isArray(raw.groups) ? raw.groups : raw.categories;
-  if (!Array.isArray(rawGroups)) throw new InvalidDataError(t("errorBoardGroups"));
+  if (!isRecord(raw) || !Array.isArray(raw.groups)) {
+    throw new InvalidDataError(t("errorBoardGroups"));
+  }
 
   // Keyed lists and usage lookups need unique ids; repair duplicates from a hand-edited file.
   const groupIds = new Set<string>();
   const linkIds = new Set<string>();
   const groups: Group[] = [];
-  for (const rawGroup of rawGroups) {
+  for (const rawGroup of raw.groups) {
     const group = parseGroup(rawGroup);
     if (groupIds.has(group.id)) group.id = crypto.randomUUID();
     groupIds.add(group.id);
@@ -168,7 +166,7 @@ export function parseBackup(raw: unknown): Backup {
     throw new InvalidDataError(t("errorBackupSchemaNewer", [String(schema), String(SCHEMA_VERSION)]));
   }
 
-  const settings = migrateSettings(parseSettings(raw.settings), schema);
+  const settings = parseSettings(raw.settings);
   const board = parseBoard(raw.board);
   const localImages = parseLocalImages(raw.localImages);
 
@@ -212,19 +210,7 @@ function parseAlignment(value: unknown): Alignment {
     };
   }
 
-  // Legacy single-axis values from earlier builds.
-  switch (value) {
-    case "bottom":
-      return { horizontal: "left", vertical: "bottom" };
-    case "left":
-      return { horizontal: "left", vertical: "centre" };
-    case "right":
-      return { horizontal: "right", vertical: "centre" };
-    case "centre":
-      return { horizontal: "centre", vertical: "centre" };
-    default:
-      return { horizontal: "left", vertical: "top" };
-  }
+  return { horizontal: "left", vertical: "top" };
 }
 
 function parseBackground(value: unknown, fallback: Background): Background {
@@ -242,18 +228,17 @@ function parseBackground(value: unknown, fallback: Background): Background {
     return {
       type: "image",
       source: "local",
-      imageIds: parseImageIds(value.imageIds, value.imageId),
+      imageIds: parseImageIds(value.imageIds),
       periodMinutes,
     };
   }
   return fallback;
 }
 
-/** Schema 2 stored a single local image id; later schemas store a list. */
-function parseImageIds(value: unknown, legacy: unknown): string[] {
-  const items = Array.isArray(value) ? value : [legacy];
+function parseImageIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
   const ids: string[] = [];
-  for (const item of items) {
+  for (const item of value) {
     const id = nonEmptyString(item);
     if (id && !ids.includes(id)) ids.push(id);
   }
@@ -330,23 +315,12 @@ function parseQuote(value: unknown): QuoteSettings | undefined {
   const sources = Array.isArray(value.sources)
     ? value.sources.filter((source): source is QuoteSource => QUOTE_SOURCES.includes(source as QuoteSource))
     : [];
-  // Older data had a separate switch and listed every source while quotes were off.
-  return { sources: value.enabled === false ? [] : sources };
+  return { sources };
 }
 
 function revealValue(value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return 1;
   return Math.min(1, Math.max(0, value));
-}
-
-/** Schema 1 used 0 for "reveal off"; schema 2 uses 0 for fully transparent and 1 for visible. */
-export function migrateSettings(settings: Settings, schema: number): Settings {
-  if (schema >= 2) return settings;
-  const reveal = { ...settings.reveal };
-  for (const key of Object.keys(reveal) as (keyof Settings["reveal"])[]) {
-    if (reveal[key] === 0) reveal[key] = 1;
-  }
-  return { ...settings, reveal };
 }
 
 function clamp(value: unknown, min: number, max: number, fallback: number): number {

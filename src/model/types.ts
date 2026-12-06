@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 1;
 
 export type Columns = "auto" | 1 | 2 | 3 | 4 | 5 | 6;
 

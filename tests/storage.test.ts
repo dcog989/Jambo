@@ -34,36 +34,6 @@ describe("storage", () => {
     expect(area.values.get(STORAGE_KEYS.board)).toEqual(emptyBoard());
   });
 
-  it("treats a schema 1 zero reveal as fully visible", async () => {
-    const area = new MemoryArea();
-    await area.set({
-      [STORAGE_KEYS.meta]: { schema: 1 },
-      [STORAGE_KEYS.settings]: { reveal: { categories: 0, links: 0.4 } },
-    });
-
-    const loaded = await loadState(area);
-
-    expect(loaded.errors).toEqual([]);
-    expect(loaded.settings.reveal.groups).toBe(1);
-    expect(loaded.settings.reveal.links).toBe(0.4);
-  });
-
-  it("rewrites a schema 3 category board as groups", async () => {
-    const area = new MemoryArea();
-    await area.set({
-      [STORAGE_KEYS.meta]: { schema: 3 },
-      [STORAGE_KEYS.board]: { categories: [{ id: "g1", name: "Docs", links: [] }] },
-    });
-
-    const loaded = await loadState(area);
-
-    expect(loaded.errors).toEqual([]);
-    expect(loaded.board.groups[0]?.name).toBe("Docs");
-    const saved = area.values.get(STORAGE_KEYS.board) as Record<string, unknown>;
-    expect(saved.groups).toHaveLength(1);
-    expect(saved.categories).toBeUndefined();
-  });
-
   it("round-trips settings and board", async () => {
     const area = new MemoryArea();
     const settings = defaultSettings();

@@ -50,12 +50,6 @@ describe("parseBoard", () => {
   it("rejects a group whose links are not a list", () => {
     expect(() => parseBoard({ groups: [{ name: "Broken", links: "nope" }] })).toThrow(/links must be a list/);
   });
-
-  it("reads a legacy category list as groups", () => {
-    const board = parseBoard({ categories: [{ id: "old", name: "Legacy" }] });
-    expect(board.groups).toHaveLength(1);
-    expect(board.groups[0]?.name).toBe("Legacy");
-  });
 });
 
 describe("sort", () => {
@@ -114,10 +108,6 @@ describe("parseSettings", () => {
     expect(settings.clock.dateFormat).toBe("system");
   });
 
-  it("reads legacy reveal categories as groups", () => {
-    expect(parseSettings({ reveal: { categories: 0.4 } }).reveal.groups).toBe(0.4);
-  });
-
   it("drops non-https image URLs", () => {
     const settings = parseSettings({
       background: {
@@ -133,18 +123,6 @@ describe("parseSettings", () => {
       source: "remote",
       imageUrls: ["https://x.test/a.png"],
       periodMinutes: 30,
-    });
-  });
-
-  it("migrates a single local image to a list", () => {
-    const settings = parseSettings({
-      background: { type: "image", source: "local", imageId: "abc", periodMinutes: 0 },
-    });
-    expect(settings.background).toEqual({
-      type: "image",
-      source: "local",
-      imageIds: ["abc"],
-      periodMinutes: 0,
     });
   });
 
@@ -182,11 +160,6 @@ describe("parseSettings", () => {
     expect(settings.weather.cached).toMatchObject({ windKph: 35, isDay: false, sunrise: "2026-12-05T07:42" });
   });
 
-  it("maps the old single-axis alignment", () => {
-    expect(parseSettings({ alignment: "left" }).alignment).toEqual({ horizontal: "left", vertical: "centre" });
-    expect(parseSettings({ alignment: "bottom" }).alignment).toEqual({ horizontal: "left", vertical: "bottom" });
-  });
-
   it("defaults to titles with monograms and keeps the DuckDuckGo choice", () => {
     expect(parseSettings({})).toMatchObject({ showIcons: false, iconSource: "monogram" });
     expect(parseSettings({ showIcons: true, iconSource: "duckduckgo" })).toMatchObject({
@@ -206,16 +179,6 @@ describe("parseBackup", () => {
     expect(backup.app).toBe("jambo");
     expect(backup.schema).toBe(SCHEMA_VERSION);
     expect(backup.board.groups[0].links[0].href).toBe("https://example.com/");
-  });
-
-  it("migrates a schema 1 zero reveal to fully visible", () => {
-    const backup = parseBackup({
-      app: "jambo",
-      schema: 1,
-      settings: { reveal: { categories: 0 } },
-      board,
-    });
-    expect(backup.settings.reveal.groups).toBe(1);
   });
 
   it("accepts a board larger than one import run", () => {
