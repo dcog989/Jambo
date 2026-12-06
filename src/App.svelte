@@ -486,7 +486,7 @@ async function resetAll(): Promise<void> {
   left: var(--widgets-left, auto);
   z-index: var(--layer-widget);
   display: flex;
-  align-items: end;
+  align-items: last baseline;
   gap: 1rem;
 }
 
