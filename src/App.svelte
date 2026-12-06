@@ -56,6 +56,7 @@ const pageStyle = $derived(
     ` --reveal-weather: ${settings.reveal.weather};` +
     ` --reveal-settings: ${settings.reveal.settings};` +
     ` --reveal-settings-panel: ${settings.reveal.settingsPanel};` +
+    ` --accent: ${settings.accent};` +
     ` --icon-size: ${settings.iconSize}rem;` +
     ` --board-track-max: ${settings.groupWidth}rem;` +
     ` --clock-size: ${settings.clock.size};` +
@@ -429,6 +430,7 @@ async function resetAll(): Promise<void> {
   box-sizing: border-box;
   min-height: 100vh;
   padding: 2rem;
+  accent-color: var(--accent);
 }
 
 .board-area {

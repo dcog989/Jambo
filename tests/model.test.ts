@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { visibleLinks } from "../src/model/sort";
 import {
+  DEFAULT_ACCENT,
   defaultSettings,
   GROUP_WIDTH_MAX,
   ICON_COLUMNS_MAX,
@@ -124,6 +125,12 @@ describe("parseSettings", () => {
     expect(settings.reveal.clock).toBe(0);
     expect(settings.effect).toBe("none");
     expect(settings.clock.dateFormat).toBe("system");
+  });
+
+  it("keeps a valid accent colour and falls back otherwise", () => {
+    expect(parseSettings({ accent: "#123abc" }).accent).toBe("#123abc");
+    expect(parseSettings({ accent: "orange" }).accent).toBe(DEFAULT_ACCENT);
+    expect(parseSettings({ accent: "#12345" }).accent).toBe(DEFAULT_ACCENT);
   });
 
   it("drops non-https image URLs", () => {

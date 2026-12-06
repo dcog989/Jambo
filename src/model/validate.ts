@@ -7,6 +7,7 @@ import {
   type ClockSettings,
   DATE_FORMATS,
   type DateFormat,
+  DEFAULT_ACCENT,
   DEFAULT_BACKGROUND,
   defaultSettings,
   GROUP_WIDTH_MAX,
@@ -61,6 +62,7 @@ export function parseSettings(raw: unknown): Settings {
     iconSize: clamp(raw.iconSize, ICON_SIZE_MIN, ICON_SIZE_MAX, defaults.iconSize),
     iconColumns: intInRange(raw.iconColumns, defaults.iconColumns, ICON_COLUMNS_MIN, ICON_COLUMNS_MAX),
     groupWidth: intInRange(raw.groupWidth, defaults.groupWidth, GROUP_WIDTH_MIN, GROUP_WIDTH_MAX),
+    accent: typeof raw.accent === "string" && COLOR_PATTERN.test(raw.accent) ? raw.accent : DEFAULT_ACCENT,
     iconSource: raw.iconSource === "duckduckgo" ? "duckduckgo" : "monogram",
     debugLog: raw.debugLog === true,
     reveal: {

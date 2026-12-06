@@ -142,6 +142,7 @@ $effect(() => {
             <path d="M2 12h12M5 12a3 3 0 0 1 6 0M8 8V2M5.5 4.5 8 2l2.5 2.5" />
           </svg>
           {sunrise}
+          <span aria-hidden="true">…</span>
           <svg class="sun-icon" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M2 12h12M5 12a3 3 0 0 1 6 0M8 2v6M5.5 5.5 8 8l2.5-2.5" />
           </svg>

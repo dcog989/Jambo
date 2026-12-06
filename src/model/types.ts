@@ -124,6 +124,8 @@ export interface Settings {
   iconColumns: number;
   /** Cap on a group card's width in title view, in rem. */
   groupWidth: number;
+  /** Accent colour for link text, focus rings and native controls. */
+  accent: string;
   iconSource: IconSource;
   debugLog: boolean;
   reveal: RevealSettings;
@@ -171,6 +173,7 @@ export function defaultQuoteSettings(): QuoteSettings {
 }
 
 export const DEFAULT_BACKGROUND = "#1b1b1f";
+export const DEFAULT_ACCENT = "#fc7e00";
 
 export function defaultSettings(): Settings {
   return {
@@ -180,6 +183,7 @@ export function defaultSettings(): Settings {
     iconSize: 2,
     iconColumns: 4,
     groupWidth: 22,
+    accent: DEFAULT_ACCENT,
     iconSource: "monogram",
     debugLog: false,
     reveal: { groups: 1, links: 1, clock: 1, weather: 1, settings: 1, settingsPanel: 1, quote: 1 },

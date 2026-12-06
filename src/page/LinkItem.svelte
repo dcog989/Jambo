@@ -337,12 +337,15 @@ a,
 .invalid {
   flex: 1;
   overflow: hidden;
-  color: inherit;
   text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
   transform-origin: left center;
   transition: transform var(--hover-duration) ease;
+}
+
+a {
+  color: var(--accent);
 }
 
 .link:hover a,

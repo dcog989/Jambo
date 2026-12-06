@@ -212,6 +212,10 @@ async function clearIcons() {
   }
 }
 
+function setAccent(event: Event) {
+  onchange({ ...settings, accent: (event.currentTarget as HTMLInputElement).value });
+}
+
 function setBackground(event: Event) {
   onchange({ ...settings, background: { type: "color", color: (event.currentTarget as HTMLInputElement).value } });
 }
@@ -544,6 +548,10 @@ async function reset() {
 
     <fieldset>
       <legend>{t("groups")}</legend>
+      <label class="row">
+        <span>{t("accentColour")}</span>
+        <input type="color" value={settings.accent} onchange={setAccent}>
+      </label>
       <label class="row">
         <span>{t("iconsInsteadOfTitles")}</span>
         <input type="checkbox" checked={settings.showIcons} onchange={toggleIcons}>
