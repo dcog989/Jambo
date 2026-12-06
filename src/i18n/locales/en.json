@@ -172,6 +172,10 @@
   "particlesHint": { "message": "Particles pause when this tab is hidden and are disabled with reduced motion." },
   "spotlights": { "message": "Spotlights" },
   "spotlightsHint": { "message": "Three blurred lights drift behind the page; reduced motion holds them still." },
+  "matrix": { "message": "Matrix" },
+  "matrixHint": {
+    "message": "Green code rain; it pauses when this tab is hidden and is disabled with reduced motion."
+  },
   "quotes": { "message": "Quotes" },
   "quoteBible": { "message": "Bible" },
   "quoteQuran": { "message": "Qur'an" },

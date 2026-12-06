@@ -2,6 +2,7 @@
 import { onMount } from "svelte";
 import { backupFilename, buildBackup, mergeBoard, type RestoreMode, serializeBackup } from "./backup/backup";
 import Background from "./bg/Background.svelte";
+import Matrix from "./bg/Matrix.svelte";
 import Particles from "./bg/Particles.svelte";
 import Spotlights from "./bg/Spotlights.svelte";
 import type { WallpaperSample } from "./contrast/sample";
@@ -363,6 +364,8 @@ async function resetAll(): Promise<void> {
     <Particles />
   {:else if settings.effect === "spotlights"}
     <Spotlights />
+  {:else if settings.effect === "matrix"}
+    <Matrix />
   {/if}
   <div class="page" style={pageStyle}>
     {#if errors.length > 0}

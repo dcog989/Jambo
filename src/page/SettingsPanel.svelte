@@ -826,12 +826,15 @@ async function reset() {
           <option value="none" selected={settings.effect === "none"}>{t("none")}</option>
           <option value="particles" selected={settings.effect === "particles"}>{t("particles")}</option>
           <option value="spotlights" selected={settings.effect === "spotlights"}>{t("spotlights")}</option>
+          <option value="matrix" selected={settings.effect === "matrix"}>{t("matrix")}</option>
         </select>
       </label>
       {#if settings.effect === "particles"}
         <p class="hint">{t("particlesHint")}</p>
       {:else if settings.effect === "spotlights"}
         <p class="hint">{t("spotlightsHint")}</p>
+      {:else if settings.effect === "matrix"}
+        <p class="hint">{t("matrixHint")}</p>
       {/if}
     </fieldset>
 

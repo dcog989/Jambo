@@ -130,6 +130,7 @@ describe("parseSettings", () => {
   it("keeps an ambient effect it knows", () => {
     expect(parseSettings({ effect: "particles" }).effect).toBe("particles");
     expect(parseSettings({ effect: "spotlights" }).effect).toBe("spotlights");
+    expect(parseSettings({ effect: "matrix" }).effect).toBe("matrix");
   });
 
   it("keeps a valid accent colour and falls back otherwise", () => {
