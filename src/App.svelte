@@ -230,17 +230,22 @@ function replaceBoard(next: Board): void {
 }
 
 async function update(next: Board): Promise<boolean> {
+  const previous = board;
+  const wasFirstRun = firstRun;
   board = next;
   firstRun = false;
-  pruneUsage(linkIds(next));
   try {
     await saveBoard(storage, next);
-    return true;
   } catch (error) {
+    // Keep the board the user can still see on disk; a retry must merge against it.
+    board = previous;
+    firstRun = wasFirstRun;
     addError(t("couldNotSaveBoard"));
     logger.error("storage", "save board failed", error);
     return false;
   }
+  pruneUsage(linkIds(next));
+  return true;
 }
 
 /** Applies a settings change; `persist` is false while a slider is still being dragged. */
