@@ -1,4 +1,5 @@
 <script lang="ts">
+import { tick } from "svelte";
 import type { RestoreMode } from "../backup/backup";
 import { readJsonFile } from "../backup/file";
 import { readableForeground, rgbaCss, rgbCss } from "../contrast/apca";
@@ -112,8 +113,6 @@ let {
 
 let dialog: HTMLDialogElement | undefined = $state();
 let trigger: HTMLButtonElement | undefined = $state();
-let importInput: HTMLInputElement | undefined = $state();
-let imageInput: HTMLInputElement | undefined = $state();
 /** Today, refreshed on open so a panel left mounted overnight shows the right date. */
 let previewDate = $state(new Date());
 
@@ -466,6 +465,8 @@ async function chooseImport(event: Event) {
     const data = await readJsonFile(file);
     if (isJamboBackup(data)) {
       pendingBackup = parseBackup(data);
+      await tick();
+      dialog?.querySelector("#import-confirm")?.scrollIntoView({ block: "nearest" });
       return;
     }
 
@@ -487,16 +488,9 @@ function isJamboBackup(data: unknown): boolean {
   return typeof data === "object" && data !== null && (data as { app?: unknown }).app === "jambo";
 }
 
-function restore(mode: RestoreMode) {
+function restoreStaged() {
   if (!pendingBackup) return;
-  backupError = null;
-
-  if (mode === "replace") {
-    const message = t("replaceConfirm", [plural("groupCount", current.groups), plural("linkCount", current.links)]);
-    if (!confirm(message)) return;
-  }
-
-  backupMessage = onrestore(pendingBackup, mode);
+  backupMessage = onrestore(pendingBackup, "replace");
   pendingBackup = null;
 }
 
@@ -793,9 +787,11 @@ async function reset() {
             <span class="hint">{t("selectedImages", [String(settings.background.imageIds.length)])}</span>
           {/if}
         </span>
-        <button type="button" onclick={() => imageInput?.click()}>{t("addImages")}</button>
+        <label class="file-action">
+          {t("addImages")}
+          <input class="file" type="file" accept="image/*" multiple onchange={useLocalFiles}>
+        </label>
       </div>
-      <input class="file" type="file" accept="image/*" multiple bind:this={imageInput} onchange={useLocalFiles}>
       <label class="row">
         <span>{t("rotateEvery")}</span>
         <input
@@ -864,9 +860,11 @@ async function reset() {
       <legend>{t("backup")}</legend>
       <div class="backup-actions">
         <button type="button" onclick={exportBackup}>{t("exportSettings")}</button>
-        <button type="button" onclick={() => importInput?.click()}>{t("importSettings")}</button>
+        <label class="file-action">
+          {t("importSettings")}
+          <input class="file" type="file" accept="application/json,.json" onchange={chooseImport}>
+        </label>
       </div>
-      <input class="file" type="file" accept="application/json,.json" bind:this={importInput} onchange={chooseImport}>
       {#if pendingBackup}
         <p class="hint">
           {t("backupSummary", [
@@ -874,9 +872,12 @@ async function reset() {
             plural("linkCount", pendingLinks),
           ])}
         </p>
-        <div class="backup-actions">
-          <button type="button" class="primary" onclick={() => restore("merge")}>{t("merge")}</button>
-          <button type="button" onclick={() => restore("replace")}>{t("replace")}</button>
+        <p class="hint">
+          {t("replaceConfirm", [plural("groupCount", current.groups), plural("linkCount", current.links)])}
+        </p>
+        <div class="backup-actions" id="import-confirm">
+          <button type="button" class="destructive" onclick={restoreStaged}>{t("replace")}</button>
+          <button type="button" onclick={() => (pendingBackup = null)}>{t("cancel")}</button>
         </div>
       {/if}
       <p class="hint">{t("backupContentsHint")}</p>
@@ -1052,13 +1053,43 @@ input[type="color"] {
   gap: 0.5rem;
 }
 
-.file {
-  display: none;
+.file-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--button-min-width);
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-small);
+  background: var(--control-surface);
+  cursor: pointer;
+  text-align: center;
+  transition:
+    background-color var(--hover-duration) ease,
+    border-color var(--hover-duration) ease;
 }
 
-.backup-actions .primary {
+.file-action:hover {
   border-color: var(--control-border-hover);
-  font-weight: 600;
+  background: var(--surface-active);
+}
+
+.file-action:active {
+  background: var(--overlay-active);
+}
+
+.file-action:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The input keeps the label keyboard-reachable without showing a native control. */
+.file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* White on #b91c1c is APCA Lc 85, well above the 60 needed at this size. */

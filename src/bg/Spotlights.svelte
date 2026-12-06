@@ -1,3 +1,7 @@
+<script lang="ts">
+// Pure CSS effect; the script exists so the component gets a type declaration.
+</script>
+
 <div class="spotlights" aria-hidden="true">
   <div class="beam one"></div>
   <div class="beam two"></div>

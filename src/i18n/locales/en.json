@@ -139,7 +139,6 @@
   "backupContentsHint": {
     "message": "Backups contain settings, groups/links, and image URLs. Local wallpaper images cannot be saved."
   },
-  "merge": { "message": "Merge" },
   "replace": { "message": "Replace" },
   "backupDownloaded": { "message": "Backup downloaded." },
   "backupTooLarge": { "message": "Backup is larger than 5 MB." },

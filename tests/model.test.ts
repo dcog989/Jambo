@@ -112,7 +112,7 @@ describe("parseSettings", () => {
       iconColumns: 99,
       groupWidth: 999,
       reveal: { links: 0.05, clock: -1 },
-      effect: "matrix",
+      effect: "bogus",
       clock: { dateFormat: "bogus" },
     });
 
