@@ -2,9 +2,7 @@
 # typos configuration. CHANGELOG.md is generated from commit history by cocogitto and
 # embeds short commit hashes, which the spell checker reads as words (e.g. "ba").
 # assets/ holds screenshots; their compressed bytes look like words to the checker.
+# src/quotes/corpus/ is reproduced verbatim: period spellings, transliterations such
+# as "Tsze-hsi", and apostrophes the checker splits ("Heav'nly" into "nly").
 [files]
-extend-exclude = ["CHANGELOG.md", "assets/"]
-
-# Hopkins's "The Windhover" uses the period spelling.
-[default.extend-words]
-vermillion = "vermillion"
+extend-exclude = ["CHANGELOG.md", "assets/", "src/quotes/corpus/"]
