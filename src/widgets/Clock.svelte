@@ -1,5 +1,5 @@
 <script lang="ts">
-import { parseHex, readableForeground, rgbaCss, rgbCss } from "../contrast/apca";
+import { parseHex, widgetStyle } from "../contrast/apca";
 import type { ClockSettings } from "../model/types";
 import { clockAngles, formatDate, formatTime } from "./format";
 
@@ -14,14 +14,13 @@ const period = $derived(settings.face !== "none" && settings.seconds !== "none" 
 const angles = $derived(clockAngles(now, sweep));
 const time = $derived(formatTime(now, settings));
 const date = $derived(settings.date !== "none" ? formatDate(now, settings.date) : "");
-const readable = $derived(readableForeground(parseHex(background), 60));
-const style = $derived(
-  `color: ${rgbCss(readable.text)};` +
-    (readable.scrim > 0 ? ` background-color: ${rgbaCss(readable.scrimColor, readable.scrim)};` : ""),
-);
+const style = $derived(widgetStyle(parseHex(background), 60));
 
 $effect(() => {
   if (!visible) return;
+
+  // The clock may have been hidden for a while; show the current time before the first tick.
+  now = new Date();
 
   const step = period;
   const smooth = sweep;

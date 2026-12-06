@@ -4,6 +4,19 @@ import type { ClockSettings, DateFormat } from "../model/types";
 const DATE_OPTIONS: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
 const LONG_DATE_OPTIONS: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long" };
 
+const FORMATTERS = new Map<string, Intl.DateTimeFormat>();
+
+/** Intl formatters are costly to build, and the sweeping clock asks for one every frame. */
+function dateFormatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `${locale}|${JSON.stringify(options)}`;
+  const cached = FORMATTERS.get(key);
+  if (cached) return cached;
+
+  const formatter = new Intl.DateTimeFormat(locale, options);
+  FORMATTERS.set(key, formatter);
+  return formatter;
+}
+
 export interface ClockAngles {
   hour: number;
   minute: number;
@@ -17,18 +30,18 @@ export function formatTime(date: Date, clock: ClockSettings, locale = uiLocale()
     hour12: clock.hour12,
   };
   if (clock.seconds !== "none") options.second = "2-digit";
-  return new Intl.DateTimeFormat(locale, options).format(date);
+  return dateFormatter(locale, options).format(date);
 }
 
 export function formatDate(date: Date, format: DateFormat, locale = uiLocale()): string {
   if (format === "iso") {
-    return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+    return dateFormatter("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
   }
-  if (format === "system") return new Intl.DateTimeFormat(locale, DATE_OPTIONS).format(date);
-  if (format === "long") return new Intl.DateTimeFormat(locale, LONG_DATE_OPTIONS).format(date);
+  if (format === "system") return dateFormatter(locale, DATE_OPTIONS).format(date);
+  if (format === "long") return dateFormatter(locale, LONG_DATE_OPTIONS).format(date);
 
   const options = format === "weekday" ? { ...DATE_OPTIONS, weekday: "short" as const } : DATE_OPTIONS;
-  const parts = new Intl.DateTimeFormat(locale, options).formatToParts(date);
+  const parts = dateFormatter(locale, options).formatToParts(date);
   const find = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
   const day = find("day");
   const month = find("month");
