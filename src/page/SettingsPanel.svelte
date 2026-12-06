@@ -535,7 +535,10 @@ async function reset() {
   <div class="scrim" style={scrimStyle}></div>
   <div class="panel">
     <header>
-      <h2 id="settings-title">{t("settings")}</h2>
+      <div class="title">
+        <img src="./icons/icon.svg" alt="" width="24" height="24">
+        <h2 id="settings-title">{t("settings")}</h2>
+      </div>
       <button type="button" aria-label={t("closeSettings")} onclick={close}>×</button>
     </header>
 
@@ -962,6 +965,17 @@ header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+header .title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+header img {
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 header button {
