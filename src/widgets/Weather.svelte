@@ -34,6 +34,11 @@ const style = $derived(
   `color: ${rgbCss(readable.text)};` +
     (readable.scrim > 0 ? ` background-color: ${rgbaCss(readable.scrimColor, readable.scrim)};` : ""),
 );
+const source = $derived(
+  settings.latitude !== undefined && settings.longitude !== undefined
+    ? `https://open-meteo.com/en/docs?latitude=${settings.latitude}&longitude=${settings.longitude}&timezone=auto`
+    : "https://open-meteo.com/en/docs",
+);
 
 function readLastAttempt(latitude: number, longitude: number): number {
   try {
@@ -121,8 +126,7 @@ $effect(() => {
 </script>
 
 {#if settings.enabled && settings.cached && visible}
-  <!-- svelte-ignore a11y_no_noninteractive_tabindex (reveal-on-focus requires the widget itself to be focusable) -->
-  <aside class="weather fade-in" {style} tabindex="0">
+  <a class="weather fade-in" href={source} rel="noreferrer" title="Open-Meteo" {style}>
     <span class="reading">
       <span class="icon" aria-hidden="true">
         {weatherIcon(settings.cached.code, settings.cached.isDay ?? isDaytime())}
@@ -156,7 +160,7 @@ $effect(() => {
         {formatWind(settings.cached.windKph, settings.unit)}
       </span>
     {/if}
-  </aside>
+  </a>
 {/if}
 
 <style>
@@ -169,6 +173,7 @@ $effect(() => {
   border-radius: 0.75em;
   font-size: calc(1rem * var(--weather-size, 1));
   text-align: right;
+  text-decoration: none;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
   opacity: var(--reveal-weather, 1);
   transform-origin: right center;
