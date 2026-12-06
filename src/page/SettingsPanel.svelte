@@ -1104,20 +1104,36 @@ async function reset() {
 }
 
 dialog {
-  width: min(48rem, 94vw);
-  max-height: 85vh;
-  margin: auto;
+  /* Same page inset as the blocks; the motion scales from the gear's centre. */
+  --gear-inset: 1rem;
+  --gear-size: 48px;
+  --content-inset: 2rem;
+  --gear-offset: calc(var(--gear-inset) + var(--gear-size) / 2 - var(--content-inset));
+  position: fixed;
+  inset: var(--content-inset) var(--content-inset) var(--content-inset) auto;
+  box-sizing: border-box;
+  width: min(44rem, calc(100vw - 2 * var(--content-inset)));
+  height: auto;
+  max-height: none;
+  margin: 0;
   padding: 0;
   overflow: auto;
+  display: none;
   opacity: 0;
+  transform: scale(0.4);
+  transform-origin: calc(100% - var(--gear-offset)) var(--gear-offset);
   transition:
     opacity var(--fade-duration) ease,
-    display var(--fade-duration) allow-discrete,
-    overlay var(--fade-duration) allow-discrete;
+    transform var(--fade-duration) ease,
+    display var(--fade-duration) ease,
+    overlay var(--fade-duration) ease;
+  transition-behavior: allow-discrete;
 }
 
 dialog[open] {
+  display: block;
   opacity: var(--reveal-settings-panel, 1);
+  transform: none;
 }
 
 /* Hover and keyboard focus reveal the panel, so a 0% setting cannot hide it while it is modal. */
@@ -1129,6 +1145,7 @@ dialog[open]:has(.panel :focus-visible) {
 @starting-style {
   dialog[open] {
     opacity: 0;
+    transform: scale(0.4);
   }
 }
 
