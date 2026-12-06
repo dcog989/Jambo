@@ -2,7 +2,7 @@
 import { tick } from "svelte";
 import type { RestoreMode } from "../backup/backup";
 import { BackupTooLargeError, readJsonFile } from "../backup/file";
-import { readableForeground, rgbaCss, rgbCss } from "../contrast/apca";
+import { readableForeground, rgbCss, scrimBackground } from "../contrast/apca";
 import { plural, t, uiLocale } from "../i18n";
 import { parseBonjourr } from "../import/bonjourr";
 import type { ImportFolder } from "../import/bookmarks";
@@ -133,9 +133,7 @@ let engines = $state<SearchEngine[]>([]);
 const colour = $derived(settings.background.type === "color" ? settings.background.color : DEFAULT_BACKGROUND);
 const readable = $derived(readableForeground(SURFACE, TARGET_LC));
 const panelStyle = $derived(`background-color: ${rgbCss(SURFACE)}; color: ${rgbCss(readable.text)};`);
-const scrimStyle = $derived(
-  readable.scrim > 0 ? `background-color: ${rgbaCss(readable.scrimColor, readable.scrim)};` : "",
-);
+const scrimStyle = $derived(scrimBackground(readable));
 
 function open() {
   previewDate = new Date();

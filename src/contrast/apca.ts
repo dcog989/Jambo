@@ -79,6 +79,18 @@ export function readableForeground(background: Rgb, target = 75): ReadableForegr
   return { text, scrim: 0.9, scrimColor };
 }
 
+/** Inline colour and scrim for text drawn over a sampled background colour. */
+export function widgetStyle(background: Rgb, target = 75): string {
+  const readable = readableForeground(background, target);
+  const scrim = scrimBackground(readable);
+  return `color: ${rgbCss(readable.text)};${scrim ? ` ${scrim}` : ""}`;
+}
+
+/** Scrim declaration shared by the widgets and the settings panel; empty when no scrim is needed. */
+export function scrimBackground(readable: ReadableForeground): string {
+  return readable.scrim > 0 ? `background-color: ${rgbaCss(readable.scrimColor, readable.scrim)};` : "";
+}
+
 function screenY(color: Rgb): number {
   const y = 0.2126729 * (color.r / 255) ** 2.4 + 0.7151522 * (color.g / 255) ** 2.4 + 0.072175 * (color.b / 255) ** 2.4;
   // biome-ignore lint/suspicious/noApproximativeNumericConstant: APCA specifies 1.414 for the soft clamp.
