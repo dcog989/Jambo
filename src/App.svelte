@@ -164,35 +164,40 @@ function layoutVars({ horizontal, vertical }: Alignment): string {
     return (
       ` --quote-top: auto; --quote-bottom: 2rem; --quote-left: ${quoteLeft}; --quote-right: auto;` +
       " --quote-origin: left bottom;" +
-      " --widgets-top: auto; --widgets-bottom: 2rem; --widgets-left: auto; --widgets-right: 2rem;"
+      " --widgets-top: auto; --widgets-bottom: 2rem; --widgets-left: auto; --widgets-right: 2rem;" +
+      " --widgets-origin: right bottom;"
     );
   }
   if (vertical === "bottom") {
     return (
       " --quote-top: 2rem; --quote-bottom: auto; --quote-left: 2rem; --quote-right: auto;" +
       " --quote-origin: left top;" +
-      " --widgets-top: 4.5rem; --widgets-bottom: auto; --widgets-left: auto; --widgets-right: 2rem;"
+      " --widgets-top: 4.5rem; --widgets-bottom: auto; --widgets-left: auto; --widgets-right: 2rem;" +
+      " --widgets-origin: right top;"
     );
   }
   if (horizontal === "left") {
     return (
       " --quote-top: 4.5rem; --quote-bottom: auto; --quote-left: auto; --quote-right: 2rem;" +
       " --quote-origin: right top;" +
-      " --widgets-top: auto; --widgets-bottom: 2rem; --widgets-left: auto; --widgets-right: 2rem;"
+      " --widgets-top: auto; --widgets-bottom: 2rem; --widgets-left: auto; --widgets-right: 2rem;" +
+      " --widgets-origin: right bottom;"
     );
   }
   if (horizontal === "right") {
     return (
       " --quote-top: 2rem; --quote-bottom: auto; --quote-left: 2rem; --quote-right: auto;" +
       " --quote-origin: left top;" +
-      " --widgets-top: auto; --widgets-bottom: 2rem; --widgets-left: 2rem; --widgets-right: auto;"
+      " --widgets-top: auto; --widgets-bottom: 2rem; --widgets-left: 2rem; --widgets-right: auto;" +
+      " --widgets-origin: left bottom;"
     );
   }
   // Bottom-left quote clears the new-group button.
   return (
     " --quote-top: auto; --quote-bottom: 2rem; --quote-left: 4.5rem; --quote-right: auto;" +
     " --quote-origin: left bottom;" +
-    " --widgets-top: auto; --widgets-bottom: 2rem; --widgets-left: auto; --widgets-right: 2rem;"
+    " --widgets-top: auto; --widgets-bottom: 2rem; --widgets-left: auto; --widgets-right: 2rem;" +
+    " --widgets-origin: right bottom;"
   );
 }
 

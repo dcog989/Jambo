@@ -177,7 +177,7 @@ $effect(() => {
   text-decoration: none;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
   opacity: var(--reveal-weather, 1);
-  transform-origin: right center;
+  transform-origin: var(--widgets-origin, right bottom);
   transition:
     opacity var(--fade-duration) ease,
     color var(--fade-duration) ease,
