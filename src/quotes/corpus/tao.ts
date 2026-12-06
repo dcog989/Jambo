@@ -445,7 +445,7 @@ export const TAO_QUOTES: Quote[] = [
   {
     id: "tao-064",
     source: "tao",
-    text: "A master of the art of war has said, 'I do not dare to be the host (to commence the war); I prefer to be the guest (to act on the defensive).",
+    text: "A master of the art of war has said, 'I do not dare to be the host (to commence the war); I prefer to be the guest (to act on the defensive).'",
     attribution: "Laozi",
     note: "Tao Te Ching, trans. James Legge",
   },
