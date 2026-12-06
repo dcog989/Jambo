@@ -21,8 +21,15 @@ describe("rain", () => {
 
 describe("snow", () => {
   it("scales the flake count with the viewport", () => {
-    expect(snowCount(320, 200)).toBe(40);
-    expect(snowCount(3840, 2160)).toBe(240);
+    expect(snowCount(320, 200)).toBe(60);
+    expect(snowCount(3840, 2160)).toBe(400);
+  });
+
+  it("makes larger flakes fall faster", () => {
+    const small = createSnow(1, 100, 100, () => 0)[0] as Flake;
+    const large = createSnow(1, 100, 100, () => 0.99)[0] as Flake;
+    expect(large.radius).toBeGreaterThan(small.radius);
+    expect(large.speed).toBeGreaterThan(small.speed);
   });
 
   it("recycles a flake that passes the bottom", () => {
