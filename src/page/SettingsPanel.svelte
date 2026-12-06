@@ -651,6 +651,10 @@ async function reset() {
         <input type="color" value={settings.accent} onchange={setAccent}>
       </label>
       <label class="row">
+        <span>{t("backgroundColour")}</span>
+        <input type="color" value={colour} onchange={setBackground}>
+      </label>
+      <label class="row">
         <span>{t("ambientEffect")}</span>
         <select onchange={setEffect}>
           <option value="none" selected={settings.effect === "none"}>{t("none")}</option>
@@ -661,17 +665,6 @@ async function reset() {
           <option value="spotlights" selected={settings.effect === "spotlights"}>{t("spotlights")}</option>
         </select>
       </label>
-      {#if settings.effect === "matrix"}
-        <p class="hint">{t("matrixHint")}</p>
-      {:else if settings.effect === "dust"}
-        <p class="hint">{t("dustHint")}</p>
-      {:else if settings.effect === "rain"}
-        <p class="hint">{t("rainHint")}</p>
-      {:else if settings.effect === "snow"}
-        <p class="hint">{t("snowHint")}</p>
-      {:else if settings.effect === "spotlights"}
-        <p class="hint">{t("spotlightsHint")}</p>
-      {/if}
     </fieldset>
 
     <fieldset>
@@ -686,6 +679,46 @@ async function reset() {
           </select>
         </label>
       {/each}
+    </fieldset>
+
+    <fieldset>
+      <legend>{t("background")}</legend>
+      <div class="row">
+        <span>
+          {t("localImages")}
+          {#if settings.background.type === "image" && settings.background.source === "local"}
+            <span class="hint">{t("selectedImages", [String(settings.background.imageIds.length)])}</span>
+          {/if}
+        </span>
+        <label class="file-action">
+          {t("addImages")}
+          <input class="file" type="file" accept="image/*" multiple onchange={useLocalFiles}>
+        </label>
+      </div>
+      <label class="row">
+        <span>{t("rotateEvery")}</span>
+        <input
+          type="number"
+          min="0"
+          max={MAX_PERIOD_MINUTES}
+          step="5"
+          bind:value={periodMinutes}
+          onchange={applyPeriod}
+        >
+      </label>
+      <label class="image-urls">
+        {t("imageUrlsLabel")}
+        <textarea bind:value={imageUrlsText} rows="3" placeholder="https://…" onchange={applyRemoteImages}></textarea>
+      </label>
+      {#if settings.background.type === "image" && settings.background.source === "remote"}
+        <p class="hint">{t("usingImages", [plural("remoteImageCount", settings.background.imageUrls.length)])}</p>
+      {/if}
+      {#if imageError}
+        <p class="error" role="alert">{imageError}</p>
+      {/if}
+      {#if settings.background.type === "image"}
+        <button type="button" onclick={clearImages}>{t("clearImages")}</button>
+      {/if}
     </fieldset>
 
     <fieldset>
@@ -809,50 +842,6 @@ async function reset() {
         {/each}
       </div>
       <p class="hint">{t("quoteHint")}</p>
-    </fieldset>
-
-    <fieldset>
-      <legend>{t("background")}</legend>
-      <label class="row">
-        <span>{t("backgroundColour")}</span>
-        <input type="color" value={colour} onchange={setBackground}>
-      </label>
-      <div class="row">
-        <span>
-          {t("localImages")}
-          {#if settings.background.type === "image" && settings.background.source === "local"}
-            <span class="hint">{t("selectedImages", [String(settings.background.imageIds.length)])}</span>
-          {/if}
-        </span>
-        <label class="file-action">
-          {t("addImages")}
-          <input class="file" type="file" accept="image/*" multiple onchange={useLocalFiles}>
-        </label>
-      </div>
-      <label class="row">
-        <span>{t("rotateEvery")}</span>
-        <input
-          type="number"
-          min="0"
-          max={MAX_PERIOD_MINUTES}
-          step="5"
-          bind:value={periodMinutes}
-          onchange={applyPeriod}
-        >
-      </label>
-      <label class="image-urls">
-        {t("imageUrlsLabel")}
-        <textarea bind:value={imageUrlsText} rows="3" placeholder="https://…" onchange={applyRemoteImages}></textarea>
-      </label>
-      {#if settings.background.type === "image" && settings.background.source === "remote"}
-        <p class="hint">{t("usingImages", [plural("remoteImageCount", settings.background.imageUrls.length)])}</p>
-      {/if}
-      {#if imageError}
-        <p class="error" role="alert">{imageError}</p>
-      {/if}
-      {#if settings.background.type === "image"}
-        <button type="button" onclick={clearImages}>{t("clearImages")}</button>
-      {/if}
     </fieldset>
 
     <fieldset>
