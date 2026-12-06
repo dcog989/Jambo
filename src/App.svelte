@@ -4,8 +4,8 @@ import {
   backupFilename,
   buildBackup,
   mergeBoard,
-  restorableSettings,
   type RestoreMode,
+  restorableSettings,
   serializeBackup,
 } from "./backup/backup";
 import Background from "./bg/Background.svelte";
