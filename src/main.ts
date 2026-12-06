@@ -2,13 +2,19 @@ import { mount } from "svelte";
 import App from "./App.svelte";
 import "./app.css";
 import { t, uiLocale } from "./i18n";
-import { logger } from "./platform/log";
+import { isLoggingEnabled, logger } from "./platform/log";
 
 document.documentElement.lang = uiLocale();
 document.title = t("pageTitle");
 
-window.addEventListener("error", (event) => logger.error("window", "uncaught error", event.error ?? event.message));
-window.addEventListener("unhandledrejection", (event) => logger.error("window", "unhandled rejection", event.reason));
+// The log is off until settings load; keep a startup failure visible on the console too.
+function report(scope: string, message: string, detail: unknown): void {
+  if (!isLoggingEnabled()) console.error(`[jambo:${scope}] ${message}`, detail);
+  logger.error(scope, message, detail);
+}
+
+window.addEventListener("error", (event) => report("window", "uncaught error", event.error ?? event.message));
+window.addEventListener("unhandledrejection", (event) => report("window", "unhandled rejection", event.reason));
 
 const target = document.getElementById("app");
 if (!target) throw new Error("missing #app");

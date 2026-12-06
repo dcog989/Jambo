@@ -3,7 +3,6 @@ name: Release
 on:
   push:
     tags: ["v[0-9]*"]
-  workflow_dispatch:
 
 permissions: {}
 
@@ -17,16 +16,22 @@ jobs:
     permissions:
       contents: write # gh release create/upload needs it
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check the tag matches the project version
+      - name: Check the tag matches the project versions
         run: |
 
           version="$(grep -m1 -oE '"version"[[:space:]]*:[[:space:]]*"[^"]*"' package.json | sed -E 's/.*"([^"]*)"$/\1/')"
+          manifest="$(grep -m1 -oE '"version"[[:space:]]*:[[:space:]]*"[^"]*"' src/manifest.json | sed -E 's/.*"([^"]*)"$/\1/')"
+
+          if [ "${version}" != "${manifest}" ]; then
+            echo "package.json is ${version} but src/manifest.json is ${manifest}: run 'cog bump'" >&2
+            exit 1
+          fi
 
           if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
             echo "tag ${GITHUB_REF_NAME} does not match the project version v${version}: run 'cog bump'" >&2
@@ -53,7 +58,15 @@ jobs:
         run: git archive --format=tar.gz --prefix="${GITHUB_REF_NAME}/" -o "source-${GITHUB_REF_NAME}.tar.gz" "$GITHUB_REF_NAME"
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
-          tool: just@1.59.0
+          tool: just@1.59.0,typos@1.53.0,shfmt@3.14.1,taplo@0.10.0
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: stable
+          cache: false
+      - name: Install check tools
+        run: |
+          go install github.com/google/yamlfmt/cmd/yamlfmt@v0.21.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           no-cache: true
@@ -64,6 +77,8 @@ jobs:
           else
             bun install
           fi
+      - name: Check
+        run: just check-release
       - name: Build extension
         run: just package
       - name: Publish release

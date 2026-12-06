@@ -6,9 +6,12 @@
     <link rel="icon" href="./icons/icon.svg">
     <title>homepage Jambo</title>
     <style>
-    /* Paints the first frame dark before the stylesheet loads; matches DEFAULT_BACKGROUND. */
+    /* Paints the first frame dark before the stylesheet loads; filled from DEFAULT_BACKGROUND. */
+    :root {
+      --default-background: __DEFAULT_BACKGROUND__;
+    }
     html {
-      background: #1b1b1f;
+      background: var(--default-background);
       color-scheme: dark light;
     }
     </style>

@@ -76,12 +76,16 @@ UI strings live in `src/i18n/locales/en.json`. The build copies every locale fil
 git clone https://github.com/dcog989/jambo.git
 cd jambo
 just init      # install or lock dependencies
+just doctor    # report missing tools
 just setup     # install git hooks
-just check     # lint, format check, tests, build and workflow lint
+just check     # type check, lint, format check, tests, build and workflow lint
 ```
+
+`just check` needs `bun`, `typos`, `shfmt`, `taplo`, `yamlfmt`, `actionlint` and `zizmor`; `just setup` also needs `lefthook`.
 
 Common recipes:
 
+- `just typecheck` — check TypeScript and Svelte component types.
 - `just dev` — Vite preview without extension APIs.
 - `just icons` — regenerate the PNG icons from `assets/logo.svg`.
 - `just run` — build and load a temporary add-on in Firefox.

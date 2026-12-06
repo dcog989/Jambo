@@ -1,6 +1,6 @@
 :root {
   color-scheme: dark light;
-  --page: #1b1b1f;
+  --page: var(--default-background);
   --text: #f2f2f2;
   --text-muted: rgba(255, 255, 255, 0.7);
   --text-faint: rgba(255, 255, 255, 0.45);

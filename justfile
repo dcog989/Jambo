@@ -37,8 +37,8 @@ check:
     just check-release workflows
 
 #----------------------------------------------------------------------
-# Lint, format check, tests and build.
-check-release: lint format-check test lint-web-ext
+# Type check, lint, format check, tests and build.
+check-release: typecheck lint format-check test lint-web-ext
 
 #----------------------------------------------------------------------
 # Remove build output, packages and dependencies.
@@ -141,6 +141,11 @@ sign: package
 # Test suite.
 test:
     bun run test
+
+#----------------------------------------------------------------------
+# Type-check TypeScript and Svelte components.
+typecheck:
+    bunx svelte-check --tsconfig ./tsconfig.json
 
 #----------------------------------------------------------------------
 # Refresh dependencies to the latest allowed versions.

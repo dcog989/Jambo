@@ -34,5 +34,5 @@
   },
   "permissions": ["storage", "tabs"],
   "optional_permissions": ["bookmarks"],
-  "optional_host_permissions": ["https://*/*", "https://api.open-meteo.com/*", "https://geocoding-api.open-meteo.com/*"]
+  "optional_host_permissions": ["https://*/*"]
 }

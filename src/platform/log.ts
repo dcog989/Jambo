@@ -19,11 +19,24 @@ const URL_PATTERN = /\b[a-z][a-z0-9+.-]*:\/\/[^\s"'<>]+/gi;
 const QUOTED_PATTERN = /"[^"]*"/g;
 
 let enabled = false;
+let configured = false;
 let memory: LogEntry[] = [];
+/** Entries written before settings load; flushed if debug logging is turned on later. */
+let startup: LogEntry[] = [];
 let pending: Promise<void> = Promise.resolve();
 
 export function setLoggingEnabled(value: boolean): void {
   enabled = value;
+  configured = true;
+  if (!value || startup.length === 0) return;
+
+  const entries = startup;
+  startup = [];
+  append(entries);
+}
+
+export function isLoggingEnabled(): boolean {
+  return enabled;
 }
 
 /** Removes URLs and quoted names so a shared log never carries browsing data. */
@@ -74,8 +87,6 @@ export function logFilename(date = new Date()): string {
 }
 
 function write(level: LogLevel, scope: string, message: string, detail?: string): void {
-  if (!enabled) return;
-
   const entry: LogEntry = {
     at: Date.now(),
     level,
@@ -84,19 +95,27 @@ function write(level: LogLevel, scope: string, message: string, detail?: string)
     ...(detail ? { detail: redactLogText(detail) } : {}),
   };
 
-  console[level](`[jambo:${scope}] ${entry.message}`, ...(entry.detail ? [entry.detail] : []));
+  if (!enabled) {
+    if (!configured) startup = [...startup, entry].slice(-MAX_ENTRIES);
+    return;
+  }
 
+  console[level](`[jambo:${scope}] ${entry.message}`, ...(entry.detail ? [entry.detail] : []));
+  append([entry]);
+}
+
+function append(entries: LogEntry[]): void {
   const store = storage();
   if (!store) {
-    memory = [...memory, entry].slice(-MAX_ENTRIES);
+    memory = [...memory, ...entries].slice(-MAX_ENTRIES);
     return;
   }
 
   pending = pending
     .then(async () => {
       const values = await store.get([LOG_STORAGE_KEY]);
-      const entries = [...readEntries(values[LOG_STORAGE_KEY]), entry].slice(-MAX_ENTRIES);
-      await store.set({ [LOG_STORAGE_KEY]: entries });
+      const all = [...readEntries(values[LOG_STORAGE_KEY]), ...entries].slice(-MAX_ENTRIES);
+      await store.set({ [LOG_STORAGE_KEY]: all });
     })
     .catch(() => {});
 }
