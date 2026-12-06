@@ -75,7 +75,7 @@ export function parseSettings(raw: unknown): Settings {
       quote: revealValue(reveal.quote),
     },
     background: parseBackground(raw.background, defaults.background),
-    effect: raw.effect === "particles" ? "particles" : "none",
+    effect: raw.effect === "particles" || raw.effect === "spotlights" ? raw.effect : "none",
     clock: parseClock(raw.clock, defaults.clock),
     weather: parseWeather(raw.weather, defaults.weather),
     quote: parseQuote(raw.quote) ?? defaults.quote,

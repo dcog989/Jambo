@@ -17,7 +17,7 @@ export type DateFormat = (typeof DATE_FORMATS)[number];
 export const SORT_MODES = ["manual", "alpha", "most", "recent"] as const;
 export type SortMode = (typeof SORT_MODES)[number];
 
-export type Effect = "none" | "particles";
+export type Effect = "none" | "particles" | "spotlights";
 
 export const QUOTE_SOURCES = [
   "bible",

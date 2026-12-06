@@ -3,6 +3,7 @@ import { onMount } from "svelte";
 import { backupFilename, buildBackup, mergeBoard, type RestoreMode, serializeBackup } from "./backup/backup";
 import Background from "./bg/Background.svelte";
 import Particles from "./bg/Particles.svelte";
+import Spotlights from "./bg/Spotlights.svelte";
 import type { WallpaperSample } from "./contrast/sample";
 import { plural, t } from "./i18n";
 import { type ImportFolder, mergeImports } from "./import/bookmarks";
@@ -360,6 +361,8 @@ async function resetAll(): Promise<void> {
   <Background settings={settings.background} onsample={(sample) => (wallpaperSample = sample)} />
   {#if settings.effect === "particles"}
     <Particles />
+  {:else if settings.effect === "spotlights"}
+    <Spotlights />
   {/if}
   <div class="page" style={pageStyle}>
     {#if errors.length > 0}

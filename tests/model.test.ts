@@ -127,6 +127,11 @@ describe("parseSettings", () => {
     expect(settings.clock.dateFormat).toBe("system");
   });
 
+  it("keeps an ambient effect it knows", () => {
+    expect(parseSettings({ effect: "particles" }).effect).toBe("particles");
+    expect(parseSettings({ effect: "spotlights" }).effect).toBe("spotlights");
+  });
+
   it("keeps a valid accent colour and falls back otherwise", () => {
     expect(parseSettings({ accent: "#123abc" }).accent).toBe("#123abc");
     expect(parseSettings({ accent: "orange" }).accent).toBe(DEFAULT_ACCENT);
