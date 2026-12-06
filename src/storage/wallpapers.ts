@@ -18,13 +18,21 @@ export interface IconRecord {
   fetchedAt: number;
 }
 
+/** A URL that produced no icon, kept so a dead service is not retried forever. */
+export interface IconFailure {
+  url: string;
+  failures: number;
+}
+
+export type IconEntry = IconRecord | IconFailure;
+
 const DB_NAME = "jambo";
 const DB_VERSION = 3;
 const WALLPAPER_STORE = "wallpapers";
 const ICON_STORE = "icons";
 
 let database: Promise<IDBDatabase> | undefined;
-const iconMemory = new Map<string, IconRecord>();
+const iconMemory = new Map<string, IconEntry>();
 
 function openDatabase(): Promise<IDBDatabase> {
   database ??= new Promise((resolve, reject) => {
@@ -92,12 +100,18 @@ export async function putIcon(record: IconRecord): Promise<IDBValidKey> {
   return key;
 }
 
-export function getIcon(url: string): Promise<IconRecord | undefined> {
-  return run(ICON_STORE, "readonly", (store) => store.get(url)) as Promise<IconRecord | undefined>;
+export function getIcon(url: string): Promise<IconEntry | undefined> {
+  return run(ICON_STORE, "readonly", (store) => store.get(url)) as Promise<IconEntry | undefined>;
 }
 
-export function cachedIcon(url: string): IconRecord | undefined {
+export function cachedIcon(url: string): IconEntry | undefined {
   return iconMemory.get(url);
+}
+
+/** Counts a failed fetch; the cache clear is the only reset. */
+export function putIconFailure(url: string, failures: number): Promise<IDBValidKey> {
+  iconMemory.set(url, { url, failures });
+  return run(ICON_STORE, "readwrite", (store) => store.put({ url, failures }));
 }
 
 export async function clearIconCache(): Promise<undefined> {
