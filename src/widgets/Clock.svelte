@@ -150,12 +150,12 @@ svg {
 }
 
 .second {
-  stroke: #f97316;
+  stroke: var(--accent);
   stroke-width: 1.2;
 }
 
 .pin {
-  fill: #f97316;
+  fill: var(--accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
