@@ -162,7 +162,6 @@
   },
   "jamboReset": { "message": "Jambo reset." },
   "couldNotReset": { "message": "Could not reset the data." },
-  "effects": { "message": "Effects" },
   "ambientEffect": { "message": "Ambient effect" },
   "none": { "message": "None" },
   "particles": { "message": "Particles" },

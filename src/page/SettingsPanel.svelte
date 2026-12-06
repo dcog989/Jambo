@@ -731,18 +731,6 @@ async function reset() {
     </fieldset>
 
     <fieldset>
-      <legend>{t("effects")}</legend>
-      <label class="row">
-        <span>{t("ambientEffect")}</span>
-        <select onchange={setEffect}>
-          <option value="none" selected={settings.effect === "none"}>{t("none")}</option>
-          <option value="particles" selected={settings.effect === "particles"}>{t("particles")}</option>
-        </select>
-      </label>
-      <p class="hint">{t("particlesHint")}</p>
-    </fieldset>
-
-    <fieldset>
       <legend>{t("background")}</legend>
       <label class="row">
         <span>{t("backgroundColour")}</span>
@@ -780,6 +768,14 @@ async function reset() {
       {#if imageError}
         <p class="error" role="alert">{imageError}</p>
       {/if}
+      <label class="row">
+        <span>{t("ambientEffect")}</span>
+        <select onchange={setEffect}>
+          <option value="none" selected={settings.effect === "none"}>{t("none")}</option>
+          <option value="particles" selected={settings.effect === "particles"}>{t("particles")}</option>
+        </select>
+      </label>
+      <p class="hint">{t("particlesHint")}</p>
     </fieldset>
 
     <fieldset>
