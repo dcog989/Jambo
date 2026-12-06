@@ -2,6 +2,9 @@ import messages from "./locales/en.json";
 
 export type MessageKey = keyof typeof messages;
 
+/** Language of the bundled catalogue; add locale detection here when `src/i18n/locales` gains a language. */
+export const MESSAGE_LOCALE = "en";
+
 interface I18nApi {
   getMessage(key: string, substitutions?: string | string[]): string;
   getUILanguage(): string;
@@ -35,10 +38,10 @@ export function t(key: MessageKey, substitutions: string[] = []): string {
   return message(key, substitutions) ?? key;
 }
 
-/** Picks the message variant for the locale's plural category, falling back to `other`. */
+/** Picks the message variant for the catalogue's plural category, falling back to `other`. */
 export function plural(key: string, count: number, substitutions: string[] = []): string {
   const values = [String(count), ...substitutions];
-  const category = new Intl.PluralRules(uiLocale()).select(count);
+  const category = new Intl.PluralRules(MESSAGE_LOCALE).select(count);
   return message(`${key}_${category}`, values) ?? message(`${key}_other`, values) ?? String(count);
 }
 

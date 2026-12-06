@@ -1,10 +1,10 @@
 import { mount } from "svelte";
 import App from "./App.svelte";
 import "./app.css";
-import { t, uiLocale } from "./i18n";
+import { MESSAGE_LOCALE, t } from "./i18n";
 import { isLoggingEnabled, logger } from "./platform/log";
 
-document.documentElement.lang = uiLocale();
+document.documentElement.lang = MESSAGE_LOCALE;
 document.title = t("pageTitle");
 
 // The log is off until settings load; keep a startup failure visible on the console too.
