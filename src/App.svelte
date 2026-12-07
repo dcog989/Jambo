@@ -32,6 +32,7 @@ import { downloadJson } from "./platform/download";
 import { datedFilename } from "./platform/filename";
 import { clearLog, logger, setLoggingEnabled } from "./platform/log";
 import Quote from "./quotes/Quote.svelte";
+import Scene from "./scene/Scene.svelte";
 import SearchBar from "./search/SearchBar.svelte";
 import { clearState, loadState, STORAGE_KEYS, saveBoard, saveSettings, saveState } from "./storage/state";
 import { clearIconCache, clearWallpapers, deleteWallpaper, preloadIcons } from "./storage/wallpapers";
@@ -439,11 +440,20 @@ async function resetAll(): Promise<void> {
 </script>
 
 <div class="shell" style={themeStyle}>
-  <Background
-    settings={settings.background}
-    region={widgetRegion(widgetCorner(settings.alignment))}
-    onsample={(sample) => (wallpaperSample = sample)}
-  />
+  {#if settings.background.type === "diorama"}
+    <Scene
+      latitude={settings.weather.latitude}
+      longitude={settings.weather.longitude}
+      overSky={widgetCorner(settings.alignment) === "topRight"}
+      onsample={(sample) => (wallpaperSample = sample)}
+    />
+  {:else}
+    <Background
+      settings={settings.background}
+      region={widgetRegion(widgetCorner(settings.alignment))}
+      onsample={(sample) => (wallpaperSample = sample)}
+    />
+  {/if}
   {#if settings.effect === "dust"}
     <Dust />
   {:else if settings.effect === "spotlights"}

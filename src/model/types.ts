@@ -75,6 +75,7 @@ export function normalisePeriodMinutes(value: number): number {
 
 export type Background =
   | { type: "none" }
+  | { type: "diorama" }
   | { type: "image"; source: "local"; imageIds: string[]; periodMinutes: number }
   | { type: "image"; source: "remote"; imageUrls: string[]; periodMinutes: number };
 

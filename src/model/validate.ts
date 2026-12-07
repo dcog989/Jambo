@@ -197,6 +197,8 @@ function parseAlignment(value: unknown): Alignment {
 function parseBackground(value: unknown, fallback: Background): Background {
   if (!isRecord(value)) return fallback;
 
+  if (value.type === "diorama") return { type: "diorama" };
+
   if (value.type === "image") {
     const periodMinutes = parsePeriodMinutes(value.periodMinutes);
     if (value.source === "remote") {

@@ -15,7 +15,7 @@ A feature-packed new tab page for Firefox - choose links, groups, clocks, weathe
 
 ### Look and feel
 
-- Plain colour or image background, rotating automatically.
+- Plain colour, image or a day-and-night diorama background; images rotate automatically.
 - Ambient effects: dust, matrix, rain, snow or spotlights.
 - Nine board alignments for the groups and the dock.
 - Highly customizable opacity for all UI elements, revealed on hover.
@@ -122,7 +122,7 @@ Upload the packaged zip to AMO; AMO signs it and returns the installable `.xpi`.
   - `model/`, `storage/` — schema, validation and persistence
   - `page/`, `widgets/`, `quotes/`, `search/` — Svelte UI
   - `backup/`, `import/` — JSON backup and bookmark import
-  - `bg/`, `contrast/`, `weather/`, `platform/` — supporting modules
+  - `bg/`, `scene/`, `contrast/`, `weather/`, `platform/` — supporting modules
 - `tests/` — unit tests
 - `assets/` — source artwork
 

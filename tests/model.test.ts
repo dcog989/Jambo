@@ -189,6 +189,10 @@ describe("parseSettings", () => {
     });
   });
 
+  it("keeps the diorama background", () => {
+    expect(parseSettings({ background: { type: "diorama" } }).background).toEqual({ type: "diorama" });
+  });
+
   it("raises short rotation periods to five minutes", () => {
     const settings = parseSettings({
       background: { type: "image", source: "remote", imageUrls: [], periodMinutes: 2 },

@@ -241,6 +241,19 @@ let periodMinutes = $state(0);
 let imageError = $state<string | null>(null);
 let syncedBackground: Background | undefined;
 
+/** Image details read outside the template, so the union does not have to be narrowed there. */
+const imageSource = $derived(settings.background.type === "image" ? settings.background.source : "local");
+const imageCount = $derived(
+  settings.background.type === "image" && settings.background.source === "local"
+    ? settings.background.imageIds.length
+    : 0,
+);
+const remoteCount = $derived(
+  settings.background.type === "image" && settings.background.source === "remote"
+    ? settings.background.imageUrls.length
+    : 0,
+);
+
 /** Follows a replaced background (restore, reset, another tab) without clobbering an edit. */
 $effect(() => {
   const background = settings.background;
@@ -330,9 +343,16 @@ async function applyRemoteImages() {
   onchange({ ...settings, background: { type: "image", source: "remote", imageUrls: list, periodMinutes: period } });
 }
 
-function clearImages() {
-  imageError = null;
-  onchange({ ...settings, background: { type: "none" } });
+/** Switches the background kind; the store drops images the new background no longer keeps. */
+function setBackgroundKind(event: Event) {
+  const kind = (event.currentTarget as HTMLInputElement).value;
+  if (kind === "diorama") {
+    onchange({ ...settings, background: { type: "diorama" } });
+  } else if (kind === "none") {
+    onchange({ ...settings, background: { type: "none" } });
+  } else if (settings.background.type !== "image") {
+    onchange({ ...settings, background: { type: "image", source: "local", imageIds: [], periodMinutes: 0 } });
+  }
 }
 
 function setReveal(key: keyof Settings["reveal"], event: Event) {
@@ -819,40 +839,59 @@ async function reset() {
     <fieldset>
       <legend>{t("background")}</legend>
       <div class="row">
-        <span>
-          {t("localImages")}
-          {#if settings.background.type === "image" && settings.background.source === "local"}
-            <span class="hint">{t("selectedImages", [String(settings.background.imageIds.length)])}</span>
-          {/if}
+        <span>{t("backgroundType")}</span>
+        <span class="checks" role="radiogroup" aria-label={t("backgroundType")}>
+          {@render radio("background-type", "none", t("none"), settings.background.type === "none", setBackgroundKind)}
+          {@render radio(
+            "background-type",
+            "image",
+            t("images"),
+            settings.background.type === "image",
+            setBackgroundKind,
+          )}
+          {@render radio(
+            "background-type",
+            "diorama",
+            t("diorama"),
+            settings.background.type === "diorama",
+            setBackgroundKind,
+          )}
         </span>
-        <label class="file-action">
-          {t("addImages")}
-          <input class="file" type="file" accept="image/*" multiple onchange={useLocalFiles}>
-        </label>
       </div>
-      <label class="row">
-        <span>{t("rotateEvery")}</span>
-        <input
-          type="number"
-          min="0"
-          max={MAX_PERIOD_MINUTES}
-          step="5"
-          bind:value={periodMinutes}
-          onchange={applyPeriod}
-        >
-      </label>
-      <label class="image-urls">
-        {t("imageUrlsLabel")}
-        <textarea bind:value={imageUrlsText} rows="3" placeholder="https://…" onchange={applyRemoteImages}></textarea>
-      </label>
-      {#if settings.background.type === "image" && settings.background.source === "remote"}
-        <p class="hint">{t("usingImages", [plural("remoteImageCount", settings.background.imageUrls.length)])}</p>
-      {/if}
-      {#if imageError}
-        <p class="error" role="alert">{imageError}</p>
-      {/if}
       {#if settings.background.type === "image"}
-        <button type="button" onclick={clearImages}>{t("clearImages")}</button>
+        <div class="row">
+          <span>
+            {t("localImages")}
+            {#if imageSource === "local"}
+              <span class="hint">{t("selectedImages", [String(imageCount)])}</span>
+            {/if}
+          </span>
+          <label class="file-action">
+            {t("addImages")}
+            <input class="file" type="file" accept="image/*" multiple onchange={useLocalFiles}>
+          </label>
+        </div>
+        <label class="row">
+          <span>{t("rotateEvery")}</span>
+          <input
+            type="number"
+            min="0"
+            max={MAX_PERIOD_MINUTES}
+            step="5"
+            bind:value={periodMinutes}
+            onchange={applyPeriod}
+          >
+        </label>
+        <label class="image-urls">
+          {t("imageUrlsLabel")}
+          <textarea bind:value={imageUrlsText} rows="3" placeholder="https://…" onchange={applyRemoteImages}></textarea>
+        </label>
+        {#if imageSource === "remote"}
+          <p class="hint">{t("usingImages", [plural("remoteImageCount", remoteCount)])}</p>
+        {/if}
+        {#if imageError}
+          <p class="error" role="alert">{imageError}</p>
+        {/if}
       {/if}
     </fieldset>
 
