@@ -132,6 +132,29 @@ const scene = $derived.by(() => {
 
 const stars = seededStars(STAR_COUNT);
 
+/** The slice crops the viewBox sides when the window is narrower than 16:9. */
+let viewportAspect = $state(VIEW_WIDTH / VIEW_HEIGHT);
+
+$effect(() => {
+  const update = () => {
+    const root = document.documentElement;
+    viewportAspect = root.clientWidth / root.clientHeight;
+  };
+  update();
+  window.addEventListener("resize", update);
+  return () => window.removeEventListener("resize", update);
+});
+
+/** Width of the viewBox the slice shows: the full width on 16:9 and wider, less when the window is narrow. */
+const visibleWidth = $derived(Math.min(VIEW_WIDTH, VIEW_HEIGHT * viewportAspect));
+/** Keeps the treeline spread across the visible slice, so narrow windows do not crop it. */
+const treeline = $derived(
+  TREES.map((tree) => ({
+    ...tree,
+    x: (VIEW_WIDTH - visibleWidth) / 2 + (tree.x / VIEW_WIDTH) * visibleWidth,
+  })),
+);
+
 /** The diorama owns the weather, so the effect layer is off while it is showing. */
 const showRain = $derived(scene.rain !== "none");
 const showSnow = $derived(scene.snow);
@@ -325,7 +348,7 @@ function clockLabel(minutes: number): string {
   {/if}
 
   <!-- Firs and spruce on the left, broadleaves on the right; each trunk sits on the crest. -->
-  {#each TREES as tree (tree.x)}
+  {#each treeline as tree (tree.x)}
     <g transform={`translate(${tree.x} ${crestY(tree.x)}) scale(${tree.scale})`}>
       <path d={tree.trunk} fill={scene.trunk} />
       {#each tree.foliage as d, index (index)}
