@@ -118,9 +118,10 @@ preview:
     bun run preview
 
 #----------------------------------------------------------------------
-# Bump, commit, tag and push the version from conventional commits.
+# Bump, commit, tag, push and package the version from conventional commits.
 release:
     cog bump --auto
+    just package
 
 #----------------------------------------------------------------------
 # Run the built extension in a temporary Firefox profile, rebuilding on change.
