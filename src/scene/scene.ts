@@ -17,6 +17,9 @@ export interface SceneState {
   widgets: string;
   ground: string;
   silhouette: string;
+  /** Tree trunk and foliage, warmed from the silhouette while the sun is up. */
+  trunk: string;
+  foliage: string;
   sun: { x: number; y: number; opacity: number; core: string; glow: string };
   moon: { x: number; y: number; opacity: number; phase: number; core: string };
   stars: number;
@@ -49,6 +52,10 @@ const CLEAR: WeatherLook = { cloud: 0, rain: "none", snow: false, fog: 0 };
 
 /** Deep slate the puffs darken towards as the rain gets heavier. */
 const STORM_CLOUD = "#121821";
+
+/** The treeline warms to these while the sun is up. */
+const LEAF_GREEN = "#2f6b3d";
+const TRUNK_BROWN = "#7b5a3a";
 
 /** How far each weather tier drags the cloud tone down. */
 const RAIN_TONE: Record<Precipitation, number> = {
@@ -188,8 +195,14 @@ export function sceneState(position: SkyPosition, phase: number, overSky = false
   const fogColour = mixHex("#1b222b", "#c6cacf", 1 - darkness);
   const fogged = (colour: string) => mixHex(colour, fogColour, weather.fog * 0.6);
 
+  // Trees leave the flat silhouette by day: bark goes brown, and leaves green up as noon approaches.
+  const sunlit = clamp((elevation - 2) / 20);
+  const noon = 1 - clamp(Math.abs(hourAngle) / 90);
+
   return {
     ...colours,
+    trunk: mixHex(colours.silhouette, TRUNK_BROWN, sunlit),
+    foliage: mixHex(colours.silhouette, LEAF_GREEN, sunlit * (0.4 + 0.6 * noon)),
     top: fogged(mixHex(mixHex(colours.top, greyTop, overcast), stormGrey, storm)),
     bottom: fogged(mixHex(mixHex(colours.bottom, greyBottom, overcast), stormGrey, storm)),
     widgets: mixHex(overSky ? colours.widgets : colours.ground, greyTop, overSky ? overcast : 0),

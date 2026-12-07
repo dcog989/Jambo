@@ -16,6 +16,7 @@ import {
 } from "./clouds";
 import { HORIZON, sceneState, VIEW_HEIGHT, VIEW_WIDTH } from "./scene";
 import { clockPosition, moonPhase, solarPosition } from "./solar";
+import { crestY, GROUND_CREST, TREES } from "./trees";
 
 const MINUTE_MS = 60_000;
 const MOON_RADIUS = 15;
@@ -317,36 +318,21 @@ function clockLabel(minutes: number): string {
     <rect class="flash" width={VIEW_WIDTH} height={VIEW_HEIGHT} fill="#dfe6ff" />
   {/if}
 
-  <path d="M0 392 C 250 374 750 374 1000 392 L1000 560 L0 560 Z" fill={scene.ground} />
+  <path d={`${GROUND_CREST} L${VIEW_WIDTH} ${VIEW_HEIGHT} L0 ${VIEW_HEIGHT} Z`} fill={scene.ground} />
 
   {#if scene.snow}
-    <path class="snow-cap" d="M0 392 C 250 374 750 374 1000 392" filter="url(#scene-snow-soft)" />
+    <path class="snow-cap" d={GROUND_CREST} filter="url(#scene-snow-soft)" />
   {/if}
 
-  <!-- Three distinct silhouettes (leaning, upright, round), each scaled so the trunk meets the crest. -->
-  <g transform="translate(150 298) scale(0.6)" fill={scene.silhouette}>
-    <rect x="-5" y="104" width="10" height="40" />
-    <circle cx="-4" cy="92" r="30" />
-    <circle cx="-24" cy="116" r="18" />
-    <circle cx="14" cy="112" r="20" />
-    <circle cx="-8" cy="64" r="22" />
-  </g>
-
-  <g transform="translate(290 277) scale(0.72)" fill={scene.silhouette}>
-    <rect x="-4" y="112" width="9" height="32" />
-    <circle cx="0" cy="100" r="24" />
-    <circle cx="-16" cy="118" r="15" />
-    <circle cx="16" cy="120" r="16" />
-    <circle cx="0" cy="76" r="20" />
-    <circle cx="1" cy="52" r="16" />
-  </g>
-
-  <g transform="translate(790 305) scale(0.55)" fill={scene.silhouette}>
-    <rect x="-5" y="112" width="10" height="32" />
-    <circle cx="0" cy="98" r="30" />
-    <circle cx="-18" cy="116" r="18" />
-    <circle cx="18" cy="116" r="18" />
-  </g>
+  <!-- Firs and spruce on the left, broadleaves on the right; each trunk sits on the crest. -->
+  {#each TREES as tree (tree.x)}
+    <g transform={`translate(${tree.x} ${crestY(tree.x)}) scale(${tree.scale})`}>
+      <path d={tree.trunk} fill={scene.trunk} />
+      {#each tree.foliage as d, index (index)}
+        <path {d} fill={scene.foliage} />
+      {/each}
+    </g>
+  {/each}
 
   {#if scene.fog > 0}
     <rect width={VIEW_WIDTH} height={VIEW_HEIGHT} fill="url(#scene-fog)" style:opacity={scene.fog} />
