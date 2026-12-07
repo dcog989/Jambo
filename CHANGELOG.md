@@ -3,3 +3,148 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.1.0 - 2026-12-07
+#### Features
+- (**background**) add a time-of-day diorama background - (260ba4d) - dcog989
+- (**backup**) confirm imports in a dialog and keep remote icons - (1b6451b) - dcog989
+- (**bg**) glow the matrix lead and enlarge the glyphs - (2b2e0df) - dcog989
+- (**bg**) add rain and snow ambient effects - (cb77a51) - dcog989
+- (**bg**) add a matrix code rain effect - (3051ee1) - dcog989
+- (**bg**) add a spotlights ambient effect - (c2e6890) - dcog989
+- (**bg**) make the particle field read as drifting dust motes - (f2017af) - dcog989
+- (**categories**) rename reorder actions to move before/after - (38b53e9) - dcog989
+- (**clock**) add Digital LED and Digital Neon faces - (9519c43) - dcog989
+- (**clock**) add a Digital LED face - (4759848) - dcog989
+- (**clock**) add face, time format, seconds mode and date format selectors - (4ee604c) - dcog989
+- (**clock**) add long date format with full weekday and month - (830163e) - dcog989
+- (**diorama**) add weather and a dev time/weather preview - (a5a2dd6) - dcog989
+- (**diorama**) show the current weather in the scene - (160e027) - dcog989
+- (**home**) set the homepage and new tab, with an Android fallback - (96fbf05) - dcog989
+- (**icons**) size category cards to their icon block - (af117b1) - dcog989
+- (**links**) paste a custom SVG icon from the link menu - (370ef88) - dcog989
+- (**onboarding**) offer a ready-made default page alongside imports - (106dd45) - dcog989
+- (**particles**) enlarge and diversify spots, speed up drift - (ae41b1b) - dcog989
+- (**quotes**) add previous and next buttons - (22d0dd4) - dcog989
+- (**quotes**) rebuild corpus from curated quotations - (37ae80b) - dcog989
+- (**search**) add optional Firefox search bar - (ef7c316) - dcog989
+- (**settings**) grow the panel out of the gear - (7409319) - dcog989
+- (**settings**) use radio buttons for short option lists - (c128bd6) - dcog989
+- (**settings**) apply image URLs on blur and add a clear images button - (16007bd) - dcog989
+- (**settings**) add Visuals fieldset for accent colour and ambient effect - (11b284f) - dcog989
+- (**settings**) split icon options into their own fieldset - (1f50eb0) - dcog989
+- (**settings**) add an accent colour for links and controls - (8b367ac) - dcog989
+- (**settings**) show the logo beside the panel title - (d239480) - dcog989
+- (**settings**) make link sort order global - (054b7fe) - dcog989
+- (**settings**) open local wallpapers from an Add images button - (4f1de1e) - dcog989
+- (**settings**) pluralise Quotes and Effects, quote section first - (540193c) - dcog989
+- (**settings**) single import button for backups and Bonjourr - (5da0415) - dcog989
+- (**snow**) elliptical flakes with varied size, brightness and a faster fall - (03d65d7) - dcog989
+- (**snow**) bigger faster flakes, denser fall and wind gusts - (22843f3) - dcog989
+- (**theme**) derive the UI palette from one hue - (b5b7ade) - dcog989
+- (**weather**) add a configurable click-through link - (cbb07cc) - dcog989
+- (**weather**) add outlook, astronomy, wind options and adaptive polling - (2718f41) - dcog989
+- (**weather**) follow the 12/24-hour setting for sunrise and sunset - (c97359a) - dcog989
+- (**weather**) enable by location, add clear button and rename unit label - (82f77b5) - dcog989
+- (**weather**) remove updated time - (96305f4) - dcog989
+- expand quote groups to sourced public-domain corpora - (904abb0) - dcog989
+- add weather icons and optional sun times - (f4fbf13) - dcog989
+- include local wallpaper file names in backups - (11bdc29) - dcog989
+#### Bug Fixes
+- (**app**) restore the board when a save fails - (d62bc30) - dcog989
+- (**app**) repair restore, first-run and board replacement paths - (33c8eb6) - dcog989
+- (**app**) fade in the homepage instead of popping - (09f6721) - dcog989
+- (**background**) sample the widgets' corner and keep the crossfade - (c11f2c9) - dcog989
+- (**backup**) keep restore and export honest - (f5216db) - dcog989
+- (**backup**) drop useless local wallpaper file names - (d60b34c) - dcog989
+- (**bg**) lean rain streaks by their own fall speed - (314e359) - dcog989
+- (**board**) open the link editor from a fading dots button - (800aa9a) - dcog989
+- (**board**) move custom icons into the link edit dialog - (e374629) - dcog989
+- (**board**) edit links in a dialog so icon groups keep their columns - (ff1a5be) - dcog989
+- (**board**) return focus after an inline form closes - (348826b) - dcog989
+- (**board**) keep link drags off sorted views and on the board - (b23611f) - dcog989
+- (**board**) keep the dragged link id after the null check - (f0096a7) - dcog989
+- (**board**) move a link down one place and lock drag under a sort - (8bbd501) - dcog989
+- (**clock**) show the current time and reuse formatters - (29838a6) - dcog989
+- (**clock**) use the accent colour for the seconds hand and pin - (ff00100) - dcog989
+- (**diorama**) disable ambient effects while the diorama is shown - (e33d19d) - dcog989
+- (**i18n**) choose plurals by the bundled message language - (62ed843) - dcog989
+- (**i18n**) remove internal board term from user-facing copy - (b9ae0a3) - dcog989
+- (**icons**) correct site origins and harden icon loading - (9e19980) - dcog989
+- (**icons**) keep cached icons painted across reloads and updates - (6e6c3e3) - dcog989
+- (**icons**) require host access as well as consent - (25b930f) - dcog989
+- (**icons**) look for a favicon beside the page before the host root - (b08368a) - dcog989
+- (**icons**) stop showing Google's 404 globe and use DuckDuckGo's mark - (f75b058) - dcog989
+- (**import**) keep keyboard focus when the folder list changes - (61fe11f) - dcog989
+- (**import**) handle Bonjourr folders, unusable folders and cap accounting - (3176127) - dcog989
+- (**layout**) keep the quote left in the chrome row - (21104e7) - dcog989
+- (**layout**) match the quote-to-widgets gap to the widget gap - (e2a8f78) - dcog989
+- (**layout**) trim widget line boxes so text bottoms meet the page inset - (d1e07a2) - dcog989
+- (**lint**) skip the quoted corpora in spell checking - (42be7c4) - dcog989
+- (**log**) queue log reads and clears with writes - (de30280) - dcog989
+- (**model**) correct local link parsing and duplicate settings - (82362df) - dcog989
+- (**permissions**) release optional access when it is no longer used - (18116db) - dcog989
+- (**quotes**) replace double hyphens and trim long verse - (8efb57f) - dcog989
+- (**quotes**) repair malformed corpus text - (9b45dd9) - dcog989
+- (**quotes**) drop the duplicated proverbs from the wisdom corpus - (b240878) - dcog989
+- (**quotes**) keep the quote when the source set is unchanged - (1a5f9da) - dcog989
+- (**run**) rebuild dist while web-ext watches it - (35ea3a6) - dcog989
+- (**settings**) apply the panel review findings - (4b7a514) - dcog989
+- (**settings**) confirm backup import before replacing the page - (a4edc81) - dcog989
+- (**settings**) preview date formats with today's date - (4166777) - dcog989
+- (**storage**) keep data we cannot read or do not own - (9a4236b) - dcog989
+- (**ui**) raise contrast, focus visibility and touch targets - (ebe0030) - dcog989
+- (**usage**) forget counts for links removed from the board - (753d63d) - dcog989
+- (**weather**) keep the cached reading and hide polar sun times - (1c03977) - dcog989
+- (**weather**) refresh when the location changes - (5bfc027) - dcog989
+- (**weather**) open Open-Meteo's location page for the configured coordinates - (d42a866) - dcog989
+- (**widgets**) scale the weather and clock gap with their size - (3c1591d) - dcog989
+- (**widgets**) scale weather and clock from their docked corner - (7e898e1) - dcog989
+- (**widgets**) align the clock and weather on their last text baseline - (b31a4d6) - dcog989
+- ui text refined - (dcc6a0f) - dcog989
+- gate releases and keep startup errors in the log - (e55eb44) - dcog989
+- align quote and widgets with the page edge - (bbed902) - dcog989
+- prevent onboarding content from widening the page - (04ada6b) - dcog989
+- use native file inputs for backup import - (87ff378) - dcog989
+#### Performance Improvements
+- (**bg**) render particles at 30 fps from soft sprites - (2fc3745) - dcog989
+#### Documentation
+- readme refined, app description updated - (95b2c26) - dcog989
+- updated for recent changes - (f05e99f) - dcog989
+#### Tests
+- (**bg**) cover rain and snow wrapping - (1811136) - dcog989
+- (**weather**) cover the weather client - (96c15a0) - dcog989
+#### Refactoring
+- (**bg**) share one canvas loop across the ambient effects - (1e99bcf) - dcog989
+- (**board**) inline the group menu handlers - (8bf5feb) - dcog989
+- (**board**) extract the link drop index with a test - (ce2ea34) - dcog989
+- (**board**) drop the unreachable untitled name fallback - (623ab59) - dcog989
+- (**contrast**) share the widget scrim style - (5a1e20a) - dcog989
+- (**effects**) rename the particles effect to dust fairies - (9e86991) - dcog989
+- (**settings**) move visuals to top, links sorted under link format, neutral grey surfaces - (3874830) - dcog989
+- (**settings**) make link format the group mode switch and simplify icons - (296f518) - dcog989
+- (**settings**) merge vertical and horizontal alignment into one row - (fcbc693) - dcog989
+- (**settings**) move background colour to visuals and rename background images fieldset, etc - (fc2f0d0) - dcog989
+- (**settings**) replace columns with icon columns and group width - (daf65a0) - dcog989
+- (**settings**) report the local image count beside its picker - (d3e93e4) - dcog989
+- (**settings**) move the ambient effect into Background - (540ef57) - dcog989
+- (**settings**) drop duplicate bookmark import - (ff08c8a) - dcog989
+- (**storage**) accept only the current schema 1 shapes - (463df2e) - dcog989
+- (**storage**) drop schema migrations and reset to v1 - (f2debba) - dcog989
+- (**ui**) centralise base control and dialog styling - (0f0f4bf) - dcog989
+- rename categories to groups - (6d0128d) - dcog989
+#### Miscellaneous Chores
+- (**deps**) bump taiki-e/install-action from 2.90.11 to 2.90.13 - (7151226) - dependabot[bot]
+- (**deps**) bump actions/setup-go from 7.0.0 to 7.1.0 - (d1bf093) - dependabot[bot]
+- (**i18n**) remove unused messages - (3c24dc9) - dcog989
+- format - (d2804de) - dcog989
+- delete redundant gitkeep - (b0599ae) - dcog989
+- correct logo title - (c00d295) - dcog989
+- new logo - (6365a7f) - dcog989
+- rebrand display name to Jambo, update description - (e972339) - dcog989
+- format - (4d79ceb) - dcog989
+- git init - (2baa935) - dcog989
+#### Style
+- (**app**) sort the backup import - (4654af2) - dcog989
+
+- - -
+
