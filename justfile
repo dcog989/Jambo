@@ -123,8 +123,21 @@ release:
     cog bump --auto
 
 #----------------------------------------------------------------------
-# Run the built extension in a temporary Firefox profile.
+# Run the built extension in a temporary Firefox profile, rebuilding on change.
 run: build
+    #!/bin/sh
+    # web-ext needs a complete manifest, so wait for the watch build's first pass.
+    rm -f dist/manifest.json
+    bunx vite build --watch &
+    builder=$!
+    trap 'kill "$builder" 2>/dev/null' EXIT
+    while [ ! -f dist/manifest.json ]; do
+        if ! kill -0 "$builder" 2>/dev/null; then
+            echo "watch build exited before writing dist" >&2
+            exit 1
+        fi
+        sleep 0.2
+    done
     bunx web-ext run --source-dir dist
 
 #----------------------------------------------------------------------
