@@ -241,13 +241,64 @@ describe("parseSettings", () => {
           isDay: false,
           sunrise: "2026-12-05T07:42",
           sunset: "2026-12-05T16:03",
+          daylightSeconds: 30000,
+          moonrise: "2026-12-05T22:10",
+          moonset: "2026-12-05T09:05",
+          daily: [
+            { date: "2026-12-05", code: 71, minC: -2, maxC: 3 },
+            { date: "bad", code: 71, minC: -2, maxC: 3 },
+          ],
           fetchedAt: 1,
         },
       },
     });
 
     expect(settings.weather.showSunTimes).toBe(true);
-    expect(settings.weather.cached).toMatchObject({ windKph: 35, isDay: false, sunrise: "2026-12-05T07:42" });
+    expect(settings.weather.cached).toMatchObject({
+      windKph: 35,
+      isDay: false,
+      sunrise: "2026-12-05T07:42",
+      daylightSeconds: 30000,
+      moonrise: "2026-12-05T22:10",
+      moonset: "2026-12-05T09:05",
+      daily: [{ date: "2026-12-05", code: 71, minC: -2, maxC: 3 }],
+    });
+  });
+
+  it("defaults and clamps the weather display options", () => {
+    const defaults = parseSettings({});
+    expect(defaults.weather).toMatchObject({
+      showPlace: true,
+      showDayLength: true,
+      showMoon: true,
+      outlookDays: 3,
+      wind: "strong",
+      windUnit: "auto",
+    });
+
+    const settings = parseSettings({
+      weather: {
+        showPlace: false,
+        showDayLength: false,
+        showMoon: false,
+        outlookDays: 99,
+        wind: "always",
+        windUnit: "kn",
+      },
+    });
+    expect(settings.weather).toMatchObject({
+      showPlace: false,
+      showDayLength: false,
+      showMoon: false,
+      outlookDays: 7,
+      wind: "always",
+      windUnit: "kn",
+    });
+
+    expect(parseSettings({ weather: { wind: "sometimes", windUnit: "furlongs" } }).weather).toMatchObject({
+      wind: "strong",
+      windUnit: "auto",
+    });
   });
 
   it("defaults to titles with monograms and keeps the DuckDuckGo choice", () => {

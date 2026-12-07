@@ -2,11 +2,15 @@ import { describe, expect, it } from "bun:test";
 import {
   type Fetcher,
   fetchWeather,
-  formatSunTime,
+  formatAstroTime,
+  formatDayLength,
   formatTemperature,
+  formatTemperatureShort,
+  formatWeekday,
   formatWind,
   geocodeCity,
   needsRefresh,
+  pollInterval,
   REFRESH_MS,
   requestDue,
 } from "../src/weather/client";
@@ -18,13 +22,24 @@ function fetcher(body: unknown, ok = true): Fetcher {
 const current = { temperature_2m: 4.2, weather_code: 3, is_day: 0, wind_speed_10m: 42 };
 
 describe("fetchWeather", () => {
-  it("reads the current reading and sun times", async () => {
+  it("reads the current reading, astronomy and outlook", async () => {
     const cache = await fetchWeather(
       1,
       2,
+      1,
       fetcher({
         current,
-        daily: { sunrise: ["2026-12-06T09:12"], sunset: ["2026-12-06T14:03"] },
+        daily: {
+          time: ["2026-12-06"],
+          sunrise: ["2026-12-06T09:12"],
+          sunset: ["2026-12-06T14:03"],
+          daylight_duration: [17460],
+          moonrise: ["2026-12-06T21:04"],
+          moonset: ["2026-12-06T07:12"],
+          weather_code: [3],
+          temperature_2m_max: [5.4],
+          temperature_2m_min: [-1.2],
+        },
       }),
     );
 
@@ -35,15 +50,31 @@ describe("fetchWeather", () => {
       windKph: 42,
       sunrise: "2026-12-06T09:12",
       sunset: "2026-12-06T14:03",
+      daylightSeconds: 17460,
+      moonrise: "2026-12-06T21:04",
+      moonset: "2026-12-06T07:12",
+      daily: [{ date: "2026-12-06", code: 3, minC: -1.2, maxC: 5.4 }],
     });
   });
 
+  it("asks for the requested outlook days", async () => {
+    let requested = new URL("https://example.test");
+    const capture: Fetcher = async (url) => {
+      requested = url;
+      return { ok: true, json: async () => ({ current, daily: {} }) };
+    };
+
+    await fetchWeather(1, 2, 5, capture);
+    expect(requested.searchParams.get("forecast_days")).toBe("5");
+    expect(requested.searchParams.get("daily")).toContain("moonrise");
+  });
+
   it("rejects a response without a current reading", async () => {
-    await expect(fetchWeather(1, 2, fetcher({ daily: {} }))).rejects.toThrow();
+    await expect(fetchWeather(1, 2, 0, fetcher({ daily: {} }))).rejects.toThrow();
   });
 
   it("rejects a failed request", async () => {
-    await expect(fetchWeather(1, 2, fetcher({}, false))).rejects.toThrow();
+    await expect(fetchWeather(1, 2, 0, fetcher({}, false))).rejects.toThrow();
   });
 });
 
@@ -69,26 +100,43 @@ describe("needsRefresh", () => {
     isDay: true,
     sunrise: "2026-12-06T09:12",
     sunset: "2026-12-06T14:03",
+    daylightSeconds: 17460,
+    moonrise: "2026-12-06T21:04",
+    moonset: "2026-12-06T07:12",
+    daily: [{ date: "2026-12-06", code: 0, minC: 0, maxC: 1 }],
     fetchedAt: Date.now(),
   };
+  const needs = { sunTimes: false, moon: false, dayLength: false, outlookDays: 0 };
 
   it("keeps a fresh complete reading", () => {
-    expect(needsRefresh(fresh)).toBe(false);
+    expect(needsRefresh(fresh, needs)).toBe(false);
   });
 
   it("refreshes a missing or stale reading", () => {
-    expect(needsRefresh(undefined)).toBe(true);
-    expect(needsRefresh({ ...fresh, fetchedAt: 0 })).toBe(true);
+    expect(needsRefresh(undefined, needs)).toBe(true);
+    expect(needsRefresh({ ...fresh, fetchedAt: 0 }, needs)).toBe(true);
   });
 
   it("refreshes a reading without day or night", () => {
-    expect(needsRefresh({ ...fresh, isDay: undefined })).toBe(true);
+    expect(needsRefresh({ ...fresh, isDay: undefined }, needs)).toBe(true);
   });
 
   it("asks for sun times only when they are shown and missing", () => {
     const withoutSun = { ...fresh, sunrise: undefined, sunset: undefined };
-    expect(needsRefresh(withoutSun, true)).toBe(true);
-    expect(needsRefresh(withoutSun, false)).toBe(false);
+    expect(needsRefresh(withoutSun, { ...needs, sunTimes: true })).toBe(true);
+    expect(needsRefresh(withoutSun, needs)).toBe(false);
+  });
+
+  it("asks for day length and moon times only when they are shown", () => {
+    const partial = { ...fresh, daylightSeconds: undefined, moonrise: undefined, moonset: undefined };
+    expect(needsRefresh(partial, { ...needs, dayLength: true })).toBe(true);
+    expect(needsRefresh(partial, { ...needs, moon: true })).toBe(true);
+    expect(needsRefresh(partial, needs)).toBe(false);
+  });
+
+  it("asks for more outlook days than the cache holds", () => {
+    expect(needsRefresh(fresh, { ...needs, outlookDays: 2 })).toBe(true);
+    expect(needsRefresh(fresh, { ...needs, outlookDays: 1 })).toBe(false);
   });
 });
 
@@ -99,22 +147,36 @@ describe("requestDue", () => {
   });
 });
 
-describe("formatSunTime", () => {
+describe("pollInterval", () => {
+  it("polls Europe and North America twice as often", () => {
+    expect(pollInterval(52.52, 13.4)).toBe(REFRESH_MS / 2); // Berlin
+    expect(pollInterval(40.71, -74.01)).toBe(REFRESH_MS / 2); // New York
+    expect(pollInterval(21.31, -157.86)).toBe(REFRESH_MS / 2); // Honolulu
+  });
+
+  it("polls the rest hourly", () => {
+    expect(pollInterval(35.68, 139.69)).toBe(REFRESH_MS); // Tokyo
+    expect(pollInterval(-33.87, 151.21)).toBe(REFRESH_MS); // Sydney
+    expect(pollInterval(-23.55, -46.63)).toBe(REFRESH_MS); // São Paulo
+  });
+});
+
+describe("formatAstroTime", () => {
   it("keeps the location's wall-clock time", () => {
-    expect(formatSunTime("2026-12-06T09:12", false, "en-GB")).toBe("09:12");
+    expect(formatAstroTime("2026-12-06T09:12", false, "en-GB")).toBe("09:12");
   });
 
   it("follows the 12-hour setting", () => {
-    expect(formatSunTime("2026-12-06T21:12", true, "en-GB")).toBe("09:12 pm");
+    expect(formatAstroTime("2026-12-06T21:12", true, "en-GB")).toBe("09:12 pm");
   });
 
   it("treats 00:00 as no sunrise or sunset", () => {
-    expect(formatSunTime("2026-12-06T00:00", false, "en-GB")).toBeUndefined();
+    expect(formatAstroTime("2026-12-06T00:00", false, "en-GB")).toBeUndefined();
   });
 
   it("rejects malformed values", () => {
-    expect(formatSunTime("nonsense", false, "en-GB")).toBeUndefined();
-    expect(formatSunTime(undefined, false, "en-GB")).toBeUndefined();
+    expect(formatAstroTime("nonsense", false, "en-GB")).toBeUndefined();
+    expect(formatAstroTime(undefined, false, "en-GB")).toBeUndefined();
   });
 });
 
@@ -125,8 +187,32 @@ describe("units", () => {
     expect(formatTemperature(0, "k", "en-GB")).toBe("273K");
   });
 
-  it("converts wind", () => {
-    expect(formatWind(30, "f", "en-GB")).toBe("19 mph");
-    expect(formatWind(30, "c", "en-GB")).toBe("30 km/h");
+  it("formats compact temperatures for the outlook", () => {
+    expect(formatTemperatureShort(4.2, "c", "en-GB")).toBe("4°");
+    expect(formatTemperatureShort(4.2, "f", "en-GB")).toBe("40°");
+    expect(formatTemperatureShort(4.2, "k", "en-GB")).toBe("277K");
+  });
+
+  it("converts wind and follows the temperature unit when set to auto", () => {
+    expect(formatWind(30, "auto", "f", "en-GB")).toBe("19 mph");
+    expect(formatWind(30, "auto", "c", "en-GB")).toBe("30 km/h");
+    expect(formatWind(36, "ms", "c", "en-GB")).toBe("10 m/s");
+    expect(formatWind(30, "kn", "c", "en-GB")).toBe("16 kn");
+  });
+
+  it("formats daylight length", () => {
+    expect(formatDayLength(9 * 3600 + 42 * 60, "en-GB")).toBe("9h 42m");
+    expect(formatDayLength(42 * 60, "en-GB")).toBe("42m");
+    expect(formatDayLength(10 * 3600, "en-GB")).toBe("10h");
+  });
+});
+
+describe("formatWeekday", () => {
+  it("reads the outlook date without shifting timezones", () => {
+    expect(formatWeekday("2026-12-06", "en-GB")).toBe("Sun");
+  });
+
+  it("returns the raw value when the date is malformed", () => {
+    expect(formatWeekday("nonsense", "en-GB")).toBe("nonsense");
   });
 });

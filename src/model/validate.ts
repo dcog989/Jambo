@@ -10,6 +10,7 @@ import {
   type ClockSeconds,
   type ClockSettings,
   DATE_FORMATS,
+  type DailyForecast,
   type DateFormat,
   DEFAULT_ACCENT,
   DEFAULT_UI_COLOR,
@@ -29,6 +30,7 @@ import {
   type Link,
   MAX_PERIOD_MINUTES,
   normalisePeriodMinutes,
+  OUTLOOK_DAYS_MAX,
   QUOTE_SOURCES,
   type QuoteSettings,
   type QuoteSource,
@@ -44,10 +46,15 @@ import {
   type WeatherSettings,
   WIDGET_SIZE_MAX,
   WIDGET_SIZE_MIN,
+  WIND_DISPLAYS,
+  WIND_UNITS,
+  type WindDisplay,
+  type WindUnit,
 } from "./types";
 import { httpsUrl, InvalidLinkError, normaliseHref, titleFromHref } from "./url";
 
 const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export class InvalidDataError extends Error {
   constructor(message: string) {
@@ -280,6 +287,12 @@ function parseWeather(value: unknown, fallback: WeatherSettings): WeatherSetting
     cached: parseWeatherCache(value.cached),
     size: clamp(value.size, WIDGET_SIZE_MIN, WIDGET_SIZE_MAX, fallback.size),
     showSunTimes: value.showSunTimes === true,
+    showPlace: value.showPlace !== false,
+    showDayLength: value.showDayLength !== false,
+    showMoon: value.showMoon !== false,
+    outlookDays: intInRange(value.outlookDays, fallback.outlookDays, 0, OUTLOOK_DAYS_MAX),
+    wind: WIND_DISPLAYS.includes(value.wind as WindDisplay) ? (value.wind as WindDisplay) : "strong",
+    windUnit: WIND_UNITS.includes(value.windUnit as WindUnit) ? (value.windUnit as WindUnit) : "auto",
   };
 }
 
@@ -288,6 +301,10 @@ function parseWeatherCache(value: unknown): WeatherCache | undefined {
   const windKph = finiteNumber(value.windKph);
   const sunrise = nonEmptyString(value.sunrise);
   const sunset = nonEmptyString(value.sunset);
+  const daylightSeconds = finiteNumber(value.daylightSeconds);
+  const moonrise = nonEmptyString(value.moonrise);
+  const moonset = nonEmptyString(value.moonset);
+  const daily = parseDailyForecast(value.daily);
   return {
     temperatureC: finiteNumber(value.temperatureC) ?? 0,
     code: intInRange(value.code, 0, 0, 999),
@@ -295,8 +312,27 @@ function parseWeatherCache(value: unknown): WeatherCache | undefined {
     ...(typeof value.isDay === "boolean" ? { isDay: value.isDay } : {}),
     ...(sunrise ? { sunrise } : {}),
     ...(sunset ? { sunset } : {}),
+    ...(daylightSeconds !== undefined && daylightSeconds >= 0 ? { daylightSeconds } : {}),
+    ...(moonrise ? { moonrise } : {}),
+    ...(moonset ? { moonset } : {}),
+    ...(daily.length > 0 ? { daily } : {}),
     fetchedAt: finiteNumber(value.fetchedAt) ?? 0,
   };
+}
+
+function parseDailyForecast(value: unknown): DailyForecast[] {
+  if (!Array.isArray(value)) return [];
+
+  const days: DailyForecast[] = [];
+  for (const item of value) {
+    if (!isRecord(item) || typeof item.date !== "string" || !DAY_PATTERN.test(item.date)) continue;
+    const code = item.code;
+    const minC = finiteNumber(item.minC);
+    const maxC = finiteNumber(item.maxC);
+    if (typeof code !== "number" || !Number.isInteger(code) || minC === undefined || maxC === undefined) continue;
+    days.push({ date: item.date, code, minC, maxC });
+  }
+  return days.slice(0, OUTLOOK_DAYS_MAX);
 }
 
 function parseTemperatureUnit(value: unknown): TemperatureUnit {

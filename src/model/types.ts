@@ -105,8 +105,30 @@ export interface WeatherCache {
   isDay?: boolean;
   sunrise?: string;
   sunset?: string;
+  /** Daylight length for the location's day, in seconds. */
+  daylightSeconds?: number;
+  moonrise?: string;
+  moonset?: string;
+  /** Today first, one entry per requested outlook day. */
+  daily?: DailyForecast[];
   fetchedAt: number;
 }
+
+export interface DailyForecast {
+  /** Local calendar date, YYYY-MM-DD. */
+  date: string;
+  code: number;
+  minC: number;
+  maxC: number;
+}
+
+export type WindDisplay = "off" | "strong" | "always";
+export type WindUnit = "auto" | "kmh" | "mph" | "ms" | "kn";
+
+export const WIND_DISPLAYS = ["off", "strong", "always"] as const;
+export const WIND_UNITS = ["auto", "kmh", "mph", "ms", "kn"] as const;
+export const OUTLOOK_DAYS_MAX = 7;
+export const OUTLOOK_DAYS_DEFAULT = 3;
 
 export interface WeatherSettings {
   latitude?: number;
@@ -116,6 +138,13 @@ export interface WeatherSettings {
   cached?: WeatherCache;
   size: number;
   showSunTimes: boolean;
+  /** Off hides the place name; the location still drives the reading. */
+  showPlace: boolean;
+  showDayLength: boolean;
+  showMoon: boolean;
+  outlookDays: number;
+  wind: WindDisplay;
+  windUnit: WindUnit;
 }
 
 export interface QuoteSettings {
@@ -208,7 +237,17 @@ export function defaultSettings(): Settings {
     background: { type: "none" },
     effect: "none",
     clock: { face: "digital", hour12: false, seconds: "none", date: "none", size: 1 },
-    weather: { unit: "c", size: 1, showSunTimes: false },
+    weather: {
+      unit: "c",
+      size: 1,
+      showSunTimes: false,
+      showPlace: true,
+      showDayLength: true,
+      showMoon: true,
+      outlookDays: OUTLOOK_DAYS_DEFAULT,
+      wind: "strong",
+      windUnit: "auto",
+    },
     quote: defaultQuoteSettings(),
     search: { enabled: false, size: 1 },
   };

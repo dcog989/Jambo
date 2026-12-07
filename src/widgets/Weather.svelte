@@ -1,23 +1,31 @@
 <script lang="ts">
 import { parseHex, widgetStyle } from "../contrast/apca";
 import { t } from "../i18n";
-import type { WeatherSettings } from "../model/types";
+import { OUTLOOK_DAYS_MAX, type WeatherSettings } from "../model/types";
 import { logger } from "../platform/log";
 import {
   describeCode,
   fetchWeather,
-  formatSunTime,
+  formatAstroTime,
+  formatDayLength,
   formatTemperature,
+  formatTemperatureShort,
+  formatWeekday,
   formatWind,
   isDaytime,
   isWindy,
   needsRefresh,
-  REFRESH_MS,
+  pollInterval,
   requestDue,
   weatherIcon,
 } from "../weather/client";
 
 const LAST_ATTEMPT_KEY = "jambo.weather.lastAttempt";
+/** Settles a slider drag into a single catch-up request. */
+const OUTLOOK_CATCH_UP_MS = 400;
+
+/** A page load counts as a manual poll, so the first visible run bypasses the interval. */
+let polledOnLoad = false;
 
 let {
   settings,
@@ -37,6 +45,16 @@ const source = $derived(
     ? `https://open-meteo.com/en/docs?latitude=${settings.latitude}&longitude=${settings.longitude}&timezone=auto`
     : "https://open-meteo.com/en/docs",
 );
+const outlook = $derived(
+  settings.outlookDays > 0 ? (settings.cached?.daily?.slice(0, settings.outlookDays) ?? []) : [],
+);
+
+/** The first two outlook rows read better as relative days than as weekdays. */
+function outlookLabel(date: string, index: number): string {
+  if (index === 0) return t("today");
+  if (index === 1) return t("tomorrow");
+  return formatWeekday(date);
+}
 
 function readLastAttempt(latitude: number, longitude: number): number {
   try {
@@ -59,16 +77,18 @@ function rememberAttempt(latitude: number, longitude: number): void {
   }
 }
 
-async function refresh() {
+async function refresh(force = false) {
   const { latitude, longitude } = settings;
   if (latitude === undefined || longitude === undefined) return;
   if (document.visibilityState !== "visible") return;
-  if (!requestDue(readLastAttempt(latitude, longitude))) return;
+  if (!force && !requestDue(readLastAttempt(latitude, longitude), Date.now(), pollInterval(latitude, longitude))) {
+    return;
+  }
 
   rememberAttempt(latitude, longitude);
 
   try {
-    const cached = await fetchWeather(latitude, longitude);
+    const cached = await fetchWeather(latitude, longitude, OUTLOOK_DAYS_MAX);
     // A location change during the request makes this reading obsolete.
     if (settings.latitude !== latitude || settings.longitude !== longitude) return;
     onupdate({ ...settings, cached });
@@ -78,7 +98,9 @@ async function refresh() {
 }
 
 $effect(() => {
-  if (settings.latitude === undefined || settings.longitude === undefined) return;
+  const { latitude, longitude } = settings;
+  if (latitude === undefined || longitude === undefined) return;
+  const interval = pollInterval(latitude, longitude);
 
   let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -90,10 +112,29 @@ $effect(() => {
   };
   const start = () => {
     if (timer !== undefined || document.visibilityState !== "visible") return;
-    timer = setInterval(refresh, REFRESH_MS);
+    // The interval is the polling cadence; the request throttle only guards event-driven refreshes.
+    timer = setInterval(() => void refresh(true), interval);
   };
   const refreshIfMissing = () => {
-    if (needsRefresh(settings.cached, settings.showSunTimes)) refresh();
+    if (!polledOnLoad) {
+      polledOnLoad = true;
+      void refresh(true);
+      return;
+    }
+    if (
+      needsRefresh(
+        settings.cached,
+        {
+          sunTimes: settings.showSunTimes,
+          moon: settings.showMoon,
+          dayLength: settings.showDayLength,
+          outlookDays: settings.outlookDays,
+        },
+        interval,
+      )
+    ) {
+      refresh();
+    }
   };
   const onVisibility = () => {
     if (document.visibilityState === "visible") {
@@ -115,6 +156,18 @@ $effect(() => {
     document.removeEventListener("visibilitychange", onVisibility);
   };
 });
+
+/**
+ * Asking for more outlook days than the cache holds is a direct response to the
+ * user, so it bypasses the request interval; the debounce collapses a slider drag.
+ */
+$effect(() => {
+  const days = settings.outlookDays;
+  const cachedDays = settings.cached?.daily?.length ?? 0;
+  if (days <= cachedDays) return;
+  const timer = setTimeout(() => void refresh(true), OUTLOOK_CATCH_UP_MS);
+  return () => clearTimeout(timer);
+});
 </script>
 
 {#if settings.cached && settings.latitude !== undefined && settings.longitude !== undefined}
@@ -126,31 +179,76 @@ $effect(() => {
       <span class="temperature">{formatTemperature(settings.cached.temperatureC, settings.unit)}</span>
     </span>
     <span class="condition">{describeCode(settings.cached.code)}</span>
-    {#if settings.place}
+    {#if settings.showPlace && settings.place}
       <span class="place">{settings.place}</span>
     {/if}
-    {#if settings.showSunTimes}
-      {@const sunrise = formatSunTime(settings.cached.sunrise, hour12)}
-      {@const sunset = formatSunTime(settings.cached.sunset, hour12)}
-      {#if sunrise && sunset}
+    {#if outlook.length > 0}
+      <span class="outlook">
+        {#each outlook as day, index (day.date)}
+          <span class="day">
+            <span class="weekday">{outlookLabel(day.date, index)}</span>
+            <span class="day-icon" aria-hidden="true">{weatherIcon(day.code)}</span>
+            <span class="range">
+              {formatTemperatureShort(day.maxC, settings.unit)} / {formatTemperatureShort(day.minC, settings.unit)}
+            </span>
+          </span>
+        {/each}
+      </span>
+    {/if}
+    {#if settings.wind !== "off" && settings.cached.windKph !== undefined}
+      {#if settings.wind === "always" || isWindy(settings.cached.windKph)}
         <span class="detail">
-          <svg class="sun-icon" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M2 12h12M5 12a3 3 0 0 1 6 0M8 8V2M5.5 4.5 8 2l2.5 2.5" />
+          <svg class="wind-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M2 6h9.5a2 2 0 1 0-2-2M2 10h6.5a2 2 0 1 1-2 2" />
           </svg>
-          {sunrise}
-          <span aria-hidden="true">…</span>
-          <svg class="sun-icon" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M2 12h12M5 12a3 3 0 0 1 6 0M8 2v6M5.5 5.5 8 8l2.5-2.5" />
-          </svg>
-          {sunset}
+          {formatWind(settings.cached.windKph, settings.windUnit, settings.unit)}
         </span>
       {/if}
     {/if}
-    {#if isWindy(settings.cached.windKph)}
-      <span class="detail">
-        <span aria-hidden="true">🌬️</span>
-        {formatWind(settings.cached.windKph, settings.unit)}
-      </span>
+    {#if settings.showSunTimes}
+      {@const sunrise = formatAstroTime(settings.cached.sunrise, hour12)}
+      {@const sunset = formatAstroTime(settings.cached.sunset, hour12)}
+      {#if sunrise || sunset}
+        <span class="detail">
+          <svg class="sun-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="8" cy="8" r="3" />
+            <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.5 1.5M11.5 11.5 13 13M13 3l-1.5 1.5M4.5 11.5 3 13" />
+          </svg>
+          {#if sunrise}
+            <span aria-hidden="true">↑</span>{sunrise}
+          {/if}
+          {#if sunrise && sunset}
+            <span aria-hidden="true">…</span>
+          {/if}
+          {#if sunset}
+            <span aria-hidden="true">↓</span>{sunset}
+          {/if}
+          {#if settings.showDayLength && settings.cached.daylightSeconds !== undefined}
+            <span class="separator" aria-hidden="true">·</span>
+            {formatDayLength(settings.cached.daylightSeconds)}
+          {/if}
+        </span>
+      {/if}
+    {/if}
+    {#if settings.showMoon}
+      {@const moonrise = formatAstroTime(settings.cached.moonrise, hour12)}
+      {@const moonset = formatAstroTime(settings.cached.moonset, hour12)}
+      {#if moonrise || moonset}
+        <span class="detail">
+          <svg class="moon-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M9 2a6 6 0 1 0 5 9A5 5 0 0 1 9 2Z" />
+          </svg>
+          {#if moonrise}
+            <span aria-hidden="true">↑</span>{moonrise}
+          {/if}
+          {#if moonrise && moonset}
+            <span aria-hidden="true">…</span>
+          {/if}
+          {#if moonset}
+            <span aria-hidden="true">↓</span>{moonset}
+          {/if}
+        </span>
+      {/if}
     {/if}
   </a>
 {/if}
@@ -215,7 +313,9 @@ $effect(() => {
   text-box-edge: cap alphabetic;
 }
 
-.sun-icon {
+.sun-icon,
+.moon-icon,
+.wind-icon {
   width: 1em;
   height: 1em;
   fill: none;
@@ -224,6 +324,35 @@ $effect(() => {
   stroke-linecap: round;
   stroke-linejoin: round;
   vertical-align: -0.15em;
+}
+
+.separator {
+  padding: 0 0.15em;
+  opacity: 0.6;
+}
+
+.outlook {
+  display: grid;
+  gap: 0.15em;
+  margin-top: 0.25em;
+  font-size: 0.7em;
+}
+
+.day {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4em;
+}
+
+.weekday {
+  min-width: 2.4em;
+  text-align: right;
+  opacity: 0.8;
+}
+
+.range {
+  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {

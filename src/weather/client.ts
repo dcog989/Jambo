@@ -1,7 +1,8 @@
 import { language, type MessageKey, t, uiLocale } from "../i18n";
-import type { TemperatureUnit, WeatherCache } from "../model/types";
+import type { DailyForecast, TemperatureUnit, WeatherCache, WindUnit } from "../model/types";
 
-export const REFRESH_MS = 15 * 60 * 1000;
+export const REFRESH_MS = 60 * 60 * 1000;
+const FAST_REFRESH_MS = 30 * 60 * 1000;
 export const WINDY_KPH = 30;
 
 const KELVIN_OFFSET = 273.15;
@@ -79,14 +80,18 @@ export async function geocodeCity(query: string, fetcher: Fetcher = defaultFetch
 export async function fetchWeather(
   latitude: number,
   longitude: number,
+  outlookDays = 0,
   fetcher: Fetcher = defaultFetcher,
 ): Promise<WeatherCache> {
   const url = new URL("https://api.open-meteo.com/v1/forecast");
   url.searchParams.set("latitude", String(latitude));
   url.searchParams.set("longitude", String(longitude));
   url.searchParams.set("current", "temperature_2m,weather_code,is_day,wind_speed_10m");
-  url.searchParams.set("daily", "sunrise,sunset");
-  url.searchParams.set("forecast_days", "1");
+  url.searchParams.set(
+    "daily",
+    "sunrise,sunset,daylight_duration,moonrise,moonset,weather_code,temperature_2m_max,temperature_2m_min",
+  );
+  url.searchParams.set("forecast_days", String(Math.max(1, outlookDays)));
   url.searchParams.set("timezone", "auto");
 
   const response = await fetcher(url);
@@ -99,28 +104,88 @@ export async function fetchWeather(
   }
 
   const daily = isRecord(data) && isRecord(data.daily) ? data.daily : undefined;
-  const sunrise = daily && Array.isArray(daily.sunrise) ? daily.sunrise[0] : undefined;
-  const sunset = daily && Array.isArray(daily.sunset) ? daily.sunset[0] : undefined;
+  const sunrise = dailyString(daily, "sunrise");
+  const sunset = dailyString(daily, "sunset");
+  const daylightSeconds = dailyNumber(daily, "daylight_duration");
+  const moonrise = dailyString(daily, "moonrise");
+  const moonset = dailyString(daily, "moonset");
   const windKph = typeof current.wind_speed_10m === "number" ? current.wind_speed_10m : undefined;
+  const forecast = parseForecast(daily, Math.max(1, outlookDays));
 
   return {
     temperatureC: current.temperature_2m,
     code: current.weather_code,
     ...(windKph !== undefined ? { windKph } : {}),
     ...(typeof current.is_day === "number" ? { isDay: current.is_day === 1 } : {}),
-    ...(typeof sunrise === "string" ? { sunrise } : {}),
-    ...(typeof sunset === "string" ? { sunset } : {}),
+    ...(sunrise ? { sunrise } : {}),
+    ...(sunset ? { sunset } : {}),
+    ...(daylightSeconds !== undefined ? { daylightSeconds } : {}),
+    ...(moonrise ? { moonrise } : {}),
+    ...(moonset ? { moonset } : {}),
+    ...(forecast.length > 0 ? { daily: forecast } : {}),
     fetchedAt: Date.now(),
   };
+}
+
+function parseForecast(daily: Record<string, unknown> | undefined, days: number): DailyForecast[] {
+  const forecast: DailyForecast[] = [];
+  for (let index = 0; index < days; index += 1) {
+    const date = dailyString(daily, "time", index);
+    const code = dailyNumber(daily, "weather_code", index);
+    const maxC = dailyNumber(daily, "temperature_2m_max", index);
+    const minC = dailyNumber(daily, "temperature_2m_min", index);
+    if (date && code !== undefined && maxC !== undefined && minC !== undefined) {
+      forecast.push({ date, code, minC, maxC });
+    }
+  }
+  return forecast;
+}
+
+function dailyValue(daily: Record<string, unknown> | undefined, key: string, index = 0): unknown {
+  const values = daily?.[key];
+  return Array.isArray(values) ? values[index] : undefined;
+}
+
+function dailyString(daily: Record<string, unknown> | undefined, key: string, index = 0): string | undefined {
+  const value = dailyValue(daily, key, index);
+  return typeof value === "string" ? value : undefined;
+}
+
+function dailyNumber(daily: Record<string, unknown> | undefined, key: string, index = 0): number | undefined {
+  const value = dailyValue(daily, key, index);
+  return typeof value === "number" ? value : undefined;
 }
 
 export function isStale(cached: WeatherCache | undefined, now = Date.now(), interval = REFRESH_MS): boolean {
   return !cached || now - cached.fetchedAt >= interval;
 }
 
-/** Readings cached before day/night or sun times existed must be fetched again. */
-export function needsRefresh(cached: WeatherCache | undefined, requireSunTimes = false): boolean {
-  return isStale(cached) || cached?.isDay === undefined || (requireSunTimes && (!cached.sunrise || !cached.sunset));
+/**
+ * Europe and North America get 15-minutely model data, so they are polled at
+ * twice the rate; everywhere else the models update hourly.
+ */
+export function pollInterval(latitude: number, longitude: number): number {
+  const europe = latitude >= 34 && latitude <= 72 && longitude >= -25 && longitude <= 45;
+  const northAmerica = latitude >= 15 && latitude <= 75 && longitude >= -170 && longitude <= -50;
+  return europe || northAmerica ? FAST_REFRESH_MS : REFRESH_MS;
+}
+
+export interface WeatherNeeds {
+  sunTimes: boolean;
+  moon: boolean;
+  dayLength: boolean;
+  outlookDays: number;
+}
+
+/** Readings cached before the shown fields existed must be fetched again. */
+export function needsRefresh(cached: WeatherCache | undefined, needs?: WeatherNeeds, interval = REFRESH_MS): boolean {
+  if (isStale(cached, Date.now(), interval) || cached?.isDay === undefined) return true;
+  if (needs?.sunTimes && (!cached.sunrise || !cached.sunset)) return true;
+  if (needs?.dayLength && cached.daylightSeconds === undefined) return true;
+  // A day without a moonrise has no moonset either, so both missing marks a cache from before moon data.
+  if (needs?.moon && cached.moonrise === undefined && cached.moonset === undefined) return true;
+  if (needs && needs.outlookDays > 0 && (cached.daily?.length ?? 0) < needs.outlookDays) return true;
+  return false;
 }
 
 /** Best-effort day/night fallback while a legacy reading is being refreshed. */
@@ -157,15 +222,45 @@ export function isWindy(kph: number | undefined): kph is number {
   return kph !== undefined && kph >= WINDY_KPH;
 }
 
-export function formatWind(kph: number | undefined, unit: TemperatureUnit, locale = uiLocale()): string | undefined {
+const WIND_SUFFIXES: Record<Exclude<WindUnit, "auto">, string> = {
+  kmh: "km/h",
+  mph: "mph",
+  ms: "m/s",
+  kn: "kn",
+};
+
+/** Wind speed in the chosen unit; auto follows the temperature unit's measurement system. */
+export function formatWind(
+  kph: number | undefined,
+  unit: WindUnit,
+  temperatureUnit: TemperatureUnit,
+  locale = uiLocale(),
+): string | undefined {
   if (kph === undefined) return undefined;
-  const value = unit === "f" ? kph * 0.621371 : kph;
-  const suffix = unit === "f" ? "mph" : "km/h";
-  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)} ${suffix}`;
+
+  const resolved = unit === "auto" ? (temperatureUnit === "f" ? "mph" : "kmh") : unit;
+  const factor = resolved === "mph" ? 0.621371 : resolved === "ms" ? 1 / 3.6 : resolved === "kn" ? 0.539957 : 1;
+  const suffix = WIND_SUFFIXES[resolved];
+  const digits = resolved === "ms" ? 1 : 0;
+  return `${formatNumber(kph * factor, locale, digits)} ${suffix}`;
+}
+
+/** Daylight length as hours and minutes, e.g. 9h 42m. */
+export function formatDayLength(seconds: number, locale = uiLocale()): string {
+  const totalMinutes = Math.round(seconds / 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  const hour = new Intl.NumberFormat(locale, { style: "unit", unit: "hour", unitDisplay: "narrow" }).format(hours);
+  const minute = new Intl.NumberFormat(locale, { style: "unit", unit: "minute", unitDisplay: "narrow" }).format(
+    minutes,
+  );
+  if (hours === 0) return minute;
+  if (minutes === 0) return hour;
+  return `${hour} ${minute}`;
 }
 
 /** Formats Open-Meteo's local wall-clock time without shifting it to the browser's timezone. */
-export function formatSunTime(value: string | undefined, hour12: boolean, locale = uiLocale()): string | undefined {
+export function formatAstroTime(value: string | undefined, hour12: boolean, locale = uiLocale()): string | undefined {
   const match = value?.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
   // Open-Meteo reports 00:00 for both sun times on days without sunrise or sunset.
   if (!match || (match[4] === "00" && match[5] === "00")) return undefined;
@@ -176,10 +271,30 @@ export function formatSunTime(value: string | undefined, hour12: boolean, locale
   return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hour12, timeZone: "UTC" }).format(date);
 }
 
+/** Short weekday for an outlook date, in the location's calendar. */
+export function formatWeekday(date: string, locale = uiLocale()): string {
+  const parsed = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return date;
+  return new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(parsed);
+}
+
 export function formatTemperature(celsius: number, unit: TemperatureUnit, locale = uiLocale()): string {
-  const value = unit === "f" ? (celsius * 9) / 5 + 32 : unit === "k" ? celsius + KELVIN_OFFSET : celsius;
   const suffix = unit === "k" ? "K" : `°${unit.toUpperCase()}`;
-  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)}${suffix}`;
+  return `${formatNumber(toTemperature(celsius, unit), locale)}${suffix}`;
+}
+
+/** Temperature without the scale, for compact high/low pairs. */
+export function formatTemperatureShort(celsius: number, unit: TemperatureUnit, locale = uiLocale()): string {
+  const suffix = unit === "k" ? "K" : "°";
+  return `${formatNumber(toTemperature(celsius, unit), locale)}${suffix}`;
+}
+
+function toTemperature(celsius: number, unit: TemperatureUnit): number {
+  return unit === "f" ? (celsius * 9) / 5 + 32 : unit === "k" ? celsius + KELVIN_OFFSET : celsius;
+}
+
+function formatNumber(value: number, locale: string, maximumFractionDigits = 0): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits }).format(value);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
