@@ -66,7 +66,7 @@ describe("sceneState", () => {
     expect(overcast.clouds).toBeGreaterThan(0.8);
     expect(overcast.sun.opacity).toBeLessThan(clear.sun.opacity);
     expect(overcast.birds).toBe(false);
-    expect(rain.rain).toBe(true);
+    expect(rain.rain).toBe("rain");
     expect(rain.snow).toBe(false);
   });
 
@@ -81,20 +81,29 @@ describe("sceneState", () => {
     expect(snow.snow).toBe(true);
     expect(snow.bats).toBe(false);
   });
+
+  it("darkens the sky for storms", () => {
+    const overcast = stateAt("2026-06-21T12:00:00Z", 0.5, false, 3);
+    const storm = stateAt("2026-06-21T12:00:00Z", 0.5, false, 95);
+
+    expect(storm.rain).toBe("storm");
+    expect(storm.top).not.toBe(overcast.top);
+  });
 });
 
 describe("weatherLook", () => {
   it("maps the WMO groups", () => {
-    expect(weatherLook(undefined)).toEqual({ cloud: 0, rain: false, snow: false, fog: 0, storm: false });
+    expect(weatherLook(undefined)).toEqual({ cloud: 0, rain: "none", snow: false, fog: 0 });
     expect(weatherLook(0).cloud).toBe(0);
     expect(weatherLook(3).cloud).toBeGreaterThan(0.8);
     expect(weatherLook(45).fog).toBeGreaterThan(0.5);
     expect(weatherLook(48).fog).toBeGreaterThan(weatherLook(45).fog);
-    expect(weatherLook(61).rain).toBe(true);
+    expect(weatherLook(51).rain).toBe("drizzle");
+    expect(weatherLook(61).rain).toBe("rain");
     expect(weatherLook(71).snow).toBe(true);
-    expect(weatherLook(81).rain).toBe(true);
+    expect(weatherLook(81).rain).toBe("showers");
     expect(weatherLook(86).snow).toBe(true);
-    expect(weatherLook(95).storm).toBe(true);
+    expect(weatherLook(95).rain).toBe("storm");
     expect(weatherLook(4).cloud).toBe(0);
   });
 });

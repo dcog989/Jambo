@@ -27,20 +27,21 @@ export interface SceneState {
   cloudColour: string;
   cloudShade: string;
   cloudSheet: number;
-  rain: boolean;
+  rain: Precipitation;
   snow: boolean;
   fog: number;
 }
+
+export type Precipitation = "none" | "drizzle" | "rain" | "showers" | "storm";
 
 export interface WeatherLook {
   cloud: number;
-  rain: boolean;
+  rain: Precipitation;
   snow: boolean;
   fog: number;
-  storm: boolean;
 }
 
-const CLEAR: WeatherLook = { cloud: 0, rain: false, snow: false, fog: 0, storm: false };
+const CLEAR: WeatherLook = { cloud: 0, rain: "none", snow: false, fog: 0 };
 
 /** Maps Open-Meteo's WMO codes to what the diorama draws. */
 export function weatherLook(code: number | undefined): WeatherLook {
@@ -49,12 +50,12 @@ export function weatherLook(code: number | undefined): WeatherLook {
   if (code === 2) return { ...CLEAR, cloud: 0.45 };
   if (code === 3) return { ...CLEAR, cloud: 0.9 };
   if (code === 45 || code === 48) return { ...CLEAR, cloud: 0.55, fog: code === 48 ? 0.9 : 0.65 };
-  if (code >= 51 && code <= 57) return { ...CLEAR, cloud: 0.85, rain: true };
-  if (code >= 61 && code <= 67) return { ...CLEAR, cloud: 0.95, rain: true };
+  if (code >= 51 && code <= 57) return { ...CLEAR, cloud: 0.85, rain: "drizzle" };
+  if (code >= 61 && code <= 67) return { ...CLEAR, cloud: 0.95, rain: "rain" };
   if (code >= 71 && code <= 77) return { ...CLEAR, cloud: 0.9, snow: true };
-  if (code >= 80 && code <= 82) return { ...CLEAR, cloud: 0.75, rain: true };
+  if (code >= 80 && code <= 82) return { ...CLEAR, cloud: 0.75, rain: "showers" };
   if (code === 85 || code === 86) return { ...CLEAR, cloud: 0.8, snow: true };
-  if (code >= 95) return { ...CLEAR, cloud: 1, rain: true, storm: true };
+  if (code >= 95) return { ...CLEAR, cloud: 1, rain: "storm" };
   return CLEAR;
 }
 
@@ -136,20 +137,22 @@ export function sceneState(position: SkyPosition, phase: number, overSky = false
   const overcast = weather.cloud * 0.65;
   const greyTop = mixHex("#101620", "#77828d", 1 - darkness);
   const greyBottom = mixHex("#1a222d", "#a7b0b9", 1 - darkness);
-  const stars = darkness * (1 - weather.cloud * 0.9);
+  const stormGrey = mixHex("#151a20", "#3a414a", 1 - darkness);
+  const storm = weather.rain === "storm" ? 0.4 : 0;
+  const stars = darkness * Math.max(0, 1 - weather.cloud * 1.15);
   const sunOpacity = clamp((elevation + 1) / 3) * Math.max(0, 1 - weather.cloud ** 2 * 1.25);
   // The moon fades in as the sun reaches the horizon and is brightest deep into the night.
   const moonOpacity = clamp((1 - elevation) / 5) * Math.max(0, 1 - weather.cloud ** 2 * 1.25);
   const cloudColour = mixHex("#eef2f7", "#1b2436", darkness);
-  const cloudShade = mixHex(cloudColour, greyTop, 0.5);
+  const cloudShade = mixHex(mixHex(cloudColour, greyTop, 0.5), stormGrey, storm);
   const cloudSheet = clamp((weather.cloud - 0.55) / 0.3);
   // Once the cover is solid, the puffs blend into the overcast sheet instead of floating on it.
   const puffColour = mixHex(cloudColour, cloudShade, cloudSheet * 0.85);
 
   return {
     ...colours,
-    top: mixHex(colours.top, greyTop, overcast),
-    bottom: mixHex(colours.bottom, greyBottom, overcast),
+    top: mixHex(mixHex(colours.top, greyTop, overcast), stormGrey, storm),
+    bottom: mixHex(mixHex(colours.bottom, greyBottom, overcast), stormGrey, storm),
     widgets: mixHex(overSky ? colours.widgets : colours.ground, greyTop, overSky ? overcast : 0),
     sun: {
       x: skyX(azimuth),
@@ -158,8 +161,8 @@ export function sceneState(position: SkyPosition, phase: number, overSky = false
     },
     moon: { ...moonPosition(hourAngle), opacity: moonOpacity, phase },
     stars,
-    birds: elevation > DAY_ELEVATION && weather.cloud < 0.8 && !weather.rain && !weather.snow,
-    bats: elevation < NIGHT_ELEVATION && !weather.rain && !weather.snow,
+    birds: elevation > DAY_ELEVATION && weather.cloud < 0.8 && weather.rain === "none" && !weather.snow,
+    bats: elevation < NIGHT_ELEVATION && weather.rain === "none" && !weather.snow,
     window: darkness,
     clouds: weather.cloud,
     cloudColour: puffColour,

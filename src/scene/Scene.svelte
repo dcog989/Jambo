@@ -1,5 +1,8 @@
 <script lang="ts">
+import Rain from "../bg/Rain.svelte";
+import Snow from "../bg/Snow.svelte";
 import type { WallpaperSample } from "../contrast/sample";
+import type { Effect } from "../model/types";
 import { HORIZON, sceneState } from "./scene";
 import { clockPosition, moonPhase, solarPosition } from "./solar";
 
@@ -13,12 +16,22 @@ const STAR_FIELD_HEIGHT = 340;
 const HOUSE_COLOUR = "#5f2b26";
 /** A shade of the house wall, dark enough to read as the door. */
 const DOOR_COLOUR = "#3f1b18";
-/** Precipitation falls this far before the pair of copies loops seamlessly. */
-const PRECIP_FALL = 200;
-const PRECIP_TOP = 184;
-const RAIN_DROPS = 28;
-const SNOW_FLAKES = 20;
-const COPY_OFFSETS = [0, 1];
+/** Unlit glass, so the windows read by day too. */
+const WINDOW_GLASS = "#243742";
+/** Preview starts from London when no weather city is set, so a chosen date moves the sun. */
+const PREVIEW_LOCATION = { latitude: 51.5, longitude: -0.13 };
+const PREVIEW_WEATHER = [
+  { code: 0, label: "Clear" },
+  { code: 1, label: "Mainly clear" },
+  { code: 2, label: "Partly cloudy" },
+  { code: 3, label: "Overcast" },
+  { code: 45, label: "Fog" },
+  { code: 51, label: "Drizzle" },
+  { code: 61, label: "Rain" },
+  { code: 71, label: "Snow" },
+  { code: 80, label: "Showers" },
+  { code: 95, label: "Storm" },
+];
 
 interface Flyer {
   id: number;
@@ -56,19 +69,6 @@ interface Cloud {
   delay: number;
 }
 
-interface Drop {
-  x: number;
-  y: number;
-  length: number;
-}
-
-interface Flake {
-  x: number;
-  y: number;
-  r: number;
-  delay: number;
-}
-
 const CLOUDS: Cloud[] = [
   { id: 0, x: 150, y: 128, scale: 0.9, duration: 62, delay: 0 },
   { id: 1, x: 420, y: 84, scale: 0.7, duration: 78, delay: 9 },
@@ -81,6 +81,7 @@ let {
   longitude,
   overSky = false,
   code,
+  ambient = "none",
   onsample,
 }: {
   latitude?: number;
@@ -89,21 +90,47 @@ let {
   overSky?: boolean;
   /** Current Open-Meteo weather code; absent draws clear weather. */
   code?: number;
+  /** The chosen ambient effect; its own rain or snow already covers the weather. */
+  ambient?: Effect;
   onsample: (sample: WallpaperSample) => void;
 } = $props();
 
 let at = $state(new Date());
 let reduced = $state(false);
+/** Dev-only overrides; null follows the real clock and weather. */
+let previewMinutes = $state<number | null>(null);
+let previewCode = $state<number | null>(null);
+
+const dev = import.meta.env.DEV;
+const previewing = $derived(previewMinutes !== null);
+const liveMinutes = $derived(at.getHours() * 60 + at.getMinutes());
+const shownMinutes = $derived(previewMinutes ?? liveMinutes);
+const shownCode = $derived(previewCode ?? code);
 
 const scene = $derived.by(() => {
+  const when =
+    previewMinutes === null
+      ? at
+      : new Date(at.getFullYear(), at.getMonth(), at.getDate(), Math.floor(previewMinutes / 60), previewMinutes % 60);
+  const previewLatitude = previewing && dev ? PREVIEW_LOCATION.latitude : undefined;
+  const previewLongitude = previewing && dev ? PREVIEW_LOCATION.longitude : undefined;
+  const latitudeUsed = latitude ?? previewLatitude;
+  const longitudeUsed = longitude ?? previewLongitude;
   const position =
-    latitude !== undefined && longitude !== undefined ? solarPosition(latitude, longitude, at) : clockPosition(at);
-  return sceneState(position, moonPhase(at), overSky, code);
+    latitudeUsed !== undefined && longitudeUsed !== undefined
+      ? solarPosition(latitudeUsed, longitudeUsed, when)
+      : clockPosition(when);
+  return sceneState(position, moonPhase(when), overSky, shownCode);
 });
 
 const stars = seededStars(STAR_COUNT);
-const rain = seededRain(RAIN_DROPS);
-const snow = seededSnow(SNOW_FLAKES);
+
+/** The app's own effects draw the precipitation; the diorama only supplies the weather. */
+const showRain = $derived(scene.rain !== "none" && ambient !== "rain");
+const showSnow = $derived(scene.snow && ambient !== "snow");
+const rainDensity = $derived(scene.rain === "drizzle" ? 0.8 : 1.7);
+/** The scene is bright from dawn to dusk, so the shared effect needs dark rain. */
+const paleScene = $derived(scene.window < 0.5);
 
 /** Offset of the shadow disc; the lit fraction follows the synodic cycle. */
 const moonShadow = $derived.by(() => {
@@ -176,23 +203,8 @@ function seededStars(count: number): Star[] {
   }));
 }
 
-function seededRain(count: number): Drop[] {
-  const random = seeded(0x7a1);
-  return Array.from({ length: count }, () => ({
-    x: random() * VIEW_WIDTH,
-    y: random() * PRECIP_FALL,
-    length: 10 + random() * 8,
-  }));
-}
-
-function seededSnow(count: number): Flake[] {
-  const random = seeded(0x5f10);
-  return Array.from({ length: count }, () => ({
-    x: random() * VIEW_WIDTH,
-    y: random() * PRECIP_FALL,
-    r: 1.2 + random() * 1.8,
-    delay: random() * 4,
-  }));
+function clockLabel(minutes: number): string {
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 </script>
 
@@ -266,6 +278,10 @@ function seededSnow(count: number): Flake[] {
     </g>
   {/if}
 
+  {#if scene.rain === "storm"}
+    <rect class="flash" width={VIEW_WIDTH} height={VIEW_HEIGHT} fill="#dfe6ff" />
+  {/if}
+
   <path d="M0 384 C 160 362 320 402 520 384 S 820 358 1000 386 L1000 560 L0 560 Z" fill={scene.ground} />
 
   <g transform="translate(540 258)" fill={HOUSE_COLOUR}>
@@ -273,6 +289,8 @@ function seededSnow(count: number): Flake[] {
     <rect x="0" y="62" width="130" height="64" />
     <path d="M-12 62 L65 4 L142 62 Z" />
     <rect x="52" y="100" width="26" height="26" fill={DOOR_COLOUR} />
+    <rect x="16" y="78" width="24" height="18" fill={WINDOW_GLASS} />
+    <rect x="90" y="78" width="24" height="18" fill={WINDOW_GLASS} />
     <rect x="16" y="78" width="24" height="18" fill="#ffce6b" style:opacity={scene.window} />
     <rect x="90" y="78" width="24" height="18" fill="#ffce6b" style:opacity={scene.window} />
   </g>
@@ -287,34 +305,6 @@ function seededSnow(count: number): Flake[] {
 
   {#if scene.fog > 0}
     <rect width={VIEW_WIDTH} height={VIEW_HEIGHT} fill="url(#scene-fog)" style:opacity={scene.fog} />
-  {/if}
-
-  {#if scene.rain}
-    <g class="rain">
-      {#each COPY_OFFSETS as copy (copy)}
-        <g transform={`translate(0 ${PRECIP_TOP - copy * PRECIP_FALL})`}>
-          <g class="fall">
-            {#each rain as drop, index (index)}
-              <line x1={drop.x} y1={drop.y} x2={drop.x - 4} y2={drop.y + drop.length} />
-            {/each}
-          </g>
-        </g>
-      {/each}
-    </g>
-  {/if}
-
-  {#if scene.snow}
-    <g class="snow">
-      {#each COPY_OFFSETS as copy (copy)}
-        <g transform={`translate(0 ${PRECIP_TOP - copy * PRECIP_FALL})`}>
-          <g class="fall">
-            {#each snow as flake, index (index)}
-              <circle class="flake" cx={flake.x} cy={flake.y} r={flake.r} style:animation-delay={`-${flake.delay}s`} />
-            {/each}
-          </g>
-        </g>
-      {/each}
-    </g>
   {/if}
 
   {#if scene.birds && !reduced}
@@ -334,13 +324,68 @@ function seededSnow(count: number): Flake[] {
       {#each BATS as bat (bat.id)}
         <g transform={`translate(0 ${bat.y})`}>
           <g class="flyer" style:animation-duration={`${bat.duration}s`} style:animation-delay={`${bat.delay}s`}>
-            <path class="bat" d="M-10 0 q 5 -8 10 -2 q 5 -6 10 2 q -5 4 -10 0 q -5 4 -10 0 z" />
+            <g transform="scale(0.85)">
+              <path
+                class="bat"
+                d="M -17 3 C -13 -5 -8 -8 -4 -3 C -2 -6 2 -6 4 -3 C 8 -8 13 -5 17 3 C 11 2 8 4 6 9 C 4 7 2 7 0 10 C -2 7 -4 7 -6 9 C -8 4 -11 2 -17 3 Z"
+              />
+            </g>
           </g>
         </g>
       {/each}
     </g>
   {/if}
 </svg>
+
+{#if showRain}
+  <Rain density={rainDensity} light={paleScene} />
+{/if}
+
+{#if showSnow}
+  <Snow />
+{/if}
+
+{#if dev}
+  <details class="preview">
+    <summary>Scene preview</summary>
+    <label>
+      Time
+      <input
+        type="range"
+        min="0"
+        max="1435"
+        step="5"
+        value={shownMinutes}
+        oninput={(event) => (previewMinutes = Number((event.currentTarget as HTMLInputElement).value))}
+      >
+      <output>{clockLabel(shownMinutes)}</output>
+    </label>
+    <label>
+      Weather
+      <select
+        value={previewCode === null ? "" : String(previewCode)}
+        onchange={(event) => {
+          const value = (event.currentTarget as HTMLSelectElement).value;
+          previewCode = value === "" ? null : Number(value);
+        }}
+      >
+        <option value="">Live</option>
+        {#each PREVIEW_WEATHER as item (item.code)}
+          <option value={String(item.code)}>{item.label}</option>
+        {/each}
+      </select>
+    </label>
+    <button
+      type="button"
+      onclick={() => {
+        previewMinutes = null;
+        previewCode = null;
+      }}
+    >
+      Live
+    </button>
+  </details>
+{/if}
 
 <style>
 .scene {
@@ -351,6 +396,65 @@ function seededSnow(count: number): Flake[] {
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+
+.preview {
+  position: fixed;
+  bottom: 1rem;
+  left: 1rem;
+  z-index: var(--layer-settings);
+  max-width: calc(100vw - 2rem);
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius-medium);
+  background: rgb(0 0 0 / 0.65);
+  color: #f2f2f2;
+  font-size: 0.75rem;
+  opacity: 0.55;
+  transition: opacity var(--hover-duration) ease;
+}
+
+.preview[open],
+.preview:hover,
+.preview:focus-within {
+  opacity: 1;
+}
+
+.preview summary {
+  cursor: pointer;
+}
+
+.preview[open] summary {
+  margin-bottom: 0.4rem;
+}
+
+.preview label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+
+.preview input,
+.preview select {
+  padding: 0.1rem 0.25rem;
+  font-size: 0.75rem;
+  color-scheme: dark;
+}
+
+.preview input[type="range"] {
+  width: 8rem;
+  padding: 0;
+}
+
+.preview output {
+  min-width: 2.6em;
+  font-variant-numeric: tabular-nums;
+}
+
+.preview button {
+  margin-top: 0.45rem;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.75rem;
 }
 
 .stars circle {
@@ -378,8 +482,8 @@ function seededSnow(count: number): Flake[] {
 }
 
 .bat {
-  fill: #b9c2d6;
-  animation: flap 0.45s ease-in-out infinite alternate;
+  fill: #2f3a52;
+  animation: bat-flap 0.55s ease-in-out infinite alternate;
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -388,31 +492,9 @@ function seededSnow(count: number): Flake[] {
   animation: drift 60s ease-in-out infinite alternate;
 }
 
-.rain line {
-  stroke: #cfe3f5;
-  stroke-width: 1.2;
-  stroke-linecap: round;
-  opacity: 0.6;
-}
-
-.snow .flake {
-  fill: #f4f8ff;
-  opacity: 0.85;
-  animation: sway 4s ease-in-out infinite alternate;
-}
-
-.fall {
-  animation-name: fall;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-}
-
-.rain .fall {
-  animation-duration: 0.9s;
-}
-
-.snow .fall {
-  animation-duration: 9s;
+.flash {
+  opacity: 0;
+  animation: flash 9s linear infinite;
 }
 
 @keyframes fly {
@@ -430,6 +512,15 @@ function seededSnow(count: number): Flake[] {
   }
   to {
     transform: scaleY(0.35);
+  }
+}
+
+@keyframes bat-flap {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0.55);
   }
 }
 
@@ -452,22 +543,25 @@ function seededSnow(count: number): Flake[] {
   }
 }
 
-/* Must match PRECIP_FALL, so the pair of copies loops without a seam. */
-@keyframes fall {
-  from {
-    transform: translateY(0);
+@keyframes flash {
+  0%,
+  86%,
+  89%,
+  93%,
+  100% {
+    opacity: 0;
   }
-  to {
-    transform: translateY(200px);
+  87% {
+    opacity: 0.55;
   }
-}
-
-@keyframes sway {
-  from {
-    transform: translateX(-6px);
+  88% {
+    opacity: 0.1;
   }
-  to {
-    transform: translateX(6px);
+  90% {
+    opacity: 0.35;
+  }
+  92% {
+    opacity: 0;
   }
 }
 
@@ -477,8 +571,7 @@ function seededSnow(count: number): Flake[] {
   .bird,
   .bat,
   .clouds .drift,
-  .fall,
-  .snow .flake {
+  .flash {
     animation: none;
   }
 }

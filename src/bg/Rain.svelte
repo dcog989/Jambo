@@ -1,9 +1,11 @@
 <script lang="ts">
 import { runCanvasLoop } from "./loop";
-import { createRain, type Raindrop, rainCount, stepRain, WIND } from "./rain";
+import { createRain, MAX_RAIN, type Raindrop, rainCount, stepRain, WIND } from "./rain";
 
 const STREAK_WIDTH = 4;
 const STREAK_HEIGHT = 64;
+
+let { density = 1, light = false }: { density?: number; light?: boolean } = $props();
 
 let canvas: HTMLCanvasElement | undefined = $state();
 
@@ -12,6 +14,9 @@ $effect(() => {
   const element = canvas;
   const context = element.getContext("2d");
   if (!context) return;
+  // Read the props here so a change restarts the loop with the new count and tone.
+  const amount = density;
+  const pale = light;
 
   let width = 0;
   let height = 0;
@@ -26,9 +31,16 @@ $effect(() => {
     const painter = sprite.getContext("2d");
     if (painter) {
       const gradient = painter.createLinearGradient(0, 0, 0, STREAK_HEIGHT);
-      gradient.addColorStop(0, "rgb(210 228 255 / 0)");
-      gradient.addColorStop(0.72, "rgb(210 228 255 / 0.5)");
-      gradient.addColorStop(1, "rgb(234 242 255 / 1)");
+      if (pale) {
+        // Dark streaks for a bright diorama sky; light streaks vanish against it.
+        gradient.addColorStop(0, "rgb(32 44 58 / 0)");
+        gradient.addColorStop(0.72, "rgb(38 52 68 / 0.55)");
+        gradient.addColorStop(1, "rgb(46 62 80 / 1)");
+      } else {
+        gradient.addColorStop(0, "rgb(210 228 255 / 0)");
+        gradient.addColorStop(0.72, "rgb(210 228 255 / 0.5)");
+        gradient.addColorStop(1, "rgb(234 242 255 / 1)");
+      }
       painter.fillStyle = gradient;
       painter.fillRect(0, 0, STREAK_WIDTH, STREAK_HEIGHT);
     }
@@ -42,7 +54,8 @@ $effect(() => {
     resize(nextWidth, nextHeight) {
       width = nextWidth;
       height = nextHeight;
-      drops = createRain(rainCount(width, height), width, height);
+      const count = Math.min(MAX_RAIN, Math.max(1, Math.round(rainCount(width, height) * amount)));
+      drops = createRain(count, width, height);
     },
     draw(dt) {
       context.clearRect(0, 0, width, height);
@@ -54,7 +67,7 @@ $effect(() => {
         const slant = Math.atan2(WIND, drop.speed);
         const cos = Math.cos(slant);
         const sin = Math.sin(slant);
-        context.globalAlpha = drop.alpha;
+        context.globalAlpha = Math.min(1, drop.alpha * (pale ? 2.6 : 1));
         context.setTransform(cos, sin, -sin, cos, drop.x, drop.y);
         context.drawImage(streak, -drop.width / 2, -drop.length, drop.width, drop.length);
       }
