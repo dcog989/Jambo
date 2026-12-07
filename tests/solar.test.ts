@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { clockPosition, moonPhase, solarPosition, sunAngles } from "../src/scene/solar";
+import { clockMoon, clockPosition, moonPhase, moonPosition, solarPosition, sunAngles } from "../src/scene/solar";
 
 function expectNear(actual: number, expected: number, tolerance: number): void {
   expect(Math.abs(actual - expected)).toBeLessThanOrEqual(tolerance);
@@ -52,6 +52,23 @@ describe("sunAngles", () => {
     const angles = sunAngles(51.5074, -0.1278, new Date("2024-06-21T00:00:00Z"));
     expect(angles.elevation).toBeLessThan(0);
     expectNear(angles.highest, 61.9, 0.5);
+  });
+});
+
+describe("moonPosition", () => {
+  it("crosses the horizon at the reported rise and set", () => {
+    const rise = moonPosition(51.5074, -0.1278, new Date("2026-12-07T06:42:00Z"));
+    const set = moonPosition(51.5074, -0.1278, new Date("2026-12-07T14:15:00Z"));
+    expectNear(rise.elevation, 0, 1);
+    expectNear(set.elevation, 0, 1);
+    expect(moonPosition(51.5074, -0.1278, new Date("2026-12-07T20:00:00Z")).elevation).toBeLessThan(-10);
+  });
+});
+
+describe("clockMoon", () => {
+  it("is up at night and down by day", () => {
+    expect(clockMoon(new Date(2026, 0, 1, 0, 0)).elevation).toBeGreaterThan(10);
+    expect(clockMoon(new Date(2026, 0, 1, 12, 0)).elevation).toBeLessThan(-10);
   });
 });
 

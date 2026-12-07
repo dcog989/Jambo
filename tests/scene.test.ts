@@ -1,23 +1,39 @@
 import { describe, expect, it } from "bun:test";
 import { mixHex, sceneState, weatherLook } from "../src/scene/scene";
-import { solarPosition } from "../src/scene/solar";
+import { moonPosition, solarPosition } from "../src/scene/solar";
 
 const LONDON = { latitude: 51.5074, longitude: -0.1278 };
 
 function stateAt(iso: string, phase = 0.5, overSky = false, code?: number) {
-  return sceneState(solarPosition(LONDON.latitude, LONDON.longitude, new Date(iso)), phase, overSky, code);
+  const at = new Date(iso);
+  return sceneState(
+    solarPosition(LONDON.latitude, LONDON.longitude, at),
+    moonPosition(LONDON.latitude, LONDON.longitude, at),
+    phase,
+    overSky,
+    code,
+  );
 }
 
 describe("sceneState", () => {
   it("shows the sun by day", () => {
     const day = stateAt("2026-06-21T12:00:00Z");
     expect(day.sun.opacity).toBe(1);
-    expect(day.moon.opacity).toBe(0);
     expect(day.stars).toBe(0);
   });
 
+  it("keeps the moon faint while it is up by day", () => {
+    const day = sceneState(
+      { elevation: 40, azimuth: 180, hourAngle: 0 },
+      { elevation: 30, azimuth: 180, hourAngle: 0 },
+      0.5,
+    );
+    expect(day.moon.opacity).toBeGreaterThan(0);
+    expect(day.moon.opacity).toBeLessThan(0.5);
+  });
+
   it("shows the moon and stars at night", () => {
-    const night = stateAt("2026-06-21T00:00:00Z");
+    const night = stateAt("2026-12-24T00:00:00Z");
     expect(night.sun.opacity).toBe(0);
     expect(night.moon.opacity).toBe(1);
     expect(night.stars).toBe(1);
@@ -32,10 +48,19 @@ describe("sceneState", () => {
     expect(dusk.moon.opacity).toBeLessThan(1);
   });
 
+  it("hides the moon below the horizon", () => {
+    const below = sceneState(
+      { elevation: -20, azimuth: 0, hourAngle: 180 },
+      { elevation: -5, azimuth: 270, hourAngle: 0 },
+      0.5,
+    );
+    expect(below.moon.opacity).toBe(0);
+  });
+
   it("moves the moon east to west across the night", () => {
-    const position = { elevation: -15, azimuth: 0, hourAngle: 90 };
-    const evening = sceneState(position, 0.5);
-    const morning = sceneState({ ...position, hourAngle: -90 }, 0.5);
+    const sun = { elevation: -15, azimuth: 0, hourAngle: 90 };
+    const evening = sceneState(sun, { elevation: 20, azimuth: 120, hourAngle: 0 }, 0.5);
+    const morning = sceneState(sun, { elevation: 20, azimuth: 240, hourAngle: 0 }, 0.5);
     expect(morning.moon.x).toBeGreaterThan(evening.moon.x);
   });
 
@@ -79,8 +104,8 @@ describe("sceneState", () => {
   });
 
   it("keeps the moon visible through overcast", () => {
-    const clear = stateAt("2026-06-21T00:00:00Z");
-    const overcast = stateAt("2026-06-21T00:00:00Z", 0.5, false, 3);
+    const clear = stateAt("2026-12-24T00:00:00Z");
+    const overcast = stateAt("2026-12-24T00:00:00Z", 0.5, false, 3);
 
     expect(overcast.moon.opacity).toBeGreaterThan(0.5);
     expect(overcast.moon.opacity).toBeLessThan(clear.moon.opacity);

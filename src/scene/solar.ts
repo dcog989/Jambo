@@ -17,7 +17,7 @@ export interface SkyPosition {
   elevation: number;
   /** Degrees clockwise from north. */
   azimuth: number;
-  /** Degrees from the meridian; negative before solar noon. */
+  /** Degrees from the meridian; negative before the body crosses it. */
   hourAngle: number;
 }
 
@@ -32,9 +32,44 @@ export function solarPosition(latitude: number, longitude: number, at: Date): Sk
   const rightAscension =
     Math.atan2(Math.cos(obliquity) * Math.sin(eclipticLongitude), Math.cos(eclipticLongitude)) * RADIANS;
   const declination = Math.asin(Math.sin(obliquity) * Math.sin(eclipticLongitude));
+  return skyPosition(rightAscension, declination, latitude, longitude, days);
+}
+
+/**
+ * Low-precision lunar position from the mean orbit plus its largest elliptic
+ * term; matches Open-Meteo's rise and set within a few minutes.
+ */
+export function moonPosition(latitude: number, longitude: number, at: Date): SkyPosition {
+  const days = at.getTime() / MS_PER_DAY + JULIAN_UNIX_EPOCH - JULIAN_J2000;
+  const meanLongitude = 218.316 + 13.176396 * days;
+  const anomaly = (134.963 + 13.064993 * days) * DEGREES;
+  const argument = (93.272 + 13.22935 * days) * DEGREES;
+  const eclipticLongitude = (meanLongitude + 6.289 * Math.sin(anomaly)) * DEGREES;
+  const eclipticLatitude = 5.128 * Math.sin(argument) * DEGREES;
+  const obliquity = (23.439 - 0.0000004 * days) * DEGREES;
+
+  const rightAscension =
+    Math.atan2(
+      Math.sin(eclipticLongitude) * Math.cos(obliquity) - Math.tan(eclipticLatitude) * Math.sin(obliquity),
+      Math.cos(eclipticLongitude),
+    ) * RADIANS;
+  const declination = Math.asin(
+    Math.sin(eclipticLatitude) * Math.cos(obliquity) +
+      Math.cos(eclipticLatitude) * Math.sin(obliquity) * Math.sin(eclipticLongitude),
+  );
+  return skyPosition(rightAscension, declination, latitude, longitude, days);
+}
+
+/** Shared hour angle, elevation and azimuth from equatorial coordinates. */
+function skyPosition(
+  rightAscension: number,
+  declination: number,
+  latitude: number,
+  longitude: number,
+  days: number,
+): SkyPosition {
   const sidereal = normalise360(280.46061837 + 360.98564736629 * days + longitude);
   const hourAngle = normalise180(sidereal - rightAscension);
-
   const latitudeRad = latitude * DEGREES;
   const hourAngleRad = hourAngle * DEGREES;
   const elevation =
@@ -50,7 +85,6 @@ export function solarPosition(latitude: number, longitude: number, at: Date): Sk
       RADIANS +
       180,
   );
-
   return { elevation, azimuth, hourAngle };
 }
 
@@ -62,6 +96,17 @@ export function clockPosition(at: Date): SkyPosition {
     elevation: Math.sin(Math.PI * travel) * 70,
     azimuth: 90 + travel * 180,
     hourAngle: (hours - 12) * 15,
+  };
+}
+
+/** Synthetic moon for a page without a weather location: up from 18:00 to 06:00. */
+export function clockMoon(at: Date): SkyPosition {
+  const hours = at.getHours() + at.getMinutes() / 60;
+  const travel = ((((hours - 18) % 24) + 24) % 24) / 12;
+  return {
+    elevation: Math.sin(Math.PI * travel) * 50,
+    azimuth: 90 + travel * 180,
+    hourAngle: (hours - 18) * 15,
   };
 }
 

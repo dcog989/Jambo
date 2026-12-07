@@ -5,10 +5,10 @@ import type { SkyPosition } from "./solar";
 export const HORIZON = 0.68;
 export const VIEW_WIDTH = 1000;
 export const VIEW_HEIGHT = 560;
-/** Highest the sun climbs, as a fraction of the view height. */
-const SUN_PEAK = 0.12;
-/** How high the moon arcs above the horizon. */
-const MOON_PEAK = 0.52;
+/** Highest a body climbs, as a fraction of the view height. */
+const SKY_PEAK = 0.12;
+/** The moon's opacity in full daylight, so its outline still reads against the sky. */
+const MOON_DAY_OPACITY = 0.3;
 
 export interface SceneState {
   top: string;
@@ -163,8 +163,14 @@ const SKY_STOPS: SkyStop[] = [
 ];
 
 /** Everything the SVG needs for one instant; `overSky` picks the tone behind the widgets. */
-export function sceneState(position: SkyPosition, phase: number, overSky = false, code?: number): SceneState {
-  const { elevation, azimuth, hourAngle } = position;
+export function sceneState(
+  sun: SkyPosition,
+  moon: SkyPosition,
+  phase: number,
+  overSky = false,
+  code?: number,
+): SceneState {
+  const { elevation, azimuth, hourAngle } = sun;
   const weather = weatherLook(code);
   const darkness = clamp((-elevation - 2) / 10);
   const colours = skyColours(elevation);
@@ -179,8 +185,10 @@ export function sceneState(position: SkyPosition, phase: number, overSky = false
   const sunOpacity = clamp((elevation + 1) / 3) * (1 - weather.cloud * 0.35);
   const sunCore = mixHex("#fff1b8", "#ccd1d6", weather.cloud);
   const sunGlow = mixHex("#ffd76a", "#aeb4ba", weather.cloud);
-  // The moon fades in as the sun reaches the horizon and stays visible through cloud, greyed.
-  const moonOpacity = clamp((1 - elevation) / 5) * (1 - weather.cloud * 0.35);
+  // The moon stays faintly visible above the horizon by day and brightens as the sun sets.
+  const night = clamp((1 - elevation) / 5);
+  const moonOpacity =
+    clamp((moon.elevation + 1) / 3) * (MOON_DAY_OPACITY + (1 - MOON_DAY_OPACITY) * night) * (1 - weather.cloud * 0.35);
   const moonCore = mixHex("#e9e4d0", "#b9bfc6", weather.cloud);
   const cloudColour = mixHex("#eef2f7", "#1b2436", darkness);
   const cloudShade = mixHex(mixHex(cloudColour, greyTop, 0.5), stormGrey, storm);
@@ -208,12 +216,18 @@ export function sceneState(position: SkyPosition, phase: number, overSky = false
     widgets: mixHex(overSky ? colours.widgets : colours.ground, greyTop, overSky ? overcast : 0),
     sun: {
       x: skyX(azimuth),
-      y: HORIZON - clamp(elevation / 90) * (HORIZON - SUN_PEAK),
+      y: HORIZON - clamp(elevation / 90) * (HORIZON - SKY_PEAK),
       opacity: sunOpacity,
       core: sunCore,
       glow: sunGlow,
     },
-    moon: { ...moonPosition(hourAngle), opacity: moonOpacity, phase, core: moonCore },
+    moon: {
+      x: skyX(moon.azimuth),
+      y: HORIZON - clamp(moon.elevation / 90) * (HORIZON - SKY_PEAK),
+      opacity: moonOpacity,
+      phase,
+      core: moonCore,
+    },
     stars,
     window: darkness,
     clouds: weather.cloud,
@@ -232,17 +246,6 @@ export function sceneState(position: SkyPosition, phase: number, overSky = false
 /** East-to-west travel as a 0–1 fraction of the view width. */
 function skyX(azimuth: number): number {
   return 0.1 + 0.8 * clamp((azimuth - 90) / 180);
-}
-
-/** The moon rises at dusk in the east and sets at dawn in the west. */
-function moonPosition(hourAngle: number): { x: number; y: number } {
-  const hours = 12 + hourAngle / 15;
-  const night = ((((hours - 18) % 24) + 24) % 24) / 12;
-  const travel = clamp(night);
-  return {
-    x: 0.1 + 0.8 * travel,
-    y: HORIZON - Math.sin(Math.PI * travel) * MOON_PEAK,
-  };
 }
 
 function skyColours(elevation: number): Pick<SceneState, "top" | "bottom" | "widgets" | "ground" | "silhouette"> {

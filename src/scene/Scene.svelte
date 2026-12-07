@@ -15,7 +15,7 @@ import {
   WIDE_CLOUD,
 } from "./clouds";
 import { HORIZON, sceneState, VIEW_HEIGHT, VIEW_WIDTH } from "./scene";
-import { clockPosition, moonPhase, solarPosition } from "./solar";
+import { clockMoon, clockPosition, moonPhase, moonPosition, solarPosition } from "./solar";
 import { crestY, GROUND_CREST, TREES } from "./trees";
 
 const MINUTE_MS = 60_000;
@@ -126,11 +126,15 @@ const scene = $derived.by(() => {
   const previewLongitude = previewing && dev ? PREVIEW_LOCATION.longitude : undefined;
   const latitudeUsed = latitude ?? previewLatitude;
   const longitudeUsed = longitude ?? previewLongitude;
-  const position =
+  const sun =
     latitudeUsed !== undefined && longitudeUsed !== undefined
       ? solarPosition(latitudeUsed, longitudeUsed, when)
       : clockPosition(when);
-  return sceneState(position, moonPhase(when), overSky, shownCode);
+  const moon =
+    latitudeUsed !== undefined && longitudeUsed !== undefined
+      ? moonPosition(latitudeUsed, longitudeUsed, when)
+      : clockMoon(when);
+  return sceneState(sun, moon, moonPhase(when), overSky, shownCode);
 });
 
 const stars = seededStars(STAR_COUNT);
