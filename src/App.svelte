@@ -665,7 +665,7 @@ async function resetAll(): Promise<void> {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
-    justify-content: flex-end;
+    justify-content: flex-start;
     /* Same gap as the widgets keep between themselves, so a hover zoom clears the quote. */
     gap: calc(1.5rem * max(var(--clock-size, 1), var(--weather-size, 1)));
     /* The row spans the page width; only its blocks should catch clicks. */
@@ -675,8 +675,11 @@ async function resetAll(): Promise<void> {
   .chrome .widgets {
     position: static;
     inset: auto;
+    flex: 0 0 auto;
     flex-wrap: wrap;
     justify-content: flex-end;
+    /* Keeps the weather and clock on the right on their own line after a wrap. */
+    margin-left: auto;
     pointer-events: auto;
   }
 }

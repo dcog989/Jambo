@@ -172,8 +172,9 @@ blockquote {
   .quote {
     position: static;
     inset: auto;
+    flex: 0 0 auto;
     width: min(26rem, 100%);
-    transform-origin: right bottom;
+    transform-origin: left bottom;
     pointer-events: auto;
   }
 }
