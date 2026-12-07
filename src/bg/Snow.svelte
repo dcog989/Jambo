@@ -4,6 +4,13 @@ import { createSnow, type Flake, snowCount, stepSnow } from "./snow";
 
 const SPRITE_PIXELS = 32;
 
+let {
+  floor,
+}: {
+  /** Ground line in px; flakes recycle there rather than at the viewport bottom. */
+  floor?: (width: number, height: number) => number;
+} = $props();
+
 let canvas: HTMLCanvasElement | undefined = $state();
 
 $effect(() => {
@@ -12,8 +19,11 @@ $effect(() => {
   const context = element.getContext("2d");
   if (!context) return;
 
+  const ground = floor;
+
   let width = 0;
   let height = 0;
+  let skyHeight = 0;
   let flakes: Flake[] = [];
   let sprite: HTMLCanvasElement | null = null;
 
@@ -44,11 +54,12 @@ $effect(() => {
     resize(nextWidth, nextHeight) {
       width = nextWidth;
       height = nextHeight;
-      flakes = createSnow(snowCount(width, height), width, height);
+      skyHeight = Math.max(1, Math.round(ground ? ground(nextWidth, nextHeight) : nextHeight));
+      flakes = createSnow(snowCount(width, skyHeight), width, skyHeight);
     },
     draw(dt) {
       context.clearRect(0, 0, width, height);
-      stepSnow(flakes, dt, width, height);
+      stepSnow(flakes, dt, width, skyHeight);
       if (!sprite) return;
 
       for (const flake of flakes) {

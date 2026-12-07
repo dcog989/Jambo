@@ -2,21 +2,25 @@
 import Rain from "../bg/Rain.svelte";
 import Snow from "../bg/Snow.svelte";
 import type { WallpaperSample } from "../contrast/sample";
-import { HORIZON, sceneState } from "./scene";
+import {
+  BILLOWY_CLOUD,
+  type CloudShape,
+  HUGE_CLOUD,
+  LONG_CLOUD,
+  PUFFY_CLOUD,
+  ROUND_CLOUD,
+  SHORT_CLOUD,
+  SMALL_CLOUD,
+  STRETCH_CLOUD,
+  WIDE_CLOUD,
+} from "./clouds";
+import { HORIZON, sceneState, VIEW_HEIGHT, VIEW_WIDTH } from "./scene";
 import { clockPosition, moonPhase, solarPosition } from "./solar";
 
-const VIEW_WIDTH = 1000;
-const VIEW_HEIGHT = 560;
 const MINUTE_MS = 60_000;
 const MOON_RADIUS = 15;
 const STAR_COUNT = 54;
 const STAR_FIELD_HEIGHT = 340;
-/** Brick red reads as a house against both the day ground and the night silhouette. */
-const HOUSE_COLOUR = "#5f2b26";
-/** A shade of the house wall, dark enough to read as the door. */
-const DOOR_COLOUR = "#3f1b18";
-/** Unlit glass, so the windows read by day too. */
-const WINDOW_GLASS = "#243742";
 /** Preview starts from London when no weather city is set, so a chosen date moves the sun. */
 const PREVIEW_LOCATION = { latitude: 51.5, longitude: -0.13 };
 const PREVIEW_WEATHER = [
@@ -32,47 +36,46 @@ const PREVIEW_WEATHER = [
   { code: 95, label: "Storm" },
 ];
 
-interface Flyer {
-  id: number;
-  delay: number;
-  duration: number;
-  y: number;
-}
-
-const BIRDS: Flyer[] = [
-  { id: 0, delay: 0, duration: 46, y: 108 },
-  { id: 1, delay: -12, duration: 39, y: 172 },
-  { id: 2, delay: -24, duration: 52, y: 132 },
-  { id: 3, delay: -33, duration: 43, y: 212 },
-];
-
-const BATS: Flyer[] = [
-  { id: 0, delay: -4, duration: 26, y: 100 },
-  { id: 1, delay: -15, duration: 33, y: 156 },
-  { id: 2, delay: -22, duration: 29, y: 214 },
-];
-
 interface Star {
   x: number;
   y: number;
   r: number;
   delay: number;
+  duration: number;
 }
 
 interface Cloud {
   id: number;
-  x: number;
   y: number;
-  scale: number;
-  duration: number;
-  delay: number;
+  width: number;
+  shape: CloudShape;
+  /** Start along the wrap path, 0–1, so the puffs stay spread. */
+  phase: number;
 }
 
+const CLOUD_UNITS = 100;
+/** Wrap path across the view, in view units; clouds re-enter from the left. */
+const CLOUD_START = -200;
+const CLOUD_TRAVEL = 1400;
+/** Drift in view units per second: a barely-there breeze plus one unit per km/h of wind. */
+const CLOUD_BREEZE = 2;
+const CLOUD_WIND_FACTOR = 1.1;
+
+/** Screen y of the ground crest for a viewport, matching the scene's bottom-aligned slice. */
+const groundLine = (width: number, height: number) =>
+  height - (VIEW_HEIGHT - HORIZON * VIEW_HEIGHT) * Math.max(width / VIEW_WIDTH, height / VIEW_HEIGHT);
+
+/** Slots in reveal order; phases follow a binary sequence, so any count spreads evenly round the wrap. */
 const CLOUDS: Cloud[] = [
-  { id: 0, x: 150, y: 128, scale: 0.9, duration: 62, delay: 0 },
-  { id: 1, x: 420, y: 84, scale: 0.7, duration: 78, delay: 9 },
-  { id: 2, x: 720, y: 138, scale: 1, duration: 70, delay: 21 },
-  { id: 3, x: 860, y: 150, scale: 0.7, duration: 84, delay: 33 },
+  { id: 0, y: 62, width: 100, shape: SMALL_CLOUD, phase: 0.5 },
+  { id: 1, y: 55, width: 130, shape: BILLOWY_CLOUD, phase: 0.25 },
+  { id: 2, y: 70, width: 145, shape: PUFFY_CLOUD, phase: 0.75 },
+  { id: 3, y: 118, width: 145, shape: WIDE_CLOUD, phase: 0.125 },
+  { id: 4, y: 135, width: 100, shape: SHORT_CLOUD, phase: 0.625 },
+  { id: 5, y: 182, width: 95, shape: ROUND_CLOUD, phase: 0.375 },
+  { id: 6, y: 132, width: 125, shape: LONG_CLOUD, phase: 0.875 },
+  { id: 7, y: 95, width: 150, shape: HUGE_CLOUD, phase: 0.0625 },
+  { id: 8, y: 150, width: 120, shape: STRETCH_CLOUD, phase: 0.5625 },
 ];
 
 let {
@@ -80,6 +83,7 @@ let {
   longitude,
   overSky = false,
   code,
+  wind,
   onsample,
 }: {
   latitude?: number;
@@ -88,6 +92,8 @@ let {
   overSky?: boolean;
   /** Current Open-Meteo weather code; absent draws clear weather. */
   code?: number;
+  /** Wind speed in km/h, setting how fast the clouds drift. */
+  wind?: number;
   onsample: (sample: WallpaperSample) => void;
 } = $props();
 
@@ -96,12 +102,16 @@ let reduced = $state(false);
 /** Dev-only overrides; null follows the real clock and weather. */
 let previewMinutes = $state<number | null>(null);
 let previewCode = $state<number | null>(null);
+let previewWind = $state<number | null>(null);
 
 const dev = import.meta.env.DEV;
 const previewing = $derived(previewMinutes !== null);
 const liveMinutes = $derived(at.getHours() * 60 + at.getMinutes());
 const shownMinutes = $derived(previewMinutes ?? liveMinutes);
 const shownCode = $derived(previewCode ?? code);
+const shownWind = $derived(previewWind ?? wind ?? 0);
+/** Seconds for a cloud to cross the wrap path. */
+const cloudDuration = $derived(CLOUD_TRAVEL / (CLOUD_BREEZE + CLOUD_WIND_FACTOR * Math.max(0, shownWind)));
 
 const scene = $derived.by(() => {
   const when =
@@ -128,10 +138,19 @@ const rainDensity = $derived(scene.rain === "drizzle" ? 0.8 : 1.7);
 /** The scene is bright from dawn to dusk, so the shared effect needs dark rain. */
 const paleScene = $derived(scene.window < 0.5);
 
-/** Offset of the shadow disc; the lit fraction follows the synodic cycle. */
-const moonShadow = $derived.by(() => {
+/**
+ * Terminator as a half-ellipse: its semi-minor axis shrinks to nothing at the
+ * quarters (straight edge) and matches the disc at new and full.
+ */
+const moonShape = $derived.by(() => {
   const lit = (1 - Math.cos(2 * Math.PI * scene.moon.phase)) / 2;
-  return 2 * MOON_RADIUS * lit * (scene.moon.phase < 0.5 ? -1 : 1);
+  return {
+    rx: MOON_RADIUS * Math.abs(2 * lit - 1),
+    /** A gibbous moon fills past the centre; a crescent stops short of it. */
+    sweep: lit > 0.5 ? 1 : 0,
+    /** Waxing nights light the right limb, waning nights the left. */
+    waxing: scene.moon.phase <= 0.5,
+  };
 });
 
 $effect(() => {
@@ -194,8 +213,10 @@ function seededStars(count: number): Star[] {
   return Array.from({ length: count }, () => ({
     x: random() * VIEW_WIDTH,
     y: random() * STAR_FIELD_HEIGHT,
-    r: 0.5 + random() * 1.1,
+    // Squared roll keeps most stars as pinpricks and a few a touch brighter.
+    r: 0.15 + random() ** 2 * 0.85,
     delay: random() * 6,
+    duration: 2.5 + random() * 4,
   }));
 }
 
@@ -212,16 +233,19 @@ function clockLabel(minutes: number): string {
       <stop offset="1" stop-color={scene.bottom} />
     </linearGradient>
     <radialGradient id="scene-sun">
-      <stop offset="0" stop-color="#fff6cf" />
-      <stop offset="0.45" stop-color="#ffd76a" />
-      <stop offset="1" stop-color="#ffb340" stop-opacity="0" />
+      <stop offset="0" stop-color={scene.sun.core} />
+      <stop offset="0.45" stop-color={scene.sun.glow} />
+      <stop offset="1" stop-color={scene.sun.glow} stop-opacity="0" />
     </radialGradient>
     <linearGradient id="scene-fog" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0.25" stop-color="#c7d2dc" stop-opacity="0" />
-      <stop offset="0.52" stop-color="#c7d2dc" stop-opacity="0.9" />
-      <stop offset="0.78" stop-color="#c7d2dc" stop-opacity="0.45" />
-      <stop offset="1" stop-color="#c7d2dc" stop-opacity="0" />
+      <stop offset="0.1" stop-color={scene.fogColour} stop-opacity="0" />
+      <stop offset="0.45" stop-color={scene.fogColour} stop-opacity="0.95" />
+      <stop offset="0.75" stop-color={scene.fogColour} stop-opacity="0.6" />
+      <stop offset="1" stop-color={scene.fogColour} stop-opacity="0.15" />
     </linearGradient>
+    <filter id="scene-snow-soft" x="-5%" y="-200%" width="110%" height="500%">
+      <feGaussianBlur stdDeviation="1.6" />
+    </filter>
   </defs>
 
   <rect width={VIEW_WIDTH} height={VIEW_HEIGHT} fill="url(#scene-sky)" />
@@ -229,7 +253,14 @@ function clockLabel(minutes: number): string {
   {#if scene.stars > 0}
     <g class="stars" style:opacity={scene.stars}>
       {#each stars as star, index (index)}
-        <circle class:twinkle={!reduced} cx={star.x} cy={star.y} r={star.r} style:animation-delay={`-${star.delay}s`} />
+        <circle
+          class:twinkle={!reduced}
+          cx={star.x}
+          cy={star.y}
+          r={star.r}
+          style:animation-delay={`-${star.delay}s`}
+          style:animation-duration={`${star.duration}s`}
+        />
       {/each}
     </g>
   {/if}
@@ -238,36 +269,44 @@ function clockLabel(minutes: number): string {
 
   <g style:opacity={scene.sun.opacity}>
     <circle cx={scene.sun.x * VIEW_WIDTH} cy={scene.sun.y * VIEW_HEIGHT} r="64" fill="url(#scene-sun)" />
-    <circle cx={scene.sun.x * VIEW_WIDTH} cy={scene.sun.y * VIEW_HEIGHT} r="24" fill="#fff1b8" />
+    <circle cx={scene.sun.x * VIEW_WIDTH} cy={scene.sun.y * VIEW_HEIGHT} r="24" fill={scene.sun.core} />
   </g>
 
   <mask id="scene-moon" maskUnits="userSpaceOnUse" x="0" y="0" width={VIEW_WIDTH} height={VIEW_HEIGHT}>
-    <rect width={VIEW_WIDTH} height={VIEW_HEIGHT} fill="#fff" />
-    <circle
-      cx={scene.moon.x * VIEW_WIDTH}
-      cy={scene.moon.y * VIEW_HEIGHT}
-      r={MOON_RADIUS}
-      fill="#000"
-      transform={`translate(${moonShadow} 0)`}
-    />
+    <rect width={VIEW_WIDTH} height={VIEW_HEIGHT} fill="#000" />
+    <g
+      transform={`translate(${scene.moon.x * VIEW_WIDTH} ${scene.moon.y * VIEW_HEIGHT}) scale(${moonShape.waxing ? 1 : -1} 1)`}
+    >
+      <path
+        d={`M 0 ${-MOON_RADIUS} A ${MOON_RADIUS} ${MOON_RADIUS} 0 0 1 0 ${MOON_RADIUS} A ${moonShape.rx} ${MOON_RADIUS} 0 0 ${moonShape.sweep} 0 ${-MOON_RADIUS} Z`}
+        fill="#fff"
+      />
+    </g>
   </mask>
   <circle
     cx={scene.moon.x * VIEW_WIDTH}
     cy={scene.moon.y * VIEW_HEIGHT}
     r={MOON_RADIUS}
-    fill="#e9e4d0"
+    fill={scene.moon.core}
     mask="url(#scene-moon)"
     style:opacity={scene.moon.opacity}
   />
 
   {#if scene.clouds > 0}
-    <g class="clouds" fill={scene.cloudColour} style:opacity={scene.clouds}>
-      {#each CLOUDS as cloud (cloud.id)}
-        <g transform={`translate(${cloud.x} ${cloud.y}) scale(${cloud.scale})`}>
-          <g class="drift" style:animation-duration={`${cloud.duration}s`} style:animation-delay={`-${cloud.delay}s`}>
-            <path
-              d="M -68 18 C -84 18 -88 0 -72 -8 C -78 -30 -52 -42 -36 -28 C -30 -50 2 -56 14 -34 C 24 -52 56 -46 58 -24 C 80 -28 90 -6 74 4 C 82 10 76 18 64 18 C 28 23 -32 23 -68 18 Z"
-            />
+    <g class="clouds" style:opacity={scene.clouds}>
+      {#each CLOUDS.slice(0, scene.cloudCount) as cloud (cloud.id)}
+        <g transform={`translate(${CLOUD_START + (reduced ? cloud.phase * CLOUD_TRAVEL : 0)} ${cloud.y})`}>
+          <g
+            class="drift"
+            style={`--cloud-travel: ${CLOUD_TRAVEL}px; animation-duration: ${cloudDuration}s; animation-delay: ${-cloud.phase * cloudDuration}s`}
+          >
+            <g transform={`scale(${cloud.width / CLOUD_UNITS})`}>
+              <path d={cloud.shape.shade} fill={scene.cloudUnder} />
+              <path d={cloud.shape.body} fill={scene.cloudColour} />
+              {#each cloud.shape.details as detail, index (index)}
+                <path d={detail} fill={scene.cloudUnder} />
+              {/each}
+            </g>
           </g>
         </g>
       {/each}
@@ -278,67 +317,48 @@ function clockLabel(minutes: number): string {
     <rect class="flash" width={VIEW_WIDTH} height={VIEW_HEIGHT} fill="#dfe6ff" />
   {/if}
 
-  <path d="M0 384 C 160 362 320 402 520 384 S 820 358 1000 386 L1000 560 L0 560 Z" fill={scene.ground} />
+  <path d="M0 392 C 250 374 750 374 1000 392 L1000 560 L0 560 Z" fill={scene.ground} />
 
-  <g transform="translate(540 258)" fill={HOUSE_COLOUR}>
-    <rect x="101" y="14" width="13" height="34" />
-    <rect x="0" y="62" width="130" height="64" />
-    <path d="M-12 62 L65 4 L142 62 Z" />
-    <rect x="52" y="100" width="26" height="26" fill={DOOR_COLOUR} />
-    <rect x="16" y="78" width="24" height="18" fill={WINDOW_GLASS} />
-    <rect x="90" y="78" width="24" height="18" fill={WINDOW_GLASS} />
-    <rect x="16" y="78" width="24" height="18" fill="#ffce6b" style:opacity={scene.window} />
-    <rect x="90" y="78" width="24" height="18" fill="#ffce6b" style:opacity={scene.window} />
+  {#if scene.snow}
+    <path class="snow-cap" d="M0 392 C 250 374 750 374 1000 392" filter="url(#scene-snow-soft)" />
+  {/if}
+
+  <!-- Three distinct silhouettes (leaning, upright, round), each scaled so the trunk meets the crest. -->
+  <g transform="translate(150 298) scale(0.6)" fill={scene.silhouette}>
+    <rect x="-5" y="104" width="10" height="40" />
+    <circle cx="-4" cy="92" r="30" />
+    <circle cx="-24" cy="116" r="18" />
+    <circle cx="14" cy="112" r="20" />
+    <circle cx="-8" cy="64" r="22" />
   </g>
 
-  <g transform="translate(790 240)" fill={scene.silhouette}>
-    <rect x="-6" y="98" width="14" height="46" />
-    <circle cx="1" cy="82" r="44" />
-    <circle cx="-26" cy="104" r="28" />
-    <circle cx="28" cy="106" r="30" />
-    <circle cx="0" cy="50" r="30" />
+  <g transform="translate(290 277) scale(0.72)" fill={scene.silhouette}>
+    <rect x="-4" y="112" width="9" height="32" />
+    <circle cx="0" cy="100" r="24" />
+    <circle cx="-16" cy="118" r="15" />
+    <circle cx="16" cy="120" r="16" />
+    <circle cx="0" cy="76" r="20" />
+    <circle cx="1" cy="52" r="16" />
+  </g>
+
+  <g transform="translate(790 305) scale(0.55)" fill={scene.silhouette}>
+    <rect x="-5" y="112" width="10" height="32" />
+    <circle cx="0" cy="98" r="30" />
+    <circle cx="-18" cy="116" r="18" />
+    <circle cx="18" cy="116" r="18" />
   </g>
 
   {#if scene.fog > 0}
     <rect width={VIEW_WIDTH} height={VIEW_HEIGHT} fill="url(#scene-fog)" style:opacity={scene.fog} />
   {/if}
-
-  {#if scene.birds && !reduced}
-    <g class="birds">
-      {#each BIRDS as bird (bird.id)}
-        <g transform={`translate(0 ${bird.y})`}>
-          <g class="flyer" style:animation-duration={`${bird.duration}s`} style:animation-delay={`${bird.delay}s`}>
-            <path class="bird" d="M-11 0 Q -5 -8 0 0 Q 5 -8 11 0" />
-          </g>
-        </g>
-      {/each}
-    </g>
-  {/if}
-
-  {#if scene.bats && !reduced}
-    <g class="bats">
-      {#each BATS as bat (bat.id)}
-        <g transform={`translate(0 ${bat.y})`}>
-          <g class="flyer" style:animation-duration={`${bat.duration}s`} style:animation-delay={`${bat.delay}s`}>
-            <g transform="scale(0.85)">
-              <path
-                class="bat"
-                d="M -17 3 C -13 -5 -8 -8 -4 -3 C -2 -6 2 -6 4 -3 C 8 -8 13 -5 17 3 C 11 2 8 4 6 9 C 4 7 2 7 0 10 C -2 7 -4 7 -6 9 C -8 4 -11 2 -17 3 Z"
-              />
-            </g>
-          </g>
-        </g>
-      {/each}
-    </g>
-  {/if}
 </svg>
 
 {#if showRain}
-  <Rain density={rainDensity} light={paleScene} />
+  <Rain density={rainDensity} light={paleScene} floor={groundLine} />
 {/if}
 
 {#if showSnow}
-  <Snow />
+  <Snow floor={groundLine} />
 {/if}
 
 {#if dev}
@@ -371,11 +391,24 @@ function clockLabel(minutes: number): string {
         {/each}
       </select>
     </label>
+    <label>
+      Wind
+      <input
+        type="range"
+        min="0"
+        max="80"
+        step="5"
+        value={shownWind}
+        oninput={(event) => (previewWind = Number((event.currentTarget as HTMLInputElement).value))}
+      >
+      <output>{shownWind} km/h</output>
+    </label>
     <button
       type="button"
       onclick={() => {
         previewMinutes = null;
         previewCode = null;
+        previewWind = null;
       }}
     >
       Live
@@ -458,66 +491,29 @@ function clockLabel(minutes: number): string {
 }
 
 .stars circle.twinkle {
-  animation: twinkle 5s ease-in-out infinite;
+  animation-name: twinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
 }
 
-.flyer {
-  animation-name: fly;
+.clouds .drift {
+  animation-name: drift;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
 }
 
-.bird {
+.snow-cap {
   fill: none;
-  stroke: #263238;
-  stroke-width: 2;
+  stroke: #f6faff;
+  stroke-width: 10;
   stroke-linecap: round;
-  animation: flap 0.9s ease-in-out infinite alternate;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.bat {
-  fill: #2f3a52;
-  animation: bat-flap 0.55s ease-in-out infinite alternate;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.clouds .drift {
-  animation: drift 60s ease-in-out infinite alternate;
+  stroke-opacity: 0.85;
+  animation: settle 50s ease-out forwards;
 }
 
 .flash {
   opacity: 0;
   animation: flash 9s linear infinite;
-}
-
-@keyframes fly {
-  from {
-    transform: translate(-160px, 0);
-  }
-  to {
-    transform: translate(1160px, 0);
-  }
-}
-
-@keyframes flap {
-  from {
-    transform: scaleY(1);
-  }
-  to {
-    transform: scaleY(0.35);
-  }
-}
-
-@keyframes bat-flap {
-  from {
-    transform: scaleY(1);
-  }
-  to {
-    transform: scaleY(0.55);
-  }
 }
 
 @keyframes twinkle {
@@ -526,16 +522,22 @@ function clockLabel(minutes: number): string {
     opacity: 1;
   }
   50% {
-    opacity: 0.35;
+    opacity: 0.65;
   }
 }
 
 @keyframes drift {
   from {
-    transform: translateX(-18px);
+    transform: translateX(0);
   }
   to {
-    transform: translateX(18px);
+    transform: translateX(var(--cloud-travel));
+  }
+}
+
+@keyframes settle {
+  from {
+    stroke-width: 0;
   }
 }
 
@@ -563,10 +565,8 @@ function clockLabel(minutes: number): string {
 
 @media (prefers-reduced-motion: reduce) {
   .stars circle.twinkle,
-  .flyer,
-  .bird,
-  .bat,
   .clouds .drift,
+  .snow-cap,
   .flash {
     animation: none;
   }

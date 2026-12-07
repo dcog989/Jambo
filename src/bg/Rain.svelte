@@ -5,7 +5,16 @@ import { createRain, MAX_RAIN, type Raindrop, rainCount, stepRain, WIND } from "
 const STREAK_WIDTH = 4;
 const STREAK_HEIGHT = 64;
 
-let { density = 1, light = false }: { density?: number; light?: boolean } = $props();
+let {
+  density = 1,
+  light = false,
+  floor,
+}: {
+  density?: number;
+  light?: boolean;
+  /** Ground line in px; drops recycle there rather than at the viewport bottom. */
+  floor?: (width: number, height: number) => number;
+} = $props();
 
 let canvas: HTMLCanvasElement | undefined = $state();
 
@@ -17,9 +26,11 @@ $effect(() => {
   // Read the props here so a change restarts the loop with the new count and tone.
   const amount = density;
   const pale = light;
+  const ground = floor;
 
   let width = 0;
   let height = 0;
+  let skyHeight = 0;
   let drops: Raindrop[] = [];
   let streak: HTMLCanvasElement | null = null;
 
@@ -54,12 +65,13 @@ $effect(() => {
     resize(nextWidth, nextHeight) {
       width = nextWidth;
       height = nextHeight;
-      const count = Math.min(MAX_RAIN, Math.max(1, Math.round(rainCount(width, height) * amount)));
-      drops = createRain(count, width, height);
+      skyHeight = Math.max(1, Math.round(ground ? ground(nextWidth, nextHeight) : nextHeight));
+      const count = Math.min(MAX_RAIN, Math.max(1, Math.round(rainCount(width, skyHeight) * amount)));
+      drops = createRain(count, width, skyHeight);
     },
     draw(dt) {
       context.clearRect(0, 0, width, height);
-      stepRain(drops, dt, width, height);
+      stepRain(drops, dt, width, skyHeight);
       if (!streak) return;
 
       for (const drop of drops) {

@@ -48,10 +48,41 @@ export interface Place {
 
 const defaultFetcher: Fetcher = (url) => fetch(url);
 
+/** Open-Meteo returns its own region names, so common country spellings need aliases. */
+const COUNTRY_ALIASES: Record<string, string[]> = {
+  uk: ["gb", "united kingdom"],
+  gb: ["united kingdom"],
+  usa: ["us", "united states"],
+  us: ["united states"],
+};
+
+const REGION_FIELDS = ["country_code", "country", "admin1", "admin2", "admin3"] as const;
+
+/** Tokens tried as a name before the rest is read as region filters; keeps a typo'd query cheap. */
+const MAX_NAME_TOKENS = 4;
+
+/**
+ * Open-Meteo matches the whole `name` against one place name, so "Topsham, Devon, UK"
+ * or "Topsham UK" find nothing. Try the longest name first, then retry with the
+ * trailing words treated as region filters.
+ */
 export async function geocodeCity(query: string, fetcher: Fetcher = defaultFetcher): Promise<Place> {
+  const tokens = query.split(/[\s,]+/).filter(Boolean);
+
+  for (let length = Math.min(tokens.length, MAX_NAME_TOKENS); length > 0; length -= 1) {
+    const results = await searchPlaces(tokens.slice(0, length).join(" "), fetcher);
+    const filters = tokens.slice(length);
+    const match = filters.length > 0 ? results.find((candidate) => matchesRegion(candidate, filters)) : results[0];
+    if (match) return toPlace(match);
+  }
+
+  throw new Error(t("noMatchingCity"));
+}
+
+async function searchPlaces(name: string, fetcher: Fetcher): Promise<unknown[]> {
   const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
-  url.searchParams.set("name", query.trim());
-  url.searchParams.set("count", "1");
+  url.searchParams.set("name", name);
+  url.searchParams.set("count", "10");
   url.searchParams.set("language", language());
   url.searchParams.set("format", "json");
 
@@ -59,7 +90,10 @@ export async function geocodeCity(query: string, fetcher: Fetcher = defaultFetch
   if (!response.ok) throw new Error(t("citySearchFailed"));
 
   const data = await response.json();
-  const result = isRecord(data) && Array.isArray(data.results) ? data.results[0] : undefined;
+  return isRecord(data) && Array.isArray(data.results) ? data.results : [];
+}
+
+function toPlace(result: unknown): Place {
   if (
     !isRecord(result) ||
     typeof result.latitude !== "number" ||
@@ -75,6 +109,22 @@ export async function geocodeCity(query: string, fetcher: Fetcher = defaultFetch
     longitude: result.longitude,
     place: country ? `${result.name}, ${country}` : result.name,
   };
+}
+
+/** True when every filter word names a region of the candidate, e.g. Devon, UK. */
+function matchesRegion(candidate: unknown, filters: string[]): boolean {
+  if (!isRecord(candidate)) return false;
+
+  const words = REGION_FIELDS.flatMap((key) => {
+    const value = candidate[key];
+    return typeof value === "string" ? value.toLowerCase().split(/\s+/) : [];
+  });
+
+  return filters.every((filter) => {
+    const wanted = filter.toLowerCase();
+    const aliases = [wanted, ...(COUNTRY_ALIASES[wanted] ?? [])];
+    return aliases.some((alias) => words.includes(alias));
+  });
 }
 
 export async function fetchWeather(

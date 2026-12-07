@@ -3,12 +3,12 @@ import type { SkyPosition } from "./solar";
 
 /** Fraction of the view height where the ground meets the sky. */
 export const HORIZON = 0.68;
+export const VIEW_WIDTH = 1000;
+export const VIEW_HEIGHT = 560;
 /** Highest the sun climbs, as a fraction of the view height. */
 const SUN_PEAK = 0.12;
 /** How high the moon arcs above the horizon. */
 const MOON_PEAK = 0.52;
-const DAY_ELEVATION = 8;
-const NIGHT_ELEVATION = -6;
 
 export interface SceneState {
   top: string;
@@ -17,19 +17,23 @@ export interface SceneState {
   widgets: string;
   ground: string;
   silhouette: string;
-  sun: { x: number; y: number; opacity: number };
-  moon: { x: number; y: number; opacity: number; phase: number };
+  sun: { x: number; y: number; opacity: number; core: string; glow: string };
+  moon: { x: number; y: number; opacity: number; phase: number; core: string };
   stars: number;
-  birds: boolean;
-  bats: boolean;
   window: number;
   clouds: number;
+  /** How many of the cloud slots the current weather fills. */
+  cloudCount: number;
   cloudColour: string;
+  /** Shading under each cloud, darker than its body. */
+  cloudUnder: string;
   cloudShade: string;
   cloudSheet: number;
   rain: Precipitation;
   snow: boolean;
   fog: number;
+  /** Grey the fog washes the scene with, dark at night. */
+  fogColour: string;
 }
 
 export type Precipitation = "none" | "drizzle" | "rain" | "showers" | "storm";
@@ -43,13 +47,37 @@ export interface WeatherLook {
 
 const CLEAR: WeatherLook = { cloud: 0, rain: "none", snow: false, fog: 0 };
 
+/** Deep slate the puffs darken towards as the rain gets heavier. */
+const STORM_CLOUD = "#121821";
+
+/** How far each weather tier drags the cloud tone down. */
+const RAIN_TONE: Record<Precipitation, number> = {
+  none: 0,
+  drizzle: 0.22,
+  showers: 0.3,
+  rain: 0.48,
+  storm: 0.72,
+};
+
+/** Extra slots each rain tier fills on top of the cloud cover. */
+const CLOUD_EXTRA: Record<Precipitation, number> = {
+  none: 0,
+  drizzle: 1,
+  showers: 1,
+  rain: 2,
+  storm: 2,
+};
+
+/** Slots the scene can draw; the weather never asks for more. */
+const CLOUD_SLOTS = 9;
+
 /** Maps Open-Meteo's WMO codes to what the diorama draws. */
 export function weatherLook(code: number | undefined): WeatherLook {
   if (code === undefined || code === 0) return CLEAR;
   if (code === 1) return { ...CLEAR, cloud: 0.2 };
   if (code === 2) return { ...CLEAR, cloud: 0.45 };
   if (code === 3) return { ...CLEAR, cloud: 0.9 };
-  if (code === 45 || code === 48) return { ...CLEAR, cloud: 0.55, fog: code === 48 ? 0.9 : 0.65 };
+  if (code === 45 || code === 48) return { ...CLEAR, cloud: 0.55, fog: code === 48 ? 1 : 0.85 };
   if (code >= 51 && code <= 57) return { ...CLEAR, cloud: 0.85, rain: "drizzle" };
   if (code >= 61 && code <= 67) return { ...CLEAR, cloud: 0.95, rain: "rain" };
   if (code >= 71 && code <= 77) return { ...CLEAR, cloud: 0.9, snow: true };
@@ -140,37 +168,51 @@ export function sceneState(position: SkyPosition, phase: number, overSky = false
   const stormGrey = mixHex("#151a20", "#3a414a", 1 - darkness);
   const storm = weather.rain === "storm" ? 0.4 : 0;
   const stars = darkness * Math.max(0, 1 - weather.cloud * 1.15);
-  const sunOpacity = clamp((elevation + 1) / 3) * Math.max(0, 1 - weather.cloud ** 2 * 1.25);
-  // The moon fades in as the sun reaches the horizon and is brightest deep into the night.
-  const moonOpacity = clamp((1 - elevation) / 5) * Math.max(0, 1 - weather.cloud ** 2 * 1.25);
+  // Cloud veils the sun and drains it to grey, so its position still reads through the overcast.
+  const sunOpacity = clamp((elevation + 1) / 3) * (1 - weather.cloud * 0.35);
+  const sunCore = mixHex("#fff1b8", "#ccd1d6", weather.cloud);
+  const sunGlow = mixHex("#ffd76a", "#aeb4ba", weather.cloud);
+  // The moon fades in as the sun reaches the horizon and stays visible through cloud, greyed.
+  const moonOpacity = clamp((1 - elevation) / 5) * (1 - weather.cloud * 0.35);
+  const moonCore = mixHex("#e9e4d0", "#b9bfc6", weather.cloud);
   const cloudColour = mixHex("#eef2f7", "#1b2436", darkness);
   const cloudShade = mixHex(mixHex(cloudColour, greyTop, 0.5), stormGrey, storm);
   const cloudSheet = clamp((weather.cloud - 0.55) / 0.3);
   // Once the cover is solid, the puffs blend into the overcast sheet instead of floating on it.
   const puffColour = mixHex(cloudColour, cloudShade, cloudSheet * 0.85);
+  const rainTone = mixHex(puffColour, STORM_CLOUD, RAIN_TONE[weather.rain]);
+  const cloudUnder = shadeHex(rainTone);
+  const cloudCount =
+    weather.cloud === 0 ? 0 : Math.min(CLOUD_SLOTS, 2 + Math.floor(weather.cloud * 6) + CLOUD_EXTRA[weather.rain]);
+  // Fog greys the whole sky as well as the band at the horizon, and darkens with the light.
+  const fogColour = mixHex("#1b222b", "#c6cacf", 1 - darkness);
+  const fogged = (colour: string) => mixHex(colour, fogColour, weather.fog * 0.6);
 
   return {
     ...colours,
-    top: mixHex(mixHex(colours.top, greyTop, overcast), stormGrey, storm),
-    bottom: mixHex(mixHex(colours.bottom, greyBottom, overcast), stormGrey, storm),
+    top: fogged(mixHex(mixHex(colours.top, greyTop, overcast), stormGrey, storm)),
+    bottom: fogged(mixHex(mixHex(colours.bottom, greyBottom, overcast), stormGrey, storm)),
     widgets: mixHex(overSky ? colours.widgets : colours.ground, greyTop, overSky ? overcast : 0),
     sun: {
       x: skyX(azimuth),
       y: HORIZON - clamp(elevation / 90) * (HORIZON - SUN_PEAK),
       opacity: sunOpacity,
+      core: sunCore,
+      glow: sunGlow,
     },
-    moon: { ...moonPosition(hourAngle), opacity: moonOpacity, phase },
+    moon: { ...moonPosition(hourAngle), opacity: moonOpacity, phase, core: moonCore },
     stars,
-    birds: elevation > DAY_ELEVATION && weather.cloud < 0.8 && weather.rain === "none" && !weather.snow,
-    bats: elevation < NIGHT_ELEVATION && weather.rain === "none" && !weather.snow,
     window: darkness,
     clouds: weather.cloud,
-    cloudColour: puffColour,
+    cloudCount,
+    cloudColour: rainTone,
+    cloudUnder,
     cloudShade,
     cloudSheet,
     rain: weather.rain,
     snow: weather.snow,
     fog: weather.fog,
+    fogColour,
   };
 }
 
@@ -229,6 +271,16 @@ export function mixHex(from: string, to: string, amount: number): string {
   const a: Rgb = parseHex(from);
   const b: Rgb = parseHex(to);
   return `#${[mix(a.r, b.r), mix(a.g, b.g), mix(a.b, b.b)].map((value) => value.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Cloud shading: the body dimmed most in red, as the reference art does, so it stays blue-grey. */
+function shadeHex(hex: string): string {
+  const { r, g, b } = parseHex(hex);
+  const channel = (value: number, factor: number) =>
+    Math.round(value * factor)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${channel(r, 0.88)}${channel(g, 0.93)}${channel(b, 0.96)}`;
 }
 
 function clamp(value: number): number {

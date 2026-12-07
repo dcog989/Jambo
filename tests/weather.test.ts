@@ -78,7 +78,35 @@ describe("fetchWeather", () => {
   });
 });
 
+const topshams = [
+  {
+    latitude: 43.92,
+    longitude: -69.97,
+    name: "Topsham",
+    country: "United States",
+    country_code: "US",
+    admin1: "Maine",
+  },
+  {
+    latitude: 50.68,
+    longitude: -3.46,
+    name: "Topsham",
+    country: "United Kingdom",
+    country_code: "GB",
+    admin1: "England",
+    admin2: "Devon",
+  },
+];
+
 describe("geocodeCity", () => {
+  /** The real API only matches the place name, so the stub answers by exact name. */
+  const byName =
+    (results: Record<string, unknown>): Fetcher =>
+    async (url) => ({
+      ok: true,
+      json: async () => ({ results: results[url.searchParams.get("name") ?? ""] ?? [] }),
+    });
+
   it("reads the first result", async () => {
     const place = await geocodeCity(
       "Oslo",
@@ -86,6 +114,20 @@ describe("geocodeCity", () => {
     );
 
     expect(place).toEqual({ latitude: 59.91, longitude: 10.75, place: "Oslo, Norway" });
+  });
+
+  it("picks the result in the named region", async () => {
+    const place = await geocodeCity("Topsham, Devon, UK", byName({ Topsham: topshams }));
+
+    expect(place).toEqual({ latitude: 50.68, longitude: -3.46, place: "Topsham, United Kingdom" });
+  });
+
+  it("retries without trailing words that are not part of the name", async () => {
+    expect(await geocodeCity("Topsham Devon", byName({ Topsham: topshams }))).toEqual({
+      latitude: 50.68,
+      longitude: -3.46,
+      place: "Topsham, United Kingdom",
+    });
   });
 
   it("rejects an empty result", async () => {

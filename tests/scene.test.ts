@@ -9,22 +9,18 @@ function stateAt(iso: string, phase = 0.5, overSky = false, code?: number) {
 }
 
 describe("sceneState", () => {
-  it("shows the sun and birds by day", () => {
+  it("shows the sun by day", () => {
     const day = stateAt("2026-06-21T12:00:00Z");
     expect(day.sun.opacity).toBe(1);
     expect(day.moon.opacity).toBe(0);
-    expect(day.birds).toBe(true);
-    expect(day.bats).toBe(false);
     expect(day.stars).toBe(0);
   });
 
-  it("shows the moon, stars and bats at night", () => {
+  it("shows the moon and stars at night", () => {
     const night = stateAt("2026-06-21T00:00:00Z");
     expect(night.sun.opacity).toBe(0);
     expect(night.moon.opacity).toBe(1);
     expect(night.stars).toBe(1);
-    expect(night.bats).toBe(true);
-    expect(night.birds).toBe(false);
     expect(night.window).toBe(1);
   });
 
@@ -58,16 +54,37 @@ describe("sceneState", () => {
     expect(day.widgets).not.toBe(night.widgets);
   });
 
-  it("dims the sun and hides birds under overcast and rain", () => {
+  it("dims the sun under overcast and rain", () => {
     const clear = stateAt("2026-06-21T12:00:00Z");
     const overcast = stateAt("2026-06-21T12:00:00Z", 0.5, false, 3);
     const rain = stateAt("2026-06-21T12:00:00Z", 0.5, false, 61);
 
     expect(overcast.clouds).toBeGreaterThan(0.8);
     expect(overcast.sun.opacity).toBeLessThan(clear.sun.opacity);
-    expect(overcast.birds).toBe(false);
     expect(rain.rain).toBe("rain");
     expect(rain.snow).toBe(false);
+  });
+
+  it("greys the sun out instead of hiding it under cloud", () => {
+    const chroma = (hex: string) => {
+      const channels = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+      return Math.max(...channels) - Math.min(...channels);
+    };
+    const clear = stateAt("2026-06-21T12:00:00Z");
+    const overcast = stateAt("2026-06-21T12:00:00Z", 0.5, false, 3);
+
+    expect(overcast.sun.opacity).toBeGreaterThan(0.5);
+    expect(chroma(overcast.sun.core)).toBeLessThan(chroma(clear.sun.core));
+    expect(overcast.sun.core).not.toBe(clear.sun.core);
+  });
+
+  it("keeps the moon visible through overcast", () => {
+    const clear = stateAt("2026-06-21T00:00:00Z");
+    const overcast = stateAt("2026-06-21T00:00:00Z", 0.5, false, 3);
+
+    expect(overcast.moon.opacity).toBeGreaterThan(0.5);
+    expect(overcast.moon.opacity).toBeLessThan(clear.moon.opacity);
+    expect(overcast.moon.core).not.toBe(clear.moon.core);
   });
 
   it("dims stars under cloud and shows snow", () => {
@@ -79,7 +96,6 @@ describe("sceneState", () => {
     expect(cloudyNight.stars).toBeLessThan(1);
     expect(cloudyNight.stars).toBeGreaterThan(0);
     expect(snow.snow).toBe(true);
-    expect(snow.bats).toBe(false);
   });
 
   it("darkens the sky for storms", () => {
@@ -88,6 +104,41 @@ describe("sceneState", () => {
 
     expect(storm.rain).toBe("storm");
     expect(storm.top).not.toBe(overcast.top);
+  });
+
+  it("washes the sky grey as the fog thickens", () => {
+    const chroma = (hex: string) => {
+      const channels = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+      return Math.max(...channels) - Math.min(...channels);
+    };
+    const clear = stateAt("2026-06-21T12:00:00Z");
+    const mist = stateAt("2026-06-21T12:00:00Z", 0.5, false, 45);
+    const dense = stateAt("2026-06-21T12:00:00Z", 0.5, false, 48);
+
+    expect(mist.fog).toBeGreaterThan(0.5);
+    expect(chroma(mist.top)).toBeLessThan(chroma(clear.top));
+    expect(chroma(dense.bottom)).toBeLessThan(chroma(mist.bottom));
+  });
+
+  it("darkens the clouds from overcast through drizzle and rain to storm", () => {
+    const brightness = (hex: string) => [1, 3, 5].reduce((sum, at) => sum + parseInt(hex.slice(at, at + 2), 16), 0);
+    const tone = (code: number) => brightness(stateAt("2026-06-21T12:00:00Z", 0.5, false, code).cloudColour);
+
+    expect(tone(51)).toBeLessThan(tone(3));
+    expect(tone(61)).toBeLessThan(tone(51));
+    expect(tone(95)).toBeLessThan(tone(61));
+  });
+
+  it("fills more cloud slots as the cover and rain worsen", () => {
+    const count = (code: number) => stateAt("2026-06-21T12:00:00Z", 0.5, false, code).cloudCount;
+
+    expect(count(0)).toBe(0);
+    expect(count(1)).toBeGreaterThan(0);
+    expect(count(2)).toBeGreaterThan(count(1));
+    expect(count(3)).toBeGreaterThan(count(2));
+    expect(count(51)).toBeGreaterThan(count(3));
+    expect(count(95)).toBeLessThanOrEqual(9);
+    expect(count(95)).toBeGreaterThan(count(51));
   });
 });
 

@@ -49,7 +49,8 @@ export function stepRain(drops: Raindrop[], dt: number, width: number, height: n
     drop.y += drop.speed * dt;
     drop.x -= WIND * dt;
 
-    if (drop.y > height + drop.length) {
+    // The streak hangs above the head, so it clears the ground the moment the head reaches it.
+    if (drop.y > height) {
       drop.y = -drop.length;
       drop.x = random() * width;
     } else if (drop.x < -drop.length) {

@@ -79,7 +79,8 @@ export function stepSnow(flakes: Flake[], dt: number, width: number, height: num
     if (flake.gust !== 0) sideways += Math.sin(flake.phase * GUST_RATE + flake.gustPhase) * flake.gust;
     flake.x += sideways * dt;
 
-    if (flake.y > height + flake.radius) {
+    // The flake melts when its lower edge touches the ground.
+    if (flake.y + flake.radius > height) {
       flake.y = -flake.radius;
       flake.x = random() * width;
     } else if (flake.x < -flake.radius) {
