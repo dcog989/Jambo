@@ -658,7 +658,7 @@ async function resetAll(): Promise<void> {
   white-space: nowrap;
 }
 
-/* Below this the 26rem quote, 36rem search and widget row cannot share one line. */
+/* Below this the fixed corners no longer clear the board; the blocks flow at the bottom and share a line while they fit. */
 @media (max-width: 1500px) {
   .chrome {
     position: fixed;
@@ -667,10 +667,12 @@ async function resetAll(): Promise<void> {
     left: 2rem;
     z-index: var(--layer-widget);
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
     align-items: flex-end;
-    gap: 1rem;
-    /* The stack spans the page width; only its blocks should catch clicks. */
+    justify-content: flex-end;
+    /* Same gap as the widgets keep between themselves, so a hover zoom clears the quote. */
+    gap: calc(1.5rem * max(var(--clock-size, 1), var(--weather-size, 1)));
+    /* The row spans the page width; only its blocks should catch clicks. */
     pointer-events: none;
   }
 
