@@ -20,7 +20,6 @@ let {
   ondragend,
   ondrop,
   onupdate,
-  onicon,
   onremove,
   onmove,
 }: {
@@ -35,8 +34,7 @@ let {
   ondragstart: (item: DragItem) => void;
   ondragend: () => void;
   ondrop: (linkId: string) => void;
-  onupdate: (linkId: string, title: string, href: string, groupId: string) => string | null;
-  onicon: (svg: string | undefined) => void;
+  onupdate: (linkId: string, title: string, href: string, groupId: string, icon: string | undefined) => string | null;
   onremove: () => void;
   onmove: (delta: number) => void;
 } = $props();
@@ -45,17 +43,16 @@ let editing = $state(false);
 let draftTitle = $state("");
 let draftHref = $state("");
 let draftGroup = $state("");
+let iconDraft = $state("");
 let error = $state<string | null>(null);
 
-let iconDialog: HTMLDialogElement | undefined = $state();
-let iconDraft = $state("");
-let iconError = $state<string | null>(null);
-let iconOpen = $state(false);
 let editDialog: HTMLDialogElement | undefined = $state();
 let titleInput: HTMLInputElement | undefined = $state();
 let menuButton: HTMLButtonElement | undefined = $state();
 
 const iconLimitKb = String(ICON_SVG_MAX_BYTES / 1024);
+/** Live check while pasting, so the message shows before Save. */
+const iconError = $derived(iconProblem(iconDraft.trim()));
 
 const href = $derived(safeHref(link.href));
 
@@ -63,6 +60,7 @@ function startEdit() {
   draftTitle = link.title;
   draftHref = link.href;
   draftGroup = groupId;
+  iconDraft = link.icon ?? "";
   error = null;
   editing = true;
   editDialog?.showModal();
@@ -71,8 +69,19 @@ function startEdit() {
 
 function save(event: SubmitEvent) {
   event.preventDefault();
-  error = onupdate(link.id, draftTitle, draftHref, draftGroup);
+  if (iconError) return;
+
+  const svg = iconDraft.trim();
+  error = onupdate(link.id, draftTitle, draftHref, draftGroup, svg || undefined);
   if (!error) editDialog?.close();
+}
+
+/** Mirrors the parser's icon rules so a bad paste gets a message instead of a silent fallback. */
+function iconProblem(svg: string): string | null {
+  if (!svg) return null;
+  if (!svg.toLowerCase().startsWith("<svg")) return t("customIconInvalid");
+  if (new Blob([svg]).size > ICON_SVG_MAX_BYTES) return t("customIconTooLarge", [iconLimitKb]);
+  return null;
 }
 
 function cancelEdit() {
@@ -88,41 +97,6 @@ async function finishEdit() {
 
 function confirmRemove() {
   if (confirm(t("deleteLinkConfirm", [link.title]))) onremove();
-}
-
-function openIcon() {
-  iconDraft = link.icon ?? "";
-  iconError = null;
-  iconOpen = true;
-  iconDialog?.showModal();
-}
-
-function closeIcon() {
-  iconDialog?.close();
-}
-
-function saveIcon(event: SubmitEvent) {
-  event.preventDefault();
-  const svg = iconDraft.trim();
-  if (!svg) {
-    removeIcon();
-    return;
-  }
-  if (!svg.toLowerCase().startsWith("<svg")) {
-    iconError = t("customIconInvalid");
-    return;
-  }
-  if (new Blob([svg]).size > ICON_SVG_MAX_BYTES) {
-    iconError = t("customIconTooLarge", [iconLimitKb]);
-    return;
-  }
-  onicon(svg);
-  closeIcon();
-}
-
-function removeIcon() {
-  onicon(undefined);
-  closeIcon();
 }
 
 let row: HTMLLIElement | undefined = $state();
@@ -188,7 +162,7 @@ function markUsed(event: MouseEvent) {
   class:icons={showIcons}
   class:dragging={dragged}
   class:drop-target={over && dragging !== null && dragging.type === "link" && dragging.id !== link.id}
-  draggable={movable && !editing && !iconOpen}
+  draggable={movable && !editing}
   bind:this={row}
   ondragstart={startDrag}
   ondragend={endDrag}
@@ -255,9 +229,6 @@ function markUsed(event: MouseEvent) {
         <button type="button" popovertarget="link-menu-{link.id}" popovertargetaction="hide" onclick={startEdit}>
           {t("edit")}
         </button>
-        <button type="button" popovertarget="link-menu-{link.id}" popovertargetaction="hide" onclick={openIcon}>
-          {t("customIcon")}
-        </button>
         <button type="button" popovertarget="link-menu-{link.id}" popovertargetaction="hide" onclick={confirmRemove}>
           {t("delete")}
         </button>
@@ -268,18 +239,20 @@ function markUsed(event: MouseEvent) {
   <dialog class="edit-dialog" bind:this={editDialog} aria-labelledby="edit-dialog-{link.id}" onclose={finishEdit}>
     <form onsubmit={save}>
       <h2 id="edit-dialog-{link.id}">{t("edit")}</h2>
-      <input
-        bind:this={titleInput}
-        bind:value={draftTitle}
-        aria-label={t("linkTitleLabel")}
-        autocomplete="off"
-      >
+      <input bind:this={titleInput} bind:value={draftTitle} aria-label={t("linkTitleLabel")} autocomplete="off">
       <input bind:value={draftHref} aria-label={t("linkAddressLabel")} required autocomplete="off">
       <select bind:value={draftGroup} aria-label={t("groupLabel")}>
         {#each groups as option}
           <option value={option.id}>{option.name}</option>
         {/each}
       </select>
+      <label class="icon-field">
+        {t("customIconLabel")}
+        <textarea bind:value={iconDraft} rows="6" spellcheck="false" placeholder="<svg …>"></textarea>
+      </label>
+      {#if iconError}
+        <p class="error" role="alert">{iconError}</p>
+      {/if}
       <div class="edit-actions">
         <button type="submit">{t("save")}</button>
         <button type="button" onclick={cancelEdit}>{t("cancel")}</button>
@@ -287,30 +260,6 @@ function markUsed(event: MouseEvent) {
       {#if error}
         <p class="error" role="alert">{error}</p>
       {/if}
-    </form>
-  </dialog>
-
-  <dialog
-    class="icon-dialog"
-    bind:this={iconDialog}
-    aria-labelledby="icon-dialog-{link.id}"
-    onclose={() => (iconOpen = false)}
-  >
-    <form onsubmit={saveIcon}>
-      <h2 id="icon-dialog-{link.id}">{t("customIcon")}</h2>
-      <label>
-        {t("customIconLabel")}
-        <textarea bind:value={iconDraft} rows="8" spellcheck="false" placeholder="<svg …>"></textarea>
-      </label>
-      <p class="hint">{t("customIconHint", [iconLimitKb])}</p>
-      {#if iconError}
-        <p class="error" role="alert">{iconError}</p>
-      {/if}
-      <div class="dialog-actions">
-        <button type="submit">{t("save")}</button>
-        <button type="button" onclick={removeIcon} disabled={!link.icon}>{t("removeIcon")}</button>
-        <button type="button" onclick={closeIcon}>{t("cancel")}</button>
-      </div>
     </form>
   </dialog>
 </li>
@@ -511,6 +460,8 @@ form select {
 
 .edit-dialog {
   width: min(26rem, 92vw);
+  /* Match the settings panel and menus, not the 16px page default. */
+  font-size: 0.8125rem;
 }
 
 .edit-dialog form {
@@ -521,31 +472,14 @@ form select {
   justify-content: end;
 }
 
-.icon-dialog {
-  width: min(38rem, 92vw);
-}
-
-.icon-dialog form {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.6rem;
-}
-
-.icon-dialog label {
+.icon-field {
   display: grid;
   gap: 0.25rem;
-  font-size: 0.85rem;
 }
 
-.icon-dialog textarea {
+.icon-field textarea {
   font-family: ui-monospace, monospace;
   font-size: 0.8rem;
-}
-
-.dialog-actions {
-  display: flex;
-  justify-content: end;
-  gap: 0.5rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

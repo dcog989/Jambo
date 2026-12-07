@@ -27,7 +27,6 @@ let {
   onmovegroup,
   onaddlink,
   onupdatelink,
-  onsetlinkicon,
   onremovelink,
   onmovelink,
   onimport,
@@ -48,8 +47,13 @@ let {
   onremove: () => void;
   onmovegroup: (delta: number) => void;
   onaddlink: (title: string, href: string) => string | null;
-  onupdatelink: (linkId: string, title: string, href: string, groupId: string) => string | null;
-  onsetlinkicon: (linkId: string, svg: string | undefined) => void;
+  onupdatelink: (
+    linkId: string,
+    title: string,
+    href: string,
+    groupId: string,
+    icon: string | undefined,
+  ) => string | null;
   onremovelink: (linkId: string) => void;
   onmovelink: (linkId: string, delta: number) => void;
   onimport: (folders: ImportFolder[]) => Promise<string>;
@@ -312,8 +316,7 @@ function confirmRemove() {
         {ondragstart}
         {ondragend}
         ondrop={(linkId) => ondroplink(group.id, linkId)}
-        onupdate={(linkId, title, href, targetGroupId) => onupdatelink(linkId, title, href, targetGroupId)}
-        onicon={(svg) => onsetlinkicon(link.id, svg)}
+        onupdate={(linkId, title, href, targetGroupId, icon) => onupdatelink(linkId, title, href, targetGroupId, icon)}
         onremove={() => onremovelink(link.id)}
         onmove={(delta) => onmovelink(link.id, delta)}
       />

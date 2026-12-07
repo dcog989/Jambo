@@ -108,9 +108,10 @@ function updateLinkIn(
   title: string,
   href: string,
   targetGroupId: string,
+  icon: string | undefined,
 ): string | null {
   try {
-    let next = updateLink(board, groupId, linkId, title, href);
+    let next = setLinkIcon(updateLink(board, groupId, linkId, title, href), groupId, linkId, icon);
     if (targetGroupId !== groupId) {
       const target = next.groups.find((group) => group.id === targetGroupId);
       if (!target) return t("groupMissing");
@@ -191,8 +192,8 @@ $effect(() => {
       onremove={() => onchange(removeGroup(board, group.id))}
       onmovegroup={(delta) => moveGroupBy(group.id, delta)}
       onaddlink={(title, href) => addLinkTo(group.id, title, href)}
-      onupdatelink={(linkId, title, href, targetGroupId) => updateLinkIn(group.id, linkId, title, href, targetGroupId)}
-      onsetlinkicon={(linkId, svg) => onchange(setLinkIcon(board, group.id, linkId, svg))}
+      onupdatelink={(linkId, title, href, targetGroupId, icon) =>
+        updateLinkIn(group.id, linkId, title, href, targetGroupId, icon)}
       onremovelink={(linkId) => onchange(removeLink(board, group.id, linkId))}
       onmovelink={(linkId, delta) => moveLinkBy(group.id, linkId, delta)}
       {onimport}
