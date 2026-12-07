@@ -3,7 +3,7 @@
   "extensionDescription": {
     "message": "A feature-packed new tab page for Firefox - choose links, groups, clocks, weather, quotes, more. Low resource use."
   },
-  "pageTitle": { "message": "homepage Jambo" },
+  "pageTitle": { "message": "Jambo homepage" },
   "couldNotSaveBoard": { "message": "Could not save groups and links." },
   "couldNotSaveSettings": { "message": "Could not save settings." },
   "couldNotSaveRestored": { "message": "Could not save the restored backup." },
@@ -146,12 +146,6 @@
   },
   "replace": { "message": "Replace" },
   "merge": { "message": "Merge" },
-  "restoreAccessDenied": {
-    "message": "Allow access to the backup's image and weather hosts to restore it, or merge instead."
-  },
-  "restoreAccessDeniedFirstRun": {
-    "message": "Allow access to the backup's image and weather hosts to restore it."
-  },
   "backupDownloaded": { "message": "Backup downloaded." },
   "backupTooLarge": { "message": "Backup is larger than $1 MB." },
   "couldNotReadBackup": { "message": "Could not read the backup." },

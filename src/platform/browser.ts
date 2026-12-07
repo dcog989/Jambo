@@ -87,25 +87,8 @@ export async function requestHostAccess(urls: string[]): Promise<boolean> {
 }
 
 /**
- * Requests the hosts a restored backup needs, from the Replace gesture. One prompt for all
- * origins: only the first request keeps the user gesture, so they cannot be asked separately.
+ * Hosts the saved settings need: remote wallpaper hosts and Open-Meteo when weather is set.
  */
-export async function requestRestoreAccess(settings: Settings): Promise<boolean> {
-  const api = (globalThis as { browser?: BrowserApi }).browser;
-  if (!api?.permissions) return true;
-
-  const origins = settingsOrigins(settings);
-  if (origins.length === 0) return true;
-
-  try {
-    return await api.permissions.request({ origins });
-  } catch (error) {
-    logger.warn("permissions", "restore access request failed", error);
-    return false;
-  }
-}
-
-/** Hosts the saved settings need: remote wallpaper hosts and Open-Meteo when weather is set. */
 function settingsOrigins(settings: Settings): string[] {
   const background = settings.background;
   const origins = new Set(

@@ -1,5 +1,4 @@
 <script lang="ts">
-import { tick } from "svelte";
 import type { RestoreMode } from "../backup/backup";
 import { BackupTooLargeError, readJsonFile } from "../backup/file";
 import { plural, t, uiLocale } from "../i18n";
@@ -40,13 +39,7 @@ import {
 } from "../model/types";
 import { httpsUrl } from "../model/url";
 import { parseBackup } from "../model/validate";
-import {
-  releaseIconAccess,
-  requestHostAccess,
-  requestIconAccess,
-  requestRestoreAccess,
-  requestWeatherAccess,
-} from "../platform/browser";
+import { releaseIconAccess, requestHostAccess, requestIconAccess, requestWeatherAccess } from "../platform/browser";
 import { downloadJson } from "../platform/download";
 import { clearLog, logFilename, logger, readLog } from "../platform/log";
 import { loadEngines, type SearchEngine } from "../search/engines";
@@ -124,6 +117,7 @@ let {
 } = $props();
 
 let dialog: HTMLDialogElement | undefined = $state();
+let confirmDialog: HTMLDialogElement | undefined = $state();
 let trigger: HTMLButtonElement | undefined = $state();
 /** Today, refreshed on open so a panel left mounted overnight shows the right date. */
 let previewDate = $state(new Date());
@@ -545,8 +539,7 @@ async function chooseImport(event: Event) {
     const data = await readJsonFile(file);
     if (isJamboBackup(data)) {
       pendingBackup = parseBackup(data);
-      await tick();
-      dialog?.querySelector("#import-confirm")?.scrollIntoView({ block: "nearest" });
+      confirmDialog?.showModal();
       return;
     }
 
@@ -575,13 +568,13 @@ async function restoreStaged(mode: RestoreMode) {
   backupMessage = null;
   backupError = null;
   try {
-    if (mode === "replace" && !(await requestRestoreAccess(pendingBackup.settings))) {
-      backupError = t("restoreAccessDenied");
-      return;
-    }
-
     const backup = pendingBackup;
+    // Ask from this click so Firefox keeps the gesture; the restore keeps DuckDuckGo only if granted.
+    if (mode === "replace" && backup.settings.iconSource === "duckduckgo") {
+      await requestIconAccess();
+    }
     pendingBackup = null;
+    confirmDialog?.close();
     backupMessage = await onrestore(backup, mode);
   } catch (error) {
     logger.warn("backup", "could not restore the backup", error);
@@ -589,6 +582,14 @@ async function restoreStaged(mode: RestoreMode) {
   } finally {
     restoring = false;
   }
+}
+
+function closeImport() {
+  confirmDialog?.close();
+}
+
+function onImportClose() {
+  pendingBackup = null;
 }
 
 async function reset() {
@@ -634,7 +635,13 @@ async function reset() {
   ⚙
 </button>
 
-<dialog bind:this={dialog} aria-labelledby="settings-title" onpointerdown={closeOnBackdrop} onclose={onDialogClose}>
+<dialog
+  bind:this={dialog}
+  class="settings"
+  aria-labelledby="settings-title"
+  onpointerdown={closeOnBackdrop}
+  onclose={onDialogClose}
+>
   <div class="panel">
     <header>
       <div class="title">
@@ -1112,24 +1119,6 @@ async function reset() {
           <input class="file" type="file" accept="application/json,.json" onchange={chooseImport}>
         </label>
       </div>
-      {#if pendingBackup}
-        <p class="hint">
-          {t("backupSummary", [
-            plural("groupCount", pendingBackup.board.groups.length),
-            plural("linkCount", pendingLinks),
-          ])}
-        </p>
-        <p class="hint">
-          {t("replaceConfirm", [plural("groupCount", current.groups), plural("linkCount", current.links)])}
-        </p>
-        <div class="backup-actions" id="import-confirm">
-          <button type="button" class="destructive" onclick={() => restoreStaged("replace")} disabled={restoring}>
-            {t("replace")}
-          </button>
-          <button type="button" onclick={() => restoreStaged("merge")} disabled={restoring}>{t("merge")}</button>
-          <button type="button" onclick={() => (pendingBackup = null)} disabled={restoring}>{t("cancel")}</button>
-        </div>
-      {/if}
       <p class="hint">{t("backupContentsHint")}</p>
       <p class="hint">{t("importHint")}</p>
       {#if backupMessage}
@@ -1160,6 +1149,25 @@ async function reset() {
   </div>
 </dialog>
 
+<dialog bind:this={confirmDialog} class="confirm" aria-labelledby="import-confirm-title" onclose={onImportClose}>
+  {#if pendingBackup}
+    <h2 id="import-confirm-title">{t("importSettings")}</h2>
+    <p class="hint">
+      {t("backupSummary", [plural("groupCount", pendingBackup.board.groups.length), plural("linkCount", pendingLinks)])}
+    </p>
+    <p class="hint">
+      {t("replaceConfirm", [plural("groupCount", current.groups), plural("linkCount", current.links)])}
+    </p>
+    <div class="backup-actions">
+      <button type="button" class="destructive" onclick={() => restoreStaged("replace")} disabled={restoring}>
+        {t("replace")}
+      </button>
+      <button type="button" onclick={() => restoreStaged("merge")} disabled={restoring}>{t("merge")}</button>
+      <button type="button" onclick={closeImport} disabled={restoring}>{t("cancel")}</button>
+    </div>
+  {/if}
+</dialog>
+
 <style>
 .trigger {
   position: fixed;
@@ -1186,7 +1194,7 @@ async function reset() {
   opacity: max(0.9, var(--reveal-settings, 1));
 }
 
-dialog {
+.settings {
   /* Same page inset as the blocks; the motion scales from the gear's centre. */
   --gear-inset: 1rem;
   --gear-size: 48px;
@@ -1213,29 +1221,39 @@ dialog {
   transition-behavior: allow-discrete;
 }
 
-dialog[open] {
+.settings[open] {
   display: block;
   opacity: var(--reveal-settings-panel, 1);
   transform: none;
 }
 
 /* Hover and keyboard focus reveal the panel, so a 0% setting cannot hide it while it is modal. */
-dialog[open]:has(.panel:hover),
-dialog[open]:has(.panel :focus-visible) {
+.settings[open]:has(.panel:hover),
+.settings[open]:has(.panel :focus-visible) {
   opacity: max(0.9, var(--reveal-settings-panel, 1));
 }
 
 @starting-style {
-  dialog[open] {
+  .settings[open] {
     opacity: 0;
     transform: scale(0.4);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  dialog {
+  .settings {
     transition: none;
   }
+}
+
+.confirm {
+  box-sizing: border-box;
+  width: min(30rem, calc(100vw - 4rem));
+}
+
+.confirm[open] {
+  display: grid;
+  gap: 0.75rem;
 }
 
 .panel {
