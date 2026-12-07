@@ -2,7 +2,7 @@
 
 A feature-packed new tab page for Firefox - choose links, groups, clocks, weather, quotes, more. Low resource use.
 
-<!-- screenshots -->
+![Jambo screenshot 1](assets/screen-1.webp)
 
 ## Features
 
