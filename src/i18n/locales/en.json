@@ -176,6 +176,7 @@
   "jamboReset": { "message": "Jambo reset." },
   "couldNotReset": { "message": "Could not reset the data." },
   "ambientEffect": { "message": "Ambient effect" },
+  "effectDioramaHint": { "message": "The diorama shows its own weather; ambient effects are off." },
   "none": { "message": "None" },
   "dust": { "message": "Dust fairies" },
   "spotlights": { "message": "Spotlights" },

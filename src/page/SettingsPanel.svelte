@@ -683,7 +683,7 @@ async function reset() {
       </label>
       <label class="row">
         <span>{t("ambientEffect")}</span>
-        <select onchange={setEffect}>
+        <select disabled={settings.background.type === "diorama"} onchange={setEffect}>
           <option value="none" selected={settings.effect === "none"}>{t("none")}</option>
           <option value="matrix" selected={settings.effect === "matrix"}>{t("matrix")}</option>
           <option value="dust" selected={settings.effect === "dust"}>{t("dust")}</option>
@@ -692,6 +692,9 @@ async function reset() {
           <option value="spotlights" selected={settings.effect === "spotlights"}>{t("spotlights")}</option>
         </select>
       </label>
+      {#if settings.background.type === "diorama"}
+        <p class="hint">{t("effectDioramaHint")}</p>
+      {/if}
     </fieldset>
 
     <fieldset>

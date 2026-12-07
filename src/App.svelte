@@ -446,7 +446,6 @@ async function resetAll(): Promise<void> {
       longitude={settings.weather.longitude}
       overSky={widgetCorner(settings.alignment) === "topRight"}
       code={settings.weather.cached?.code}
-      ambient={settings.effect}
       onsample={(sample) => (wallpaperSample = sample)}
     />
   {:else}
@@ -456,16 +455,18 @@ async function resetAll(): Promise<void> {
       onsample={(sample) => (wallpaperSample = sample)}
     />
   {/if}
-  {#if settings.effect === "dust"}
-    <Dust />
-  {:else if settings.effect === "spotlights"}
-    <Spotlights />
-  {:else if settings.effect === "matrix"}
-    <Matrix />
-  {:else if settings.effect === "rain"}
-    <Rain />
-  {:else if settings.effect === "snow"}
-    <Snow />
+  {#if settings.background.type !== "diorama"}
+    {#if settings.effect === "dust"}
+      <Dust />
+    {:else if settings.effect === "spotlights"}
+      <Spotlights />
+    {:else if settings.effect === "matrix"}
+      <Matrix />
+    {:else if settings.effect === "rain"}
+      <Rain />
+    {:else if settings.effect === "snow"}
+      <Snow />
+    {/if}
   {/if}
   <div class="page" style={pageStyle}>
     {#if errors.length > 0}

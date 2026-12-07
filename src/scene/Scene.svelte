@@ -2,7 +2,6 @@
 import Rain from "../bg/Rain.svelte";
 import Snow from "../bg/Snow.svelte";
 import type { WallpaperSample } from "../contrast/sample";
-import type { Effect } from "../model/types";
 import { HORIZON, sceneState } from "./scene";
 import { clockPosition, moonPhase, solarPosition } from "./solar";
 
@@ -81,7 +80,6 @@ let {
   longitude,
   overSky = false,
   code,
-  ambient = "none",
   onsample,
 }: {
   latitude?: number;
@@ -90,8 +88,6 @@ let {
   overSky?: boolean;
   /** Current Open-Meteo weather code; absent draws clear weather. */
   code?: number;
-  /** The chosen ambient effect; its own rain or snow already covers the weather. */
-  ambient?: Effect;
   onsample: (sample: WallpaperSample) => void;
 } = $props();
 
@@ -125,9 +121,9 @@ const scene = $derived.by(() => {
 
 const stars = seededStars(STAR_COUNT);
 
-/** The app's own effects draw the precipitation; the diorama only supplies the weather. */
-const showRain = $derived(scene.rain !== "none" && ambient !== "rain");
-const showSnow = $derived(scene.snow && ambient !== "snow");
+/** The diorama owns the weather, so the effect layer is off while it is showing. */
+const showRain = $derived(scene.rain !== "none");
+const showSnow = $derived(scene.snow);
 const rainDensity = $derived(scene.rain === "drizzle" ? 0.8 : 1.7);
 /** The scene is bright from dawn to dusk, so the shared effect needs dark rain. */
 const paleScene = $derived(scene.window < 0.5);
