@@ -431,7 +431,7 @@ export const TAO_QUOTES: Quote[] = [
   {
     id: "tao-062",
     source: "tao",
-    text: "That whereby the rivers and seas are able to receive the homage and tribute of all the valley streams, is their skill in being lower than they;--it is thus that they are the kings of them all.",
+    text: "That whereby the rivers and seas are able to receive the homage and tribute of all the valley streams, is their skill in being lower than they—it is thus that they are the kings of them all.",
     attribution: "Laozi",
     note: "Tao Te Ching, trans. James Legge",
   },
@@ -508,7 +508,7 @@ export const TAO_QUOTES: Quote[] = [
   {
     id: "tao-073",
     source: "tao",
-    text: "There is nothing in the world more soft and weak than water, and yet for attacking things that are firm and strong there is nothing that can take precedence of it;--for there is nothing (so effectual) for which it can be changed.",
+    text: "There is nothing in the world more soft and weak than water, and yet for attacking things that are firm and strong there is nothing that can take precedence of it—for there is nothing (so effectual) for which it can be changed.",
     attribution: "Laozi",
     note: "Tao Te Ching, trans. James Legge",
   },

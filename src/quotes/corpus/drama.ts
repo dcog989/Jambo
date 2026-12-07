@@ -200,7 +200,7 @@ export const DRAMA_QUOTES: Quote[] = [
   {
     id: "drama-029",
     source: "drama",
-    text: "And do as adversaries do in law,-- Strive mightily, but eat and drink as friends.",
+    text: "And do as adversaries do in law—Strive mightily, but eat and drink as friends.",
     attribution: "William Shakespeare",
     note: "The Taming of the Shrew. Act i. Sc. 2.",
   },
@@ -305,7 +305,7 @@ export const DRAMA_QUOTES: Quote[] = [
   {
     id: "drama-044",
     source: "drama",
-    text: "Accommodated; that is, when a man is, as they say, accommodated; or when a man is, being, whereby a' may be thought to be accommodated,--which is an excellent thing.",
+    text: "Accommodated; that is, when a man is, as they say, accommodated; or when a man is, being, whereby a' may be thought to be accommodated—which is an excellent thing.",
     attribution: "William Shakespeare",
     note: "King Henry IV. Part II. Act iii. Sc. 2.",
   },

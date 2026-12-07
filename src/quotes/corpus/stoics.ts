@@ -144,7 +144,7 @@ export const STOIC_QUOTES: Quote[] = [
   {
     id: "stoics-021",
     source: "stoics",
-    text: "Think on this doctrine,--that reasoning beings were created for one another's sake; that to be patient is a branch of justice, and that men sin without intending it.",
+    text: "Think on this doctrine—that reasoning beings were created for one another's sake; that to be patient is a branch of justice, and that men sin without intending it.",
     attribution: "Marcus Aurelius",
     note: "Meditations. iv. 3.",
   },
@@ -235,14 +235,14 @@ export const STOIC_QUOTES: Quote[] = [
   {
     id: "stoics-034",
     source: "stoics",
-    text: "Remember this,--that there is a proper dignity and proportion to be observed in the performance of every act of life.",
+    text: "Remember this—that there is a proper dignity and proportion to be observed in the performance of every act of life.",
     attribution: "Marcus Aurelius",
     note: "Meditations. iv. 32.",
   },
   {
     id: "stoics-035",
     source: "stoics",
-    text: "All is ephemeral,--fame and the famous as well.",
+    text: "All is ephemeral—fame and the famous as well.",
     attribution: "Marcus Aurelius",
     note: "Meditations. iv. 35.",
   },
@@ -361,7 +361,7 @@ export const STOIC_QUOTES: Quote[] = [
   {
     id: "stoics-052",
     source: "stoics",
-    text: "Death,--a stopping of impressions through the senses, and of the pulling of the cords of motion, and of the ways of thought, and of service to the flesh.",
+    text: "Death—a stopping of impressions through the senses, and of the pulling of the cords of motion, and of the ways of thought, and of service to the flesh.",
     attribution: "Marcus Aurelius",
     note: "Meditations. vi. 28.",
   },
@@ -424,7 +424,7 @@ export const STOIC_QUOTES: Quote[] = [
   {
     id: "stoics-061",
     source: "stoics",
-    text: "Remember this,--that very little is needed to make a happy life.",
+    text: "Remember this—that very little is needed to make a happy life.",
     attribution: "Marcus Aurelius",
     note: "Meditations. vii. 67.",
   },
@@ -445,7 +445,7 @@ export const STOIC_QUOTES: Quote[] = [
   {
     id: "stoics-064",
     source: "stoics",
-    text: "A man's happiness,--to do the things proper to man.",
+    text: "A man's happiness—to do the things proper to man.",
     attribution: "Marcus Aurelius",
     note: "Meditations. viii. 26.",
   },
@@ -529,7 +529,7 @@ export const STOIC_QUOTES: Quote[] = [
   {
     id: "stoics-076",
     source: "stoics",
-    text: "When you have shut your doors, and darkened your room, remember never to say that you are alone, for you are not alone; but God is within, and your genius is within,--and what need have they of light to see what you are doing?",
+    text: "When you have shut your doors, and darkened your room, remember never to say that you are alone, for you are not alone; but God is within, and your genius is within—and what need have they of light to see what you are doing?",
     attribution: "Epictetus",
     note: "Discourses. Chap. xiv.",
   },
@@ -641,14 +641,14 @@ export const STOIC_QUOTES: Quote[] = [
   {
     id: "stoics-092",
     source: "stoics",
-    text: "For what constitutes a child?--Ignorance. What constitutes a child?--Want of instruction; for they are our equals so far as their degree of knowledge permits.",
+    text: "For what constitutes a child?—Ignorance. What constitutes a child?—Want of instruction; for they are our equals so far as their degree of knowledge permits.",
     attribution: "Epictetus",
     note: "That Courage is not inconsistent with Caution. Book ii. Chap. i.",
   },
   {
     id: "stoics-093",
     source: "stoics",
-    text: "Appear to know only this,--never to fail nor fall.",
+    text: "Appear to know only this—never to fail nor fall.",
     attribution: "Epictetus",
     note: "That Courage is not inconsistent with Caution. Book ii. Chap. i.",
   },
@@ -662,7 +662,7 @@ export const STOIC_QUOTES: Quote[] = [
   {
     id: "stoics-095",
     source: "stoics",
-    text: 'Shall I show you the muscular training of a philosopher? "What muscles are those?"--A will undisappointed; evils avoided; powers daily exercised; careful resolutions; unerring decisions.',
+    text: 'Shall I show you the muscular training of a philosopher? "What muscles are those?"—A will undisappointed; evils avoided; powers daily exercised; careful resolutions; unerring decisions.',
     attribution: "Epictetus",
     note: "Wherein consists the Essence of Good. Chap. viii.",
   },
@@ -683,7 +683,7 @@ export const STOIC_QUOTES: Quote[] = [
   {
     id: "stoics-098",
     source: "stoics",
-    text: "Every habit and faculty is preserved and increased by correspondent actions,--as the habit of walking, by walking; of running, by running.",
+    text: "Every habit and faculty is preserved and increased by correspondent actions—as the habit of walking, by walking; of running, by running.",
     attribution: "Epictetus",
     note: "How the Semblances of Things are to be combated. Chap. xviii.",
   },

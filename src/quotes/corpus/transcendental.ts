@@ -221,7 +221,7 @@ export const TRANSCENDENTAL_QUOTES: Quote[] = [
   {
     id: "transcendental-032",
     source: "transcendental",
-    text: "Though love repine, and reason chafe, There came a voice without reply,-- \"'T is man's perdition to be safe When for the truth he ought to die.\"",
+    text: "Though love repine, and reason chafe, There came a voice without reply—\"'T is man's perdition to be safe When for the truth he ought to die.\"",
     attribution: "Ralph Waldo Emerson",
     note: "Sacrifice.",
   },

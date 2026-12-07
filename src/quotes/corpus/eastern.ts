@@ -67,7 +67,7 @@ export const EASTERN_QUOTES: Quote[] = [
   {
     id: "eastern-010",
     source: "eastern",
-    text: "'Being without anxiety or fear!' said Nui;-- 'does this constitute what we call the superior man?'",
+    text: "'Being without anxiety or fear!' said Nui—'does this constitute what we call the superior man?'",
     attribution: "Confucius",
     note: "Analects, trans. James Legge",
   },
@@ -102,7 +102,7 @@ export const EASTERN_QUOTES: Quote[] = [
   {
     id: "eastern-015",
     source: "eastern",
-    text: "The Master said, 'Employ the upright and put aside all the crooked;-- in this way the crooked can be made to be upright.'",
+    text: "The Master said, 'Employ the upright and put aside all the crooked—in this way the crooked can be made to be upright.'",
     attribution: "Confucius",
     note: "Analects, trans. James Legge",
   },
@@ -151,7 +151,7 @@ export const EASTERN_QUOTES: Quote[] = [
   {
     id: "eastern-022",
     source: "eastern",
-    text: "Confucius said, 'Ch'iu, the superior man hates that declining to say-- \"I want such and such a thing,\" and framing explanations for the conduct.'",
+    text: "Confucius said, 'Ch'iu, the superior man hates that declining to say—\"I want such and such a thing,\" and framing explanations for the conduct.'",
     attribution: "Confucius",
     note: "Analects, trans. James Legge",
   },
@@ -193,7 +193,7 @@ export const EASTERN_QUOTES: Quote[] = [
   {
     id: "eastern-028",
     source: "eastern",
-    text: "The Master said, 'Refusing to surrender their wills, or to submit to any taint in their persons;-- such, I think, were Po-i and Shu-ch'i.'",
+    text: "The Master said, 'Refusing to surrender their wills, or to submit to any taint in their persons—such, I think, were Po-i and Shu-ch'i.'",
     attribution: "Confucius",
     note: "Analects, trans. James Legge",
   },
@@ -340,7 +340,7 @@ export const EASTERN_QUOTES: Quote[] = [
   {
     id: "eastern-049",
     source: "eastern",
-    text: "But there is a taint worse than all taints,--ignorance is the greatest taint. O mendicants! throw off that taint, and become taintless!",
+    text: "But there is a taint worse than all taints—ignorance is the greatest taint. O mendicants! throw off that taint, and become taintless!",
     attribution: "Dhammapada",
     note: "trans. Max Müller",
   },
@@ -389,7 +389,7 @@ export const EASTERN_QUOTES: Quote[] = [
   {
     id: "eastern-056",
     source: "eastern",
-    text: "If a man find no prudent companion who walks with him, is wise, and lives soberly, let him walk alone, like a king who has left his conquered country behind,--like an elephant in the forest.",
+    text: "If a man find no prudent companion who walks with him, is wise, and lives soberly, let him walk alone, like a king who has left his conquered country behind—like an elephant in the forest.",
     attribution: "Dhammapada",
     note: "trans. Max Müller",
   },
@@ -452,14 +452,14 @@ export const EASTERN_QUOTES: Quote[] = [
   {
     id: "eastern-065",
     source: "eastern",
-    text: "Ranged thus for battle on the sacred plain-- On Kurukshetra--say, Sanjaya! say What wrought my people, and the Pandavas?",
+    text: "Ranged thus for battle on the sacred plain—On Kurukshetra—say, Sanjaya! say What wrought my people, and the Pandavas?",
     attribution: "Bhagavad Gita",
     note: "trans. Edwin Arnold",
   },
   {
     id: "eastern-066",
     source: "eastern",
-    text: "Arjuna. How can I, in the battle, shoot with shafts On Bhishma, or on Drona-O thou Chief!-- Both worshipful, both honourable men?",
+    text: "Arjuna. How can I, in the battle, shoot with shafts On Bhishma, or on Drona-O thou Chief!—Both worshipful, both honourable men?",
     attribution: "Bhagavad Gita",
     note: "trans. Edwin Arnold",
   },
@@ -487,7 +487,7 @@ export const EASTERN_QUOTES: Quote[] = [
   {
     id: "eastern-070",
     source: "eastern",
-    text: "Krishna. Therefore, who doeth work rightful to do, Not seeking gain from work, that man, O Prince! Is Sanyasi and Yogi--both in one And he is neither who lights not the flame Of sacrifice, nor setteth hand to task.",
+    text: "Krishna. Therefore, who doeth work rightful to do, Not seeking gain from work, that man, O Prince! Is Sanyasi and Yogi—both in one And he is neither who lights not the flame Of sacrifice, nor setteth hand to task.",
     attribution: "Bhagavad Gita",
     note: "trans. Edwin Arnold",
   },
@@ -501,7 +501,7 @@ export const EASTERN_QUOTES: Quote[] = [
   {
     id: "eastern-072",
     source: "eastern",
-    text: "Earth, water, flame, air, ether, life, and mind, And individuality--those eight Make up the showing of Me, Manifest.",
+    text: "Earth, water, flame, air, ether, life, and mind, And individuality—those eight Make up the showing of Me, Manifest.",
     attribution: "Bhagavad Gita",
     note: "trans. Edwin Arnold",
   },
@@ -515,7 +515,7 @@ export const EASTERN_QUOTES: Quote[] = [
   {
     id: "eastern-074",
     source: "eastern",
-    text: "That way--the highest way--goes he who shuts The gates of all his senses, locks desire Safe in his heart, centres the vital airs Upon his parting thought, steadfastly set; And, murmuring OM, the sacred syllable-- Emblem of BRAHM--dies, meditating Me.",
+    text: "That way—the highest way—goes he who shuts The gates of all his senses, locks desire Safe in his heart, centres the vital airs Upon his parting thought, steadfastly set; And, murmuring OM, the sacred syllable—Emblem of BRAHM—dies, meditating Me.",
     attribution: "Bhagavad Gita",
     note: "trans. Edwin Arnold",
   },
@@ -550,14 +550,14 @@ export const EASTERN_QUOTES: Quote[] = [
   {
     id: "eastern-079",
     source: "eastern",
-    text: "Thou canst not!--nor, with human eyes, Arjuna! ever mayest! Therefore I give thee sense divine. Have other eyes, new light! And, look! This is My glory, unveiled to mortal sight!",
+    text: "Thou canst not!—nor, with human eyes, Arjuna! ever mayest! Therefore I give thee sense divine. Have other eyes, new light! And, look! This is My glory, unveiled to mortal sight!",
     attribution: "Bhagavad Gita",
     note: "trans. Edwin Arnold",
   },
   {
     id: "eastern-080",
     source: "eastern",
-    text: "Of Thy perfections! Space Star-sprinkled, and void place From pole to pole of the Blue, from bound to bound, Hath Thee in every spot, Thee, Thee!--Where Thou art not, O Holy, Marvellous Form! is nowhere found!",
+    text: "Of Thy perfections! Space Star-sprinkled, and void place From pole to pole of the Blue, from bound to bound, Hath Thee in every spot, Thee, Thee!—Where Thou art not, O Holy, Marvellous Form! is nowhere found!",
     attribution: "Bhagavad Gita",
     note: "trans. Edwin Arnold",
   },
@@ -599,14 +599,14 @@ export const EASTERN_QUOTES: Quote[] = [
   {
     id: "eastern-086",
     source: "eastern",
-    text: "Yet is this Yea! in its bodily prison!--Spirit pure, Spirit supreme; surveying, governing, Guarding, possessing; Lord and Master still PURUSHA, Ultimate, One Soul with Me.",
+    text: "Yet is this Yea! in its bodily prison!—Spirit pure, Spirit supreme; surveying, governing, Guarding, possessing; Lord and Master still PURUSHA, Ultimate, One Soul with Me.",
     attribution: "Bhagavad Gita",
     note: "trans. Edwin Arnold",
   },
   {
     id: "eastern-087",
     source: "eastern",
-    text: "Moreover, when a soul departeth, fixed In Soothfastness, it goeth to the place-- Perfect and pure--of those that know all Truth. If it departeth in set habitude Of Impulse, it shall pass into the world Of spirits tied to works; and, if it dies In hardened Ignorance, that blinded soul Is born anew in some unlighted womb.",
+    text: "Moreover, when a soul departeth, fixed In Soothfastness, it goeth to the place—Perfect and pure—of those that know all Truth. If it departeth in set habitude Of Impulse, it shall pass into the world Of spirits tied to works; and, if it dies In hardened Ignorance, that blinded soul Is born anew in some unlighted womb.",
     attribution: "Bhagavad Gita",
     note: "trans. Edwin Arnold",
   },
@@ -620,7 +620,7 @@ export const EASTERN_QUOTES: Quote[] = [
   {
     id: "eastern-089",
     source: "eastern",
-    text: "Krishna. Men call the Aswattha,--the Banyan-tree,-- Which hath its boughs beneath, its roots above,-- The ever-holy tree. Yea! for its leaves Are green and waving hymns which whisper Truth! Who knows the Aswattha, knows Veds, and all.",
+    text: "Krishna. Men call the Aswattha—the Banyan-tree—Which hath its boughs beneath, its roots above—The ever-holy tree. Yea! for its leaves Are green and waving hymns which whisper Truth! Who knows the Aswattha, knows Veds, and all.",
     attribution: "Bhagavad Gita",
     note: "trans. Edwin Arnold",
   },
@@ -641,14 +641,14 @@ export const EASTERN_QUOTES: Quote[] = [
   {
     id: "eastern-092",
     source: "eastern",
-    text: "The Doors of Hell Are threefold, whereby men to ruin pass,-- The door of Lust, the door of Wrath, the door Of Avarice. Let a man shun those three! He who shall turn aside from entering All those three gates of Narak, wendeth straight To find his peace, and comes to Swarga's gate.",
+    text: "The Doors of Hell Are threefold, whereby men to ruin pass—The door of Lust, the door of Wrath, the door Of Avarice. Let a man shun those three! He who shall turn aside from entering All those three gates of Narak, wendeth straight To find his peace, and comes to Swarga's gate.",
     attribution: "Bhagavad Gita",
     note: "trans. Edwin Arnold",
   },
   {
     id: "eastern-093",
     source: "eastern",
-    text: "Worship of gods Meriting worship; lowly reverence Of Twice-borns, Teachers, Elders; Purity, Rectitude, and the Brahmacharya's vow, And not to injure any helpless thing,-- These make a true religiousness of Act.",
+    text: "Worship of gods Meriting worship; lowly reverence Of Twice-borns, Teachers, Elders; Purity, Rectitude, and the Brahmacharya's vow, And not to injure any helpless thing—These make a true religiousness of Act.",
     attribution: "Bhagavad Gita",
     note: "trans. Edwin Arnold",
   },
@@ -697,7 +697,7 @@ export const EASTERN_QUOTES: Quote[] = [
   {
     id: "eastern-100",
     source: "eastern",
-    text: "And let go those-- Rites and writ duties! Fly to Me alone! Make Me thy single refuge! I will free Thy soul from all its sins! Be of good cheer!",
+    text: "And let go those—Rites and writ duties! Fly to Me alone! Make Me thy single refuge! I will free Thy soul from all its sins! Be of good cheer!",
     attribution: "Bhagavad Gita",
     note: "trans. Edwin Arnold",
   },
