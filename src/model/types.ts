@@ -14,7 +14,7 @@ export interface Alignment {
 export const DATE_FORMATS = ["system", "iso", "dmy", "mdy", "weekday", "long"] as const;
 export type DateFormat = (typeof DATE_FORMATS)[number];
 
-export const CLOCK_FACES = ["none", "analog", "digital", "led"] as const;
+export const CLOCK_FACES = ["none", "analog", "digital", "led", "neon"] as const;
 export type ClockFace = (typeof CLOCK_FACES)[number];
 
 export const CLOCK_SECONDS = ["none", "tick", "sweep"] as const;

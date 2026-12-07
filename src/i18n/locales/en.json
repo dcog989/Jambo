@@ -109,6 +109,7 @@
   "clockFace": { "message": "Clock" },
   "digital": { "message": "Digital" },
   "digitalLed": { "message": "Digital LED" },
+  "digitalNeon": { "message": "Digital Neon" },
   "analog": { "message": "Analog" },
   "timeFormat": { "message": "Time format" },
   "hour12": { "message": "12-hour" },

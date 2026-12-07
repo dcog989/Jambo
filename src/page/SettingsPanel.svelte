@@ -865,6 +865,7 @@ async function reset() {
           {@render radio("clock-face", "analog", t("analog"), settings.clock.face === "analog", setClockFace)}
           {@render radio("clock-face", "digital", t("digital"), settings.clock.face === "digital", setClockFace)}
           {@render radio("clock-face", "led", t("digitalLed"), settings.clock.face === "led", setClockFace)}
+          {@render radio("clock-face", "neon", t("digitalNeon"), settings.clock.face === "neon", setClockFace)}
         </span>
       </div>
       <div class="row">

@@ -6,6 +6,10 @@ import { clockAngles, formatDate, formatTime } from "./format";
 let { settings, background }: { settings: ClockSettings; background: string } = $props();
 
 let now = $state(new Date());
+let lastHour = new Date().getHours();
+let flicker = $state(false);
+
+const NEON_FLICKER_MS = 1100;
 
 const sweep = $derived(settings.seconds === "sweep" && settings.face === "analog");
 const visible = $derived(settings.face !== "none" || settings.date !== "none");
@@ -49,7 +53,7 @@ const LED_HEIGHT = 80;
 
 /** Digits without locale separators; the clock's aria-label carries the formatted time. */
 function ledTime(value: Date, clock: ClockSettings): string {
-  const hour = clock.hour12 ? (value.getHours() % 12 || 12) : value.getHours();
+  const hour = clock.hour12 ? value.getHours() % 12 || 12 : value.getHours();
   const parts = [hour, value.getMinutes()];
   if (clock.seconds !== "none") parts.push(value.getSeconds());
   return parts.map((part) => String(part).padStart(2, "0")).join(":");
@@ -66,6 +70,18 @@ const ledLayout = $derived.by(() => {
   return { items, width: Math.max(0, x - LED_GAP) };
 });
 const meridiem = $derived(settings.hour12 ? (now.getHours() < 12 ? "AM" : "PM") : "");
+
+/** Neon sign digits; 12-hour clocks drop the leading zero and keep the meridiem beside the seconds. */
+function neonTime(value: Date, clock: ClockSettings): { hour: string; minute: string; second: string } {
+  const hour = clock.hour12 ? value.getHours() % 12 || 12 : value.getHours();
+  return {
+    hour: clock.hour12 ? String(hour) : String(hour).padStart(2, "0"),
+    minute: String(value.getMinutes()).padStart(2, "0"),
+    second: clock.seconds !== "none" ? String(value.getSeconds()).padStart(2, "0") : "",
+  };
+}
+
+const neon = $derived(neonTime(now, settings));
 
 $effect(() => {
   if (!visible) return;
@@ -127,13 +143,39 @@ $effect(() => {
     document.removeEventListener("visibilitychange", onVisibility);
   };
 });
+
+/** A neon sign sputters once as the hour rolls over. */
+$effect(() => {
+  const hour = now.getHours();
+  if (hour === lastHour) return;
+  lastHour = hour;
+  flicker = true;
+  const timer = setTimeout(() => (flicker = false), NEON_FLICKER_MS);
+  return () => clearTimeout(timer);
+});
 </script>
 
 {#if visible}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (reveal-on-focus requires the widget itself to be focusable) -->
-  <aside class="clock fade-in" {style} tabindex="0">
+  <aside class="clock fade-in" class:neon-face={settings.face === "neon"} {style} tabindex="0">
     {#if settings.face === "digital"}
       <div class="time">{time}</div>
+    {:else if settings.face === "neon"}
+      <div class="time neon" class:flicker role="img" aria-label={time}>
+        <span>{neon.hour}</span>
+        <span class="neon-colon">:</span>
+        <span>{neon.minute}</span>
+        {#if neon.second || meridiem}
+          <span class="neon-side" aria-hidden="true">
+            {#if neon.second}
+              <span>{neon.second}</span>
+            {/if}
+            {#if meridiem}
+              <span>{meridiem}</span>
+            {/if}
+          </span>
+        {/if}
+      </div>
     {:else if settings.face === "led"}
       <div class="led" role="img" aria-label={time}>
         <svg viewBox={`0 0 ${ledLayout.width} ${LED_HEIGHT}`} aria-hidden="true">
@@ -184,6 +226,14 @@ $effect(() => {
 {/if}
 
 <style>
+@font-face {
+  font-family: "Tilt Neon";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/tilt-neon-latin.woff2") format("woff2");
+}
+
 .clock {
   box-sizing: border-box;
   /* rem, not em: the outer padding must stay on the page inset when the widget is magnified. */
@@ -216,6 +266,130 @@ $effect(() => {
   font-weight: 300;
   letter-spacing: 0.02em;
   line-height: 1.1;
+}
+
+.neon {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: baseline;
+  color: color-mix(in srgb, var(--accent) 30%, #fff);
+  font-family: "Tilt Neon", "Monoton", "Trebuchet MS", "Segoe UI", ui-rounded, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  text-shadow:
+    0 0 0.02em #fff,
+    0 0 0.06em var(--accent),
+    0 0 0.15em var(--accent),
+    0 0 0.35em var(--accent),
+    0 0 0.7em var(--accent);
+  animation: neon-buzz 11s infinite;
+}
+
+.neon::before {
+  content: "";
+  position: absolute;
+  inset: -45% -20%;
+  z-index: -1;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 24%, transparent), transparent 70%);
+  pointer-events: none;
+}
+
+.clock.neon-face {
+  --neon-2: oklch(from var(--accent) 0.78 0.16 calc(h + 60));
+  isolation: isolate;
+}
+
+.neon-colon {
+  margin: 0 0.04em;
+  transform: translateY(-0.05em);
+  animation: neon-colon 5.5s infinite;
+}
+
+.neon-side {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  gap: 0.15em;
+  margin-left: 0.25em;
+  color: color-mix(in srgb, var(--neon-2) 30%, #fff);
+  font-size: 0.28em;
+  font-weight: 600;
+  line-height: 1;
+  text-shadow:
+    0 0 0.04em #fff,
+    0 0 0.12em var(--neon-2),
+    0 0 0.3em var(--neon-2),
+    0 0 0.6em var(--neon-2);
+}
+
+.neon-side > span:nth-child(2) {
+  font-size: 0.65em;
+  letter-spacing: 0.08em;
+}
+
+.clock.neon-face .date {
+  color: color-mix(in srgb, var(--neon-2) 30%, #fff);
+  text-shadow:
+    0 0 0.04em #fff,
+    0 0 0.12em var(--neon-2),
+    0 0 0.3em var(--neon-2),
+    0 0 0.6em var(--neon-2);
+}
+
+.neon.flicker {
+  animation:
+    neon-buzz 11s infinite,
+    neon-hour-flicker 1100ms steps(1, end);
+}
+
+@keyframes neon-hour-flicker {
+  0%,
+  18%,
+  22%,
+  25%,
+  53%,
+  57%,
+  100% {
+    opacity: 1;
+  }
+
+  20%,
+  24%,
+  55% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes neon-colon {
+  0%,
+  18%,
+  22%,
+  25%,
+  53%,
+  57%,
+  100% {
+    opacity: 1;
+  }
+
+  20%,
+  24%,
+  55% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes neon-buzz {
+  0%,
+  92%,
+  94%,
+  100% {
+    opacity: 1;
+  }
+
+  93% {
+    opacity: 0.82;
+  }
 }
 
 .led {
@@ -294,6 +468,12 @@ $effect(() => {
 @media (prefers-reduced-motion: reduce) {
   .clock {
     transition: none;
+  }
+
+  .neon,
+  .neon.flicker,
+  .neon-colon {
+    animation: none;
   }
 }
 </style>
