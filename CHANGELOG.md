@@ -3,6 +3,16 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.2.1 - 2026-12-07
+#### Bug Fixes
+- (**build**) build Svelte fragments as a tree to clear the AMO innerHTML warning - (0874832) - dcog989
+#### Documentation
+- add screenshot to readme - (30fe96b) - dcog989
+#### Build system
+- (**release**) package the extension after bumping the version - (0d86260) - dcog989
+
+- - -
+
 ## v0.2.0 - 2026-12-07
 #### Features
 - (**diorama**) draw conifer and broadleaf treeline with daytime colours - (d96d71b) - dcog989
