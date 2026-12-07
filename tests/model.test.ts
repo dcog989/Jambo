@@ -176,6 +176,14 @@ describe("parseSettings", () => {
     expect(settings.uiColor).toBe("#123abc");
   });
 
+  it("keeps a valid weather link and drops insecure ones", () => {
+    expect(parseSettings({ weather: { link: " https://example.com/weather " } }).weather.link).toBe(
+      "https://example.com/weather",
+    );
+    expect(parseSettings({ weather: { link: "http://example.com" } }).weather.link).toBeUndefined();
+    expect(parseSettings({ weather: { link: "nonsense" } }).weather.link).toBeUndefined();
+  });
+
   it("drops non-https image URLs", () => {
     const settings = parseSettings({
       background: {

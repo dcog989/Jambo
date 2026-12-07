@@ -140,6 +140,8 @@ export interface WeatherSettings {
   showSunTimes: boolean;
   /** Off hides the place name; the location still drives the reading. */
   showPlace: boolean;
+  /** HTTPS page opened when the widget is clicked; absent opens Open-Meteo. */
+  link?: string;
   showDayLength: boolean;
   showMoon: boolean;
   outlookDays: number;

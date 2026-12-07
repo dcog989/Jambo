@@ -428,6 +428,24 @@ function setOutlookDays(event: Event) {
   setWeather({ outlookDays: Number((event.currentTarget as HTMLInputElement).value) }, false);
 }
 
+function setWeatherLink(event: Event) {
+  const input = event.currentTarget as HTMLInputElement;
+  weatherError = null;
+  const raw = input.value.trim();
+  if (!raw) {
+    setWeather({ link: undefined });
+    return;
+  }
+
+  const link = httpsUrl(raw);
+  if (!link) {
+    weatherError = t("notHttpsUrl", [raw]);
+    return;
+  }
+  input.value = link;
+  setWeather({ link });
+}
+
 function setEffect(event: Event) {
   onchange({ ...settings, effect: (event.currentTarget as HTMLSelectElement).value as Effect });
 }
@@ -931,6 +949,16 @@ async function reset() {
           onchange={(event) => setWeather({ showPlace: (event.currentTarget as HTMLInputElement).checked })}
         >
       </label>
+      <label class="weather-link">
+        <span>{t("weatherLink")}</span>
+        <input
+          type="url"
+          inputmode="url"
+          placeholder="https://…"
+          value={settings.weather.link ?? ""}
+          onchange={setWeatherLink}
+        >
+      </label>
       <label class="row">
         <span>{t("outlookDays")}</span>
         <input
@@ -1358,6 +1386,15 @@ fieldset:disabled .check {
 .image-urls {
   display: grid;
   gap: 0.25rem;
+}
+
+.weather-link {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.weather-link input {
+  width: 100%;
 }
 
 textarea {

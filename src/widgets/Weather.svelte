@@ -45,6 +45,7 @@ const source = $derived(
     ? `https://open-meteo.com/en/docs?latitude=${settings.latitude}&longitude=${settings.longitude}&timezone=auto`
     : "https://open-meteo.com/en/docs",
 );
+const href = $derived(settings.link ?? source);
 const outlook = $derived(
   settings.outlookDays > 0 ? (settings.cached?.daily?.slice(0, settings.outlookDays) ?? []) : [],
 );
@@ -171,7 +172,7 @@ $effect(() => {
 </script>
 
 {#if settings.cached && settings.latitude !== undefined && settings.longitude !== undefined}
-  <a class="weather fade-in" href={source} rel="noreferrer" title="Open-Meteo" {style}>
+  <a class="weather fade-in" {href} rel="noreferrer" title="Open-Meteo" {style}>
     <span class="reading">
       <span class="icon" aria-hidden="true">
         {weatherIcon(settings.cached.code, settings.cached.isDay ?? isDaytime())}

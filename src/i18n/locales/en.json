@@ -247,6 +247,8 @@
   "dayLength": { "message": "Day length" },
   "moonriseMoonset": { "message": "Moonrise and moonset" },
   "showLocation": { "message": "Show location" },
+  "weatherLink": { "message": "Weather link" },
+  "notHttpsUrl": { "message": "Not an https URL: $1" },
   "windSpeed": { "message": "Wind speed" },
   "windOff": { "message": "Off" },
   "windStrong": { "message": "When strong" },

@@ -279,6 +279,7 @@ function parseClockDate(value: Record<string, unknown>): DateFormat | "none" {
 function parseWeather(value: unknown, fallback: WeatherSettings): WeatherSettings {
   if (!isRecord(value)) return fallback;
 
+  const link = typeof value.link === "string" ? httpsUrl(value.link.trim()) : undefined;
   return {
     latitude: finiteNumber(value.latitude),
     longitude: finiteNumber(value.longitude),
@@ -293,6 +294,7 @@ function parseWeather(value: unknown, fallback: WeatherSettings): WeatherSetting
     outlookDays: intInRange(value.outlookDays, fallback.outlookDays, 0, OUTLOOK_DAYS_MAX),
     wind: WIND_DISPLAYS.includes(value.wind as WindDisplay) ? (value.wind as WindDisplay) : "strong",
     windUnit: WIND_UNITS.includes(value.windUnit as WindUnit) ? (value.windUnit as WindUnit) : "auto",
+    ...(link ? { link } : {}),
   };
 }
 
