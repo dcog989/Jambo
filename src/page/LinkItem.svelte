@@ -51,16 +51,13 @@ let iconDialog: HTMLDialogElement | undefined = $state();
 let iconDraft = $state("");
 let iconError = $state<string | null>(null);
 let iconOpen = $state(false);
+let editDialog: HTMLDialogElement | undefined = $state();
+let titleInput: HTMLInputElement | undefined = $state();
 let menuButton: HTMLButtonElement | undefined = $state();
 
 const iconLimitKb = String(ICON_SVG_MAX_BYTES / 1024);
 
 const href = $derived(safeHref(link.href));
-
-function focusOnMount(node: HTMLInputElement) {
-  node.focus();
-  node.select();
-}
 
 function startEdit() {
   draftTitle = link.title;
@@ -68,28 +65,23 @@ function startEdit() {
   draftGroup = groupId;
   error = null;
   editing = true;
+  editDialog?.showModal();
+  titleInput?.select();
 }
 
 function save(event: SubmitEvent) {
   event.preventDefault();
   error = onupdate(link.id, draftTitle, draftHref, draftGroup);
-  if (!error) {
-    editing = false;
-    void focusMenu();
-  }
+  if (!error) editDialog?.close();
 }
 
 function cancelEdit() {
+  editDialog?.close();
+}
+
+/** Closing the dialog returns focus to the row's menu button. */
+async function finishEdit() {
   editing = false;
-  void focusMenu();
-}
-
-function cancelOnEscape(event: KeyboardEvent) {
-  if (event.key === "Escape") cancelEdit();
-}
-
-/** The edit form replaces the row's own actions, so focus comes back to its menu button. */
-async function focusMenu() {
   await tick();
   menuButton?.focus();
 }
@@ -193,8 +185,7 @@ function markUsed(event: MouseEvent) {
 
 <li
   class="link"
-  class:icons={showIcons && !editing}
-  class:editing
+  class:icons={showIcons}
   class:dragging={dragged}
   class:drop-target={over && dragging !== null && dragging.type === "link" && dragging.id !== link.id}
   draggable={movable && !editing && !iconOpen}
@@ -205,22 +196,85 @@ function markUsed(event: MouseEvent) {
   ondragleave={dragLeave}
   ondrop={drop}
 >
-  {#if editing}
+  {#if showIcons}
+    {#if href}
+      <a
+        class="icon-link"
+        {href}
+        rel="noreferrer"
+        title={link.title}
+        aria-label={link.title}
+        onclick={markUsed}
+        onauxclick={markUsed}
+      >
+        <LinkIcon {link} source={iconSource} size={iconSize} />
+      </a>
+    {:else}
+      <span class="icon-link invalid" title={t("unsupportedAddress")} role="img" aria-label={link.title}>
+        <LinkIcon {link} source={iconSource} size={iconSize} />
+      </span>
+    {/if}
+  {:else}
+    {#if href}
+      <a {href} rel="noreferrer" title={href} onclick={markUsed} onauxclick={markUsed}>{link.title}</a>
+    {:else}
+      <span class="invalid" title={t("unsupportedAddress")}>{link.title}</span>
+    {/if}
+  {/if}
+  <span class="actions">
+    <div class="menu">
+      <button
+        type="button"
+        popovertarget="link-menu-{link.id}"
+        bind:this={menuButton}
+        style="anchor-name: --link-menu-{link.id};"
+        aria-label={t("actionsFor", [link.title])}
+        title={t("actions")}
+      >
+        ☰
+      </button>
+      <div id="link-menu-{link.id}" popover class="menu-items" style="position-anchor: --link-menu-{link.id};">
+        {#if movable}
+          <button
+            type="button"
+            popovertarget="link-menu-{link.id}"
+            popovertargetaction="hide"
+            onclick={() => onmove(-1)}
+          >
+            {t("moveUp")}
+          </button>
+          <button
+            type="button"
+            popovertarget="link-menu-{link.id}"
+            popovertargetaction="hide"
+            onclick={() => onmove(1)}
+          >
+            {t("moveDown")}
+          </button>
+        {/if}
+        <button type="button" popovertarget="link-menu-{link.id}" popovertargetaction="hide" onclick={startEdit}>
+          {t("edit")}
+        </button>
+        <button type="button" popovertarget="link-menu-{link.id}" popovertargetaction="hide" onclick={openIcon}>
+          {t("customIcon")}
+        </button>
+        <button type="button" popovertarget="link-menu-{link.id}" popovertargetaction="hide" onclick={confirmRemove}>
+          {t("delete")}
+        </button>
+      </div>
+    </div>
+  </span>
+
+  <dialog class="edit-dialog" bind:this={editDialog} aria-labelledby="edit-dialog-{link.id}" onclose={finishEdit}>
     <form onsubmit={save}>
+      <h2 id="edit-dialog-{link.id}">{t("edit")}</h2>
       <input
-        use:focusOnMount
+        bind:this={titleInput}
         bind:value={draftTitle}
         aria-label={t("linkTitleLabel")}
         autocomplete="off"
-        onkeydown={cancelOnEscape}
       >
-      <input
-        bind:value={draftHref}
-        aria-label={t("linkAddressLabel")}
-        required
-        autocomplete="off"
-        onkeydown={cancelOnEscape}
-      >
+      <input bind:value={draftHref} aria-label={t("linkAddressLabel")} required autocomplete="off">
       <select bind:value={draftGroup} aria-label={t("groupLabel")}>
         {#each groups as option}
           <option value={option.id}>{option.name}</option>
@@ -234,100 +288,31 @@ function markUsed(event: MouseEvent) {
         <p class="error" role="alert">{error}</p>
       {/if}
     </form>
-  {:else}
-    {#if showIcons}
-      {#if href}
-        <a
-          class="icon-link"
-          {href}
-          rel="noreferrer"
-          title={link.title}
-          aria-label={link.title}
-          onclick={markUsed}
-          onauxclick={markUsed}
-        >
-          <LinkIcon {link} source={iconSource} size={iconSize} />
-        </a>
-      {:else}
-        <span class="icon-link invalid" title={t("unsupportedAddress")} role="img" aria-label={link.title}>
-          <LinkIcon {link} source={iconSource} size={iconSize} />
-        </span>
-      {/if}
-    {:else}
-      {#if href}
-        <a {href} rel="noreferrer" title={href} onclick={markUsed} onauxclick={markUsed}>{link.title}</a>
-      {:else}
-        <span class="invalid" title={t("unsupportedAddress")}>{link.title}</span>
-      {/if}
-    {/if}
-    <span class="actions">
-      <div class="menu">
-        <button
-          type="button"
-          popovertarget="link-menu-{link.id}"
-          bind:this={menuButton}
-          style="anchor-name: --link-menu-{link.id};"
-          aria-label={t("actionsFor", [link.title])}
-          title={t("actions")}
-        >
-          ☰
-        </button>
-        <div id="link-menu-{link.id}" popover class="menu-items" style="position-anchor: --link-menu-{link.id};">
-          {#if movable}
-            <button
-              type="button"
-              popovertarget="link-menu-{link.id}"
-              popovertargetaction="hide"
-              onclick={() => onmove(-1)}
-            >
-              {t("moveUp")}
-            </button>
-            <button
-              type="button"
-              popovertarget="link-menu-{link.id}"
-              popovertargetaction="hide"
-              onclick={() => onmove(1)}
-            >
-              {t("moveDown")}
-            </button>
-          {/if}
-          <button type="button" popovertarget="link-menu-{link.id}" popovertargetaction="hide" onclick={startEdit}>
-            {t("edit")}
-          </button>
-          <button type="button" popovertarget="link-menu-{link.id}" popovertargetaction="hide" onclick={openIcon}>
-            {t("customIcon")}
-          </button>
-          <button type="button" popovertarget="link-menu-{link.id}" popovertargetaction="hide" onclick={confirmRemove}>
-            {t("delete")}
-          </button>
-        </div>
-      </div>
-    </span>
+  </dialog>
 
-    <dialog
-      class="icon-dialog"
-      bind:this={iconDialog}
-      aria-labelledby="icon-dialog-{link.id}"
-      onclose={() => (iconOpen = false)}
-    >
-      <form onsubmit={saveIcon}>
-        <h2 id="icon-dialog-{link.id}">{t("customIcon")}</h2>
-        <label>
-          {t("customIconLabel")}
-          <textarea bind:value={iconDraft} rows="8" spellcheck="false" placeholder="<svg …>"></textarea>
-        </label>
-        <p class="hint">{t("customIconHint", [iconLimitKb])}</p>
-        {#if iconError}
-          <p class="error" role="alert">{iconError}</p>
-        {/if}
-        <div class="dialog-actions">
-          <button type="submit">{t("save")}</button>
-          <button type="button" onclick={removeIcon} disabled={!link.icon}>{t("removeIcon")}</button>
-          <button type="button" onclick={closeIcon}>{t("cancel")}</button>
-        </div>
-      </form>
-    </dialog>
-  {/if}
+  <dialog
+    class="icon-dialog"
+    bind:this={iconDialog}
+    aria-labelledby="icon-dialog-{link.id}"
+    onclose={() => (iconOpen = false)}
+  >
+    <form onsubmit={saveIcon}>
+      <h2 id="icon-dialog-{link.id}">{t("customIcon")}</h2>
+      <label>
+        {t("customIconLabel")}
+        <textarea bind:value={iconDraft} rows="8" spellcheck="false" placeholder="<svg …>"></textarea>
+      </label>
+      <p class="hint">{t("customIconHint", [iconLimitKb])}</p>
+      {#if iconError}
+        <p class="error" role="alert">{iconError}</p>
+      {/if}
+      <div class="dialog-actions">
+        <button type="submit">{t("save")}</button>
+        <button type="button" onclick={removeIcon} disabled={!link.icon}>{t("removeIcon")}</button>
+        <button type="button" onclick={closeIcon}>{t("cancel")}</button>
+      </div>
+    </form>
+  </dialog>
 </li>
 
 <style>
@@ -432,11 +417,6 @@ a:focus-visible {
   z-index: var(--layer-popover);
 }
 
-.link.editing {
-  grid-column: 1 / -1;
-  width: 100%;
-}
-
 .link.icons:hover {
   background: transparent;
 }
@@ -527,6 +507,18 @@ form select {
 
 .error {
   grid-column: 1 / -1;
+}
+
+.edit-dialog {
+  width: min(26rem, 92vw);
+}
+
+.edit-dialog form {
+  grid-template-columns: 1fr;
+}
+
+.edit-dialog .edit-actions {
+  justify-content: end;
 }
 
 .icon-dialog {

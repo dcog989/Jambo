@@ -385,14 +385,9 @@ function confirmRemove() {
   max-width: 100%;
 }
 
-/* Editing needs room for the form, not the icon row. */
-.group.icons:has(:global(.link.editing)),
+/* The add form needs room, not the icon row. */
 .group.icons:has(.add-link-panel) {
   width: min(var(--card-editing), 100%);
-}
-
-.group.icons:has(:global(.link.editing)) .links.icons {
-  width: 100%;
 }
 
 .group::before {

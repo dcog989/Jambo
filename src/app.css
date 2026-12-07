@@ -232,6 +232,8 @@ dialog h2 {
   border-radius: var(--radius-medium);
   background: var(--surface-raised);
   box-shadow: var(--shadow-large);
+  /* Match the settings panel instead of the 16px page default. */
+  font-size: 0.8125rem;
   flex-direction: column;
   position-try-fallbacks: flip-block, flip-inline;
 }
