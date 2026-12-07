@@ -294,7 +294,7 @@ function clockLabel(minutes: number): string {
   />
 
   {#if scene.clouds > 0}
-    <g class="clouds" style:opacity={scene.clouds}>
+    <g class="clouds">
       {#each CLOUDS.slice(0, scene.cloudCount) as cloud (cloud.id)}
         <g transform={`translate(${CLOUD_START + (reduced ? cloud.phase * CLOUD_TRAVEL : 0)} ${cloud.y})`}>
           <g
