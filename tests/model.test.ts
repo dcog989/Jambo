@@ -131,26 +131,12 @@ describe("parseSettings", () => {
     expect(settings.clock.date).toBe("none");
   });
 
-  it("maps the old clock flags onto the new settings", () => {
-    const settings = parseSettings({ clock: { date: true, dateFormat: "dmy", seconds: true } });
-    expect(settings.clock.date).toBe("dmy");
-    expect(settings.clock.seconds).toBe("tick");
-
-    const hidden = parseSettings({ clock: { date: false, dateFormat: "dmy", seconds: false } });
-    expect(hidden.clock.date).toBe("none");
-    expect(hidden.clock.seconds).toBe("none");
-  });
-
   it("keeps an ambient effect it knows", () => {
     expect(parseSettings({ effect: "dust" }).effect).toBe("dust");
     expect(parseSettings({ effect: "spotlights" }).effect).toBe("spotlights");
     expect(parseSettings({ effect: "matrix" }).effect).toBe("matrix");
     expect(parseSettings({ effect: "rain" }).effect).toBe("rain");
     expect(parseSettings({ effect: "snow" }).effect).toBe("snow");
-  });
-
-  it("maps the old particle effect to the dust fairies", () => {
-    expect(parseSettings({ effect: "particles" }).effect).toBe("dust");
   });
 
   it("keeps a valid accent colour and falls back otherwise", () => {
@@ -165,15 +151,16 @@ describe("parseSettings", () => {
     expect(parseSettings({ uiColor: "#12345" }).uiColor).toBe(DEFAULT_UI_COLOR);
   });
 
-  it("lifts the old background colour into the UI colour and clears the wallpaper", () => {
-    const settings = parseSettings({ background: { type: "color", color: "#200a00" } });
-    expect(settings.uiColor).toBe("#200a00");
-    expect(settings.background).toEqual({ type: "none" });
-  });
-
-  it("prefers a stored UI colour over the old background colour", () => {
-    const settings = parseSettings({ uiColor: "#123abc", background: { type: "color", color: "#200a00" } });
-    expect(settings.uiColor).toBe("#123abc");
+  it("accepts only the current settings shapes", () => {
+    expect(parseSettings({ effect: "particles" }).effect).toBe("none");
+    expect(parseSettings({ clock: { date: true, seconds: true } }).clock).toMatchObject({
+      date: "none",
+      seconds: "none",
+    });
+    expect(parseSettings({ background: { type: "color", color: "#200a00" } })).toMatchObject({
+      uiColor: DEFAULT_UI_COLOR,
+      background: { type: "none" },
+    });
   });
 
   it("keeps a valid weather link and drops insecure ones", () => {

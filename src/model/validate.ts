@@ -77,7 +77,7 @@ export function parseSettings(raw: unknown): Settings {
     iconColumns: intInRange(raw.iconColumns, defaults.iconColumns, ICON_COLUMNS_MIN, ICON_COLUMNS_MAX),
     groupWidth: intInRange(raw.groupWidth, defaults.groupWidth, GROUP_WIDTH_MIN, GROUP_WIDTH_MAX),
     accent: typeof raw.accent === "string" && COLOR_PATTERN.test(raw.accent) ? raw.accent : DEFAULT_ACCENT,
-    uiColor: parseColour(raw.uiColor) ?? legacyBackgroundColour(raw.background) ?? DEFAULT_UI_COLOR,
+    uiColor: parseColour(raw.uiColor) ?? DEFAULT_UI_COLOR,
     iconSource: raw.iconSource === "duckduckgo" ? "duckduckgo" : "monogram",
     debugLog: raw.debugLog === true,
     reveal: {
@@ -209,23 +209,15 @@ function parseBackground(value: unknown, fallback: Background): Background {
       periodMinutes,
     };
   }
-  // Older settings stored the UI colour here; parseSettings lifts it into uiColor.
-  return { type: "none" };
-}
-
-/** The colour a background used to carry before it was split into its own setting. */
-function legacyBackgroundColour(value: unknown): string | undefined {
-  return isRecord(value) && value.type === "color" ? parseColour(value.color) : undefined;
+  return fallback;
 }
 
 function parseColour(value: unknown): string | undefined {
   return typeof value === "string" && COLOR_PATTERN.test(value) ? value : undefined;
 }
 
-/** "particles" is the old id for the dust fairies effect. */
 function parseEffect(value: unknown): Effect {
-  const effect = value === "particles" ? "dust" : value;
-  return EFFECTS.includes(effect as Effect) ? (effect as Effect) : "none";
+  return EFFECTS.includes(value as Effect) ? (value as Effect) : "none";
 }
 
 function parseImageIds(value: unknown): string[] {
@@ -256,24 +248,13 @@ function parseClock(value: unknown, fallback: ClockSettings): ClockSettings {
   return {
     face: CLOCK_FACES.includes(value.face as ClockFace) ? (value.face as ClockFace) : "digital",
     hour12: value.hour12 === true,
-    seconds: parseClockSeconds(value.seconds),
-    date: parseClockDate(value),
+    seconds: CLOCK_SECONDS.includes(value.seconds as ClockSeconds) ? (value.seconds as ClockSeconds) : "none",
+    date:
+      typeof value.date === "string" && DATE_FORMATS.includes(value.date as DateFormat)
+        ? (value.date as DateFormat)
+        : "none",
     size: clamp(value.size, WIDGET_SIZE_MIN, WIDGET_SIZE_MAX, fallback.size),
   };
-}
-
-/** Tolerates the old boolean flag, which meant ticking seconds when true. */
-function parseClockSeconds(value: unknown): ClockSeconds {
-  if (value === true) return "tick";
-  return CLOCK_SECONDS.includes(value as ClockSeconds) ? (value as ClockSeconds) : "none";
-}
-
-/** Tolerates the old `date` boolean plus `dateFormat` pair. */
-function parseClockDate(value: Record<string, unknown>): DateFormat | "none" {
-  const date = value.date;
-  if (typeof date === "string" && DATE_FORMATS.includes(date as DateFormat)) return date as DateFormat;
-  if (date !== true) return "none";
-  return DATE_FORMATS.includes(value.dateFormat as DateFormat) ? (value.dateFormat as DateFormat) : "system";
 }
 
 function parseWeather(value: unknown, fallback: WeatherSettings): WeatherSettings {
