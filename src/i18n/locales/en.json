@@ -1,6 +1,8 @@
 {
   "extensionName": { "message": "Jambo" },
-  "extensionDescription": { "message": "Jambo, the Firefox homepage: fat on features, slim on weight." },
+  "extensionDescription": {
+    "message": "A feature-packed new tab page for Firefox - choose links, groups, clocks, weather, quotes, more. Low resource use."
+  },
   "pageTitle": { "message": "homepage Jambo" },
   "couldNotSaveBoard": { "message": "Could not save groups and links." },
   "couldNotSaveSettings": { "message": "Could not save settings." },

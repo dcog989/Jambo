@@ -3,5 +3,5 @@ _commit: 5b04007
 _src_path: /home/bubba/Projects/.scaffold
 author_name: dcog989
 language: TypeScript
-project_description: Jambo, the Firefox homepage: fat on features, slim on weight.
+project_description: A feature-packed new tab page for Firefox - choose links, groups, clocks, weather, quotes, more. Low resource use.
 project_name: jambo

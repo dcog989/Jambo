@@ -1,26 +1,41 @@
 # Jambo
 
-Jambo, the Firefox homepage: fat on features, slim on weight.
+A feature-packed new tab page for Firefox - choose links, groups, clocks, weather, quotes, more. Low resource use.
 
 <!-- screenshots -->
 
 ## Features
 
-- Groups with configurable widths and a global manual, A–Z, most-used or recently-used link order, with drag or keyboard group reordering.
-- Nine-way board alignment; the quote, search, clock and weather dock opposite the groups.
-- Links to URLs or local files, with edit, delete and move between groups.
-- Optional icon view with adjustable size: local monograms by default, or remote favicons from DuckDuckGo and Google cached locally, with the site's own icon as fallback.
-- Import Firefox bookmark folders or a Bonjourr backup, merged into existing groups without duplicates.
-- Plain colour or image backgrounds: local image files or folders, or HTTPS URLs, with deterministic rotation.
-- Optional dust, matrix, rain, snow or spotlights effect; canvas effects pause when the tab is hidden.
-- Analog or digital clock, or none, with adjustable size, ticking or sweeping seconds, 12/24-hour time and six date formats.
-- Weather from Open-Meteo, cached for offline display, with condition and wind icons, optional sunrise and sunset, in °C, °F or K, and adjustable size.
-- Optional search bar using Firefox's installed search engines, focused on open, with adjustable size and opacity, docked between the quote and weather.
-- Optional quotes from bundled public-domain sources.
-- JSON backup export, merge or replace restore, and a full reset.
-- UI text and manifest strings load from Firefox `_locales`, ready for translation.
-- Optional local debug log with URL and title redaction; export or clear it in Settings.
-- Local-first: no account, no telemetry, no remote code.
+### Links and groups
+
+- Add links manually or import from Firefox bookmarks.
+- Sort links manually (drag/drop), A–Z, most-used or recently-used.
+- Resize and reorder groups (drag/drop) or keyboard.
+- Optional icons: letters, fetched site icons or the site's own icon.
+
+### Look and feel
+
+- Plain colour or image background, rotating automatically.
+- Ambient effects: dust, matrix, rain, snow or spotlights.
+- Nine board alignments for the groups and the dock.
+- Highly customizable opacity for all UI elements, revealed on hover.
+
+### Clock and weather
+
+- Analog or digital clock, or none, with adjustable size.
+- 12/24-hour time, various date formats, ticking or sweeping seconds.
+- Current weather with conditions and wind, sunrise and sunset, in °C, °F or K.
+
+### Search and quotes
+
+- Optional search bar using Firefox's own search engines.
+- Optional quotes from included public-domain sources.
+
+### Backup, privacy and extras
+
+- Backup settings; restore by merging or replacing; full reset.
+- Local-only: no account, no tracking, no remote code.
+- Translatable interface.
 
 ## Install
 

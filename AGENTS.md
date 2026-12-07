@@ -3,7 +3,7 @@
 ## Project Specifics
 
 - Name: Jambo
-- Description: Jambo, the Firefox homepage: fat on features, slim on weight.
+- Description: A feature-packed new tab page for Firefox - choose links, groups, clocks, weather, quotes, more. Low resource use.
 - Tech: TypeScript, Svelte 5, Vite 6, WebExtension MV3; Bun tests.
 
 ### Environment
