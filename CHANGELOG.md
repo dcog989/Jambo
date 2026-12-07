@@ -3,6 +3,20 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.2.0 - 2026-12-07
+#### Features
+- (**diorama**) draw conifer and broadleaf treeline with daytime colours - (d96d71b) - dcog989
+- (**diorama**) paint the scene from traced cloud art and live weather - (f28488c) - dcog989
+- (**weather**) show the sun's current and highest angle - (aea7566) - dcog989
+#### Bug Fixes
+- (**board**) match new group panel font size to the rest of the ui - (27a8a01) - dcog989
+- (**diorama**) place the moon where it actually is - (b0bb8a9) - dcog989
+- (**diorama**) draw stars as sparkles - (9f35479) - dcog989
+- (**diorama**) keep the treeline inside the viewport on narrow windows - (c4c22be) - dcog989
+- (**diorama**) make clouds opaque so they hide stars - (c515fa6) - dcog989
+
+- - -
+
 ## v0.1.0 - 2026-12-07
 #### Features
 - (**background**) add a time-of-day diorama background - (260ba4d) - dcog989
