@@ -35,7 +35,7 @@
 
 body {
   margin: 0;
-  /* Paints before the shell mounts; matches DEFAULT_BACKGROUND. */
+  /* Paints before the shell mounts; the shell replaces every token with the UI colour palette. */
   background: #1b1b1b;
   color: var(--text);
   font-family: system-ui, sans-serif;

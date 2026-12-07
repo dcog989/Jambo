@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig, type Plugin } from "vite";
 import manifest from "./src/manifest.json";
-import { DEFAULT_BACKGROUND } from "./src/model/types";
+import { DEFAULT_UI_COLOR } from "./src/model/types";
 
 const LOCALES_DIR = fileURLToPath(new URL("./src/i18n/locales", import.meta.url));
 const JSON_SUFFIX = ".json";
@@ -39,16 +39,16 @@ function copyLocales(): Plugin {
 }
 
 // The first-paint colour lives in the model; fill the inline style from that one source.
-function defaultBackground(): Plugin {
+function defaultUiColor(): Plugin {
   return {
-    name: "jambo-default-background",
+    name: "jambo-default-ui-color",
     transformIndexHtml(html) {
-      return html.replaceAll("__DEFAULT_BACKGROUND__", DEFAULT_BACKGROUND);
+      return html.replaceAll("__DEFAULT_UI_COLOR__", DEFAULT_UI_COLOR);
     },
   };
 }
 
 export default defineConfig({
   base: "./",
-  plugins: [svelte(), copyManifest(), copyLocales(), defaultBackground()],
+  plugins: [svelte(), copyManifest(), copyLocales(), defaultUiColor()],
 });

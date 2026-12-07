@@ -10,18 +10,11 @@ import Snow from "./bg/Snow.svelte";
 import Spotlights from "./bg/Spotlights.svelte";
 import { parseHex, readableAccent, rgbCss } from "./contrast/apca";
 import { type WallpaperSample, type WidgetCorner, widgetRegion } from "./contrast/sample";
+import { uiTheme, uiThemeStyle } from "./contrast/theme";
 import { plural, t } from "./i18n";
 import { type ImportFolder, mergeImports } from "./import/bookmarks";
 import { starterBoard, starterSettings } from "./model/starter";
-import {
-  type Alignment,
-  type Backup,
-  type Board,
-  DEFAULT_BACKGROUND,
-  defaultSettings,
-  emptyBoard,
-  type Settings,
-} from "./model/types";
+import { type Alignment, type Backup, type Board, defaultSettings, emptyBoard, type Settings } from "./model/types";
 import { pruneUsage, resetUsage } from "./model/usage.svelte.js";
 import { parseBoard, parseSettings } from "./model/validate";
 import BoardView from "./page/Board.svelte";
@@ -56,13 +49,15 @@ let wallpaperSample = $state<WallpaperSample | null>(null);
 let noHover = $state(false);
 
 const storage = pageStorage();
-/** Matches --surface in app.css; link text and focus rings sit on it. */
-const SURFACE = { r: 24, g: 24, b: 24 };
+const theme = $derived(uiTheme(settings.uiColor));
+const themeStyle = $derived(uiThemeStyle(theme));
+const widgetColour = $derived(wallpaperSample?.widgets ?? settings.uiColor);
 
-const backgroundColour = $derived(
-  settings.background.type === "color" ? settings.background.color : DEFAULT_BACKGROUND,
-);
-const widgetColour = $derived(wallpaperSample?.widgets ?? backgroundColour);
+/** The body shows at overscroll, so it follows the themed background too. */
+$effect(() => {
+  document.body.style.backgroundColor = rgbCss(theme.background);
+});
+
 const currentCounts = $derived({
   groups: board.groups.length,
   links: board.groups.reduce((total, group) => total + group.links.length, 0),
@@ -77,7 +72,7 @@ const pageStyle = $derived(
     ` --reveal-settings: ${reveal(settings.reveal.settings)};` +
     ` --reveal-settings-panel: ${reveal(settings.reveal.settingsPanel)};` +
     ` --accent: ${settings.accent};` +
-    ` --accent-text: ${rgbCss(readableAccent(parseHex(settings.accent), SURFACE))};` +
+    ` --accent-text: ${rgbCss(readableAccent(parseHex(settings.accent), theme.surface))};` +
     ` --icon-size: ${settings.iconSize}rem;` +
     ` --board-track-max: ${settings.groupWidth}rem;` +
     ` --clock-size: ${settings.clock.size};` +
@@ -443,7 +438,7 @@ async function resetAll(): Promise<void> {
 }
 </script>
 
-<div class="shell" style:background-color={backgroundColour}>
+<div class="shell" style={themeStyle}>
   <Background
     settings={settings.background}
     region={widgetRegion(widgetCorner(settings.alignment))}
@@ -613,8 +608,8 @@ async function resetAll(): Promise<void> {
 }
 
 .notice {
-  background: #262626;
-  color: #f2f2f2;
+  background: var(--surface-raised);
+  color: var(--text);
 }
 
 .errors p,

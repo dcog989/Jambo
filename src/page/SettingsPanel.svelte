@@ -2,7 +2,6 @@
 import { tick } from "svelte";
 import type { RestoreMode } from "../backup/backup";
 import { BackupTooLargeError, readJsonFile } from "../backup/file";
-import { readableForeground, rgbCss } from "../contrast/apca";
 import { plural, t, uiLocale } from "../i18n";
 import { parseBonjourr } from "../import/bonjourr";
 import type { ImportFolder } from "../import/bookmarks";
@@ -13,7 +12,6 @@ import {
   type ClockSeconds,
   type ClockSettings,
   type DateFormat,
-  DEFAULT_BACKGROUND,
   type Effect,
   GROUP_WIDTH_MAX,
   GROUP_WIDTH_MIN,
@@ -53,8 +51,6 @@ import { clearIconCache, deleteWallpaper, putWallpaper } from "../storage/wallpa
 import { geocodeCity } from "../weather/client";
 import { formatDate } from "../widgets/format";
 
-const SURFACE = { r: 23, g: 23, b: 23 };
-const TARGET_LC = 75;
 const DEFAULT_SLIDESHOW_PERIOD_MINUTES = 60;
 const REVEAL_STEPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
 const REVEAL_ROWS = [
@@ -129,10 +125,6 @@ let trigger: HTMLButtonElement | undefined = $state();
 /** Today, refreshed on open so a panel left mounted overnight shows the right date. */
 let previewDate = $state(new Date());
 let engines = $state<SearchEngine[]>([]);
-
-const colour = $derived(settings.background.type === "color" ? settings.background.color : DEFAULT_BACKGROUND);
-const readable = $derived(readableForeground(SURFACE, TARGET_LC));
-const panelStyle = $derived(`background-color: ${rgbCss(SURFACE)}; color: ${rgbCss(readable.text)};`);
 
 function open() {
   previewDate = new Date();
@@ -243,8 +235,8 @@ function setAccent(event: Event) {
   onchange({ ...settings, accent: (event.currentTarget as HTMLInputElement).value });
 }
 
-function setBackground(event: Event) {
-  onchange({ ...settings, background: { type: "color", color: (event.currentTarget as HTMLInputElement).value } });
+function setUiColor(event: Event) {
+  onchange({ ...settings, uiColor: (event.currentTarget as HTMLInputElement).value });
 }
 
 let imageUrlsText = $state("");
@@ -343,7 +335,7 @@ async function applyRemoteImages() {
 
 function clearImages() {
   imageError = null;
-  onchange({ ...settings, background: { type: "color", color: DEFAULT_BACKGROUND } });
+  onchange({ ...settings, background: { type: "none" } });
 }
 
 function setReveal(key: keyof Settings["reveal"], event: Event) {
@@ -609,13 +601,7 @@ async function reset() {
   ⚙
 </button>
 
-<dialog
-  bind:this={dialog}
-  aria-labelledby="settings-title"
-  style={panelStyle}
-  onpointerdown={closeOnBackdrop}
-  onclose={onDialogClose}
->
+<dialog bind:this={dialog} aria-labelledby="settings-title" onpointerdown={closeOnBackdrop} onclose={onDialogClose}>
   <div class="panel">
     <header>
       <div class="title">
@@ -632,8 +618,8 @@ async function reset() {
         <input type="color" value={settings.accent} onchange={setAccent}>
       </label>
       <label class="row">
-        <span>{t("backgroundColour")}</span>
-        <input type="color" value={colour} onchange={setBackground}>
+        <span>{t("uiColour")}</span>
+        <input type="color" value={settings.uiColor} onchange={setUiColor}>
       </label>
       <label class="row">
         <span>{t("ambientEffect")}</span>

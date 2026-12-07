@@ -12,7 +12,7 @@ import {
   DATE_FORMATS,
   type DateFormat,
   DEFAULT_ACCENT,
-  DEFAULT_BACKGROUND,
+  DEFAULT_UI_COLOR,
   defaultSettings,
   EFFECTS,
   type Effect,
@@ -70,6 +70,7 @@ export function parseSettings(raw: unknown): Settings {
     iconColumns: intInRange(raw.iconColumns, defaults.iconColumns, ICON_COLUMNS_MIN, ICON_COLUMNS_MAX),
     groupWidth: intInRange(raw.groupWidth, defaults.groupWidth, GROUP_WIDTH_MIN, GROUP_WIDTH_MAX),
     accent: typeof raw.accent === "string" && COLOR_PATTERN.test(raw.accent) ? raw.accent : DEFAULT_ACCENT,
+    uiColor: parseColour(raw.uiColor) ?? legacyBackgroundColour(raw.background) ?? DEFAULT_UI_COLOR,
     iconSource: raw.iconSource === "duckduckgo" ? "duckduckgo" : "monogram",
     debugLog: raw.debugLog === true,
     reveal: {
@@ -189,10 +190,6 @@ function parseAlignment(value: unknown): Alignment {
 function parseBackground(value: unknown, fallback: Background): Background {
   if (!isRecord(value)) return fallback;
 
-  if (value.type === "color") {
-    const color = typeof value.color === "string" && COLOR_PATTERN.test(value.color) ? value.color : DEFAULT_BACKGROUND;
-    return { type: "color", color };
-  }
   if (value.type === "image") {
     const periodMinutes = parsePeriodMinutes(value.periodMinutes);
     if (value.source === "remote") {
@@ -205,7 +202,17 @@ function parseBackground(value: unknown, fallback: Background): Background {
       periodMinutes,
     };
   }
-  return fallback;
+  // Older settings stored the UI colour here; parseSettings lifts it into uiColor.
+  return { type: "none" };
+}
+
+/** The colour a background used to carry before it was split into its own setting. */
+function legacyBackgroundColour(value: unknown): string | undefined {
+  return isRecord(value) && value.type === "color" ? parseColour(value.color) : undefined;
+}
+
+function parseColour(value: unknown): string | undefined {
+  return typeof value === "string" && COLOR_PATTERN.test(value) ? value : undefined;
 }
 
 /** "particles" is the old id for the dust fairies effect. */

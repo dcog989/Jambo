@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { visibleLinks } from "../src/model/sort";
 import {
   DEFAULT_ACCENT,
+  DEFAULT_UI_COLOR,
   defaultSettings,
   GROUP_WIDTH_MAX,
   ICON_COLUMNS_MAX,
@@ -156,6 +157,23 @@ describe("parseSettings", () => {
     expect(parseSettings({ accent: "#123abc" }).accent).toBe("#123abc");
     expect(parseSettings({ accent: "orange" }).accent).toBe(DEFAULT_ACCENT);
     expect(parseSettings({ accent: "#12345" }).accent).toBe(DEFAULT_ACCENT);
+  });
+
+  it("keeps a valid UI colour and falls back otherwise", () => {
+    expect(parseSettings({ uiColor: "#123abc" }).uiColor).toBe("#123abc");
+    expect(parseSettings({ uiColor: "orange" }).uiColor).toBe(DEFAULT_UI_COLOR);
+    expect(parseSettings({ uiColor: "#12345" }).uiColor).toBe(DEFAULT_UI_COLOR);
+  });
+
+  it("lifts the old background colour into the UI colour and clears the wallpaper", () => {
+    const settings = parseSettings({ background: { type: "color", color: "#200a00" } });
+    expect(settings.uiColor).toBe("#200a00");
+    expect(settings.background).toEqual({ type: "none" });
+  });
+
+  it("prefers a stored UI colour over the old background colour", () => {
+    const settings = parseSettings({ uiColor: "#123abc", background: { type: "color", color: "#200a00" } });
+    expect(settings.uiColor).toBe("#123abc");
   });
 
   it("drops non-https image URLs", () => {

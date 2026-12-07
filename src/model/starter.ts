@@ -2,8 +2,8 @@ import { t } from "../i18n";
 import { type Board, defaultSettings, type Group, type Settings } from "./types";
 import { parseLink } from "./validate";
 
-/** Warm near-black, chosen so the dust fairies read well on a fresh page. */
-export const STARTER_BACKGROUND = "#200a00";
+/** Warm near-black hue, chosen so the dust fairies read well on a fresh page. */
+export const STARTER_UI_COLOR = "#200a00";
 
 const DESTINATIONS: readonly (readonly [string, string])[] = [
   ["Bluesky", "https://bsky.app/"],
@@ -27,7 +27,8 @@ export function starterSettings(): Settings {
   const settings = defaultSettings();
   return {
     ...settings,
-    background: { type: "color", color: STARTER_BACKGROUND },
+    uiColor: STARTER_UI_COLOR,
+    background: { type: "none" },
     effect: "dust",
     quote: { ...settings.quote, sources: ["wisdom"] },
   };

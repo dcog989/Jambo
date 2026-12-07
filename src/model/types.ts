@@ -74,7 +74,7 @@ export function normalisePeriodMinutes(value: number): number {
 }
 
 export type Background =
-  | { type: "color"; color: string }
+  | { type: "none" }
   | { type: "image"; source: "local"; imageIds: string[]; periodMinutes: number }
   | { type: "image"; source: "remote"; imageUrls: string[]; periodMinutes: number };
 
@@ -140,6 +140,8 @@ export interface Settings {
   groupWidth: number;
   /** Accent colour for link text, focus rings and native controls. */
   accent: string;
+  /** Hue that drives every UI surface, border and text colour. */
+  uiColor: string;
   iconSource: IconSource;
   debugLog: boolean;
   reveal: RevealSettings;
@@ -187,7 +189,7 @@ export function defaultQuoteSettings(): QuoteSettings {
   return { sources: [] };
 }
 
-export const DEFAULT_BACKGROUND = "#1b1b1b";
+export const DEFAULT_UI_COLOR = "#1b1b1b";
 export const DEFAULT_ACCENT = "#fc7e00";
 
 export function defaultSettings(): Settings {
@@ -199,10 +201,11 @@ export function defaultSettings(): Settings {
     iconColumns: 4,
     groupWidth: 22,
     accent: DEFAULT_ACCENT,
+    uiColor: DEFAULT_UI_COLOR,
     iconSource: "monogram",
     debugLog: false,
     reveal: { groups: 1, links: 1, clock: 1, weather: 1, settings: 1, settingsPanel: 1, quote: 1, search: 1 },
-    background: { type: "color", color: DEFAULT_BACKGROUND },
+    background: { type: "none" },
     effect: "none",
     clock: { face: "digital", hour12: false, seconds: "none", date: "none", size: 1 },
     weather: { unit: "c", size: 1, showSunTimes: false },

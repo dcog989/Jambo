@@ -128,7 +128,7 @@
   "searchPlaceholder": { "message": "Search…" },
   "searchFailed": { "message": "Search failed." },
   "temperature": { "message": "Temperature" },
-  "backgroundColour": { "message": "Background colour" },
+  "uiColour": { "message": "UI colour" },
   "background": { "message": "Background images" },
   "localImages": { "message": "Local images" },
   "addImages": { "message": "Add images…" },
