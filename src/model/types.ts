@@ -144,6 +144,8 @@ export interface WeatherSettings {
   /** HTTPS page opened when the widget is clicked; absent opens Open-Meteo. */
   link?: string;
   showDayLength: boolean;
+  /** Degrees above the horizon now and at the day's highest. */
+  showSunAngle: boolean;
   showMoon: boolean;
   outlookDays: number;
   wind: WindDisplay;
@@ -246,6 +248,7 @@ export function defaultSettings(): Settings {
       showSunTimes: false,
       showPlace: true,
       showDayLength: true,
+      showSunAngle: false,
       showMoon: true,
       outlookDays: OUTLOOK_DAYS_DEFAULT,
       wind: "strong",

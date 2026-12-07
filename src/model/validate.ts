@@ -273,6 +273,7 @@ function parseWeather(value: unknown, fallback: WeatherSettings): WeatherSetting
     showSunTimes: value.showSunTimes === true,
     showPlace: value.showPlace !== false,
     showDayLength: value.showDayLength !== false,
+    showSunAngle: value.showSunAngle === true,
     showMoon: value.showMoon !== false,
     outlookDays: intInRange(value.outlookDays, fallback.outlookDays, 0, OUTLOOK_DAYS_MAX),
     wind: WIND_DISPLAYS.includes(value.wind as WindDisplay) ? (value.wind as WindDisplay) : "strong",

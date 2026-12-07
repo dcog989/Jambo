@@ -274,11 +274,13 @@ describe("parseSettings", () => {
       wind: "strong",
       windUnit: "auto",
     });
+    expect(defaults.weather.showSunAngle).toBe(false);
 
     const settings = parseSettings({
       weather: {
         showPlace: false,
         showDayLength: false,
+        showSunAngle: true,
         showMoon: false,
         outlookDays: 99,
         wind: "always",
@@ -288,6 +290,7 @@ describe("parseSettings", () => {
     expect(settings.weather).toMatchObject({
       showPlace: false,
       showDayLength: false,
+      showSunAngle: true,
       showMoon: false,
       outlookDays: 7,
       wind: "always",

@@ -3,9 +3,11 @@ import { parseHex, widgetStyle } from "../contrast/apca";
 import { t } from "../i18n";
 import { OUTLOOK_DAYS_MAX, type WeatherSettings } from "../model/types";
 import { logger } from "../platform/log";
+import { sunAngles } from "../scene/solar";
 import {
   describeCode,
   fetchWeather,
+  formatAngle,
   formatAstroTime,
   formatDayLength,
   formatTemperature,
@@ -23,6 +25,7 @@ import {
 const LAST_ATTEMPT_KEY = "jambo.weather.lastAttempt";
 /** Settles a slider drag into a single catch-up request. */
 const OUTLOOK_CATCH_UP_MS = 400;
+const MINUTE_MS = 60_000;
 
 /** A page load counts as a manual poll, so the first visible run bypasses the interval. */
 let polledOnLoad = false;
@@ -39,6 +42,8 @@ let {
   onupdate: (next: WeatherSettings) => void;
 } = $props();
 
+let now = $state(new Date());
+
 const style = $derived(widgetStyle(parseHex(background), 60));
 const source = $derived(
   settings.latitude !== undefined && settings.longitude !== undefined
@@ -49,6 +54,14 @@ const href = $derived(settings.link ?? source);
 const outlook = $derived(
   settings.outlookDays > 0 ? (settings.cached?.daily?.slice(0, settings.outlookDays) ?? []) : [],
 );
+
+/** Sun elevation now and at its highest today, in whole degrees. */
+const sunAngle = $derived.by(() => {
+  const { latitude, longitude } = settings;
+  if (!settings.showSunAngle || latitude === undefined || longitude === undefined) return undefined;
+  const { elevation, highest } = sunAngles(latitude, longitude, now);
+  return `${formatAngle(elevation)} / ${formatAngle(highest)}`;
+});
 
 /** The first two outlook rows read better as relative days than as weekdays. */
 function outlookLabel(date: string, index: number): string {
@@ -169,6 +182,24 @@ $effect(() => {
   const timer = setTimeout(() => void refresh(true), OUTLOOK_CATCH_UP_MS);
   return () => clearTimeout(timer);
 });
+
+/** The sun angle creeps, so refreshing it once a minute keeps it current. */
+$effect(() => {
+  if (!settings.showSunAngle) return;
+
+  const update = () => (now = new Date());
+  update();
+  const timer = setInterval(update, MINUTE_MS);
+  const onVisibility = () => {
+    if (document.visibilityState === "visible") update();
+  };
+  document.addEventListener("visibilitychange", onVisibility);
+
+  return () => {
+    clearInterval(timer);
+    document.removeEventListener("visibilitychange", onVisibility);
+  };
+});
 </script>
 
 {#if settings.cached && settings.latitude !== undefined && settings.longitude !== undefined}
@@ -230,6 +261,18 @@ $effect(() => {
           {/if}
         </span>
       {/if}
+    {/if}
+    {#if sunAngle}
+      <span class="detail" title={t("sunAngleTitle")}>
+        <svg class="sun-icon" viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="8" r="3" />
+          <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.5 1.5M11.5 11.5 13 13M13 3l-1.5 1.5M4.5 11.5 3 13" />
+        </svg>
+        <svg class="angle-icon" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2 13h12M2 13 12 3M7.5 13a5.5 5.5 0 0 0-1.6-3.9" />
+        </svg>
+        {sunAngle}
+      </span>
     {/if}
     {#if settings.showMoon}
       {@const moonrise = formatAstroTime(settings.cached.moonrise, hour12)}
@@ -316,7 +359,8 @@ $effect(() => {
 
 .sun-icon,
 .moon-icon,
-.wind-icon {
+.wind-icon,
+.angle-icon {
   width: 1em;
   height: 1em;
   fill: none;

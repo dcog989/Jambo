@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { clockPosition, moonPhase, solarPosition } from "../src/scene/solar";
+import { clockPosition, moonPhase, solarPosition, sunAngles } from "../src/scene/solar";
 
 function expectNear(actual: number, expected: number, tolerance: number): void {
   expect(Math.abs(actual - expected)).toBeLessThanOrEqual(tolerance);
@@ -44,6 +44,14 @@ describe("clockPosition", () => {
 
   it("is below the horizon at night", () => {
     expect(clockPosition(new Date(2026, 0, 1, 2, 0)).elevation).toBeLessThan(-10);
+  });
+});
+
+describe("sunAngles", () => {
+  it("finds the day's highest even at night", () => {
+    const angles = sunAngles(51.5074, -0.1278, new Date("2024-06-21T00:00:00Z"));
+    expect(angles.elevation).toBeLessThan(0);
+    expectNear(angles.highest, 61.9, 0.5);
   });
 });
 

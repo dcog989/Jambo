@@ -1061,6 +1061,14 @@ async function reset() {
         >
       </label>
       <label class="row">
+        <span>{t("sunAngle")}</span>
+        <input
+          type="checkbox"
+          checked={settings.weather.showSunAngle}
+          onchange={(event) => setWeather({ showSunAngle: (event.currentTarget as HTMLInputElement).checked })}
+        >
+      </label>
+      <label class="row">
         <span>{t("moonriseMoonset")}</span>
         <input
           type="checkbox"

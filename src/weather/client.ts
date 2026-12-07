@@ -309,6 +309,11 @@ export function formatDayLength(seconds: number, locale = uiLocale()): string {
   return `${hour} ${minute}`;
 }
 
+/** Whole-degree angle, e.g. 45°, in the locale's digits. */
+export function formatAngle(degrees: number, locale = uiLocale()): string {
+  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(degrees)}°`;
+}
+
 /** Formats Open-Meteo's local wall-clock time without shifting it to the browser's timezone. */
 export function formatAstroTime(value: string | undefined, hour12: boolean, locale = uiLocale()): string | undefined {
   const match = value?.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);

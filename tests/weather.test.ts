@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
   type Fetcher,
   fetchWeather,
+  formatAngle,
   formatAstroTime,
   formatDayLength,
   formatTemperature,
@@ -246,6 +247,11 @@ describe("units", () => {
     expect(formatDayLength(9 * 3600 + 42 * 60, "en-GB")).toBe("9h 42m");
     expect(formatDayLength(42 * 60, "en-GB")).toBe("42m");
     expect(formatDayLength(10 * 3600, "en-GB")).toBe("10h");
+  });
+
+  it("formats whole-degree angles", () => {
+    expect(formatAngle(45.4, "en-GB")).toBe("45°");
+    expect(formatAngle(-15.4, "en-GB")).toBe("-15°");
   });
 });
 

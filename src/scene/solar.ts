@@ -1,6 +1,6 @@
 /**
- * Low-precision solar and lunar geometry for the diorama. Works from coordinates
- * and an absolute instant, so it needs no timezone or network.
+ * Low-precision solar and lunar geometry. Works from coordinates and an
+ * absolute instant, so it needs no timezone or network.
  */
 
 const DEGREES = Math.PI / 180;
@@ -63,6 +63,23 @@ export function clockPosition(at: Date): SkyPosition {
     azimuth: 90 + travel * 180,
     hourAngle: (hours - 12) * 15,
   };
+}
+
+export interface SunAngles {
+  /** Degrees above the horizon now. */
+  elevation: number;
+  /** Degrees above the horizon at the sun's highest point that day. */
+  highest: number;
+}
+
+/**
+ * Current elevation plus the day's culmination, found by stepping to the
+ * nearest solar noon; the declination moves too little in a day to matter.
+ */
+export function sunAngles(latitude: number, longitude: number, at: Date): SunAngles {
+  const { elevation, hourAngle } = solarPosition(latitude, longitude, at);
+  const noon = new Date(at.getTime() - (hourAngle / 15) * 3_600_000);
+  return { elevation, highest: solarPosition(latitude, longitude, noon).elevation };
 }
 
 /** Illuminated fraction cycle, 0 at new moon and 0.5 at full. */
