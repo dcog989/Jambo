@@ -16,6 +16,57 @@ const time = $derived(formatTime(now, settings));
 const date = $derived(settings.date !== "none" ? formatDate(now, settings.date) : "");
 const style = $derived(widgetStyle(parseHex(background), 60));
 
+const LED_SEGMENTS = ["a", "b", "c", "d", "e", "f", "g"] as const;
+type LedSegment = (typeof LED_SEGMENTS)[number];
+
+const LED_RECTS: Record<LedSegment, { x: number; y: number; width: number; height: number }> = {
+  a: { x: 8, y: 2, width: 28, height: 7 },
+  b: { x: 35, y: 7, width: 7, height: 27 },
+  c: { x: 35, y: 46, width: 7, height: 27 },
+  d: { x: 8, y: 71, width: 28, height: 7 },
+  e: { x: 2, y: 46, width: 7, height: 27 },
+  f: { x: 2, y: 7, width: 7, height: 27 },
+  g: { x: 8, y: 37, width: 28, height: 7 },
+};
+
+const LED_DIGITS: Record<string, readonly LedSegment[]> = {
+  "0": ["a", "b", "c", "d", "e", "f"],
+  "1": ["b", "c"],
+  "2": ["a", "b", "g", "e", "d"],
+  "3": ["a", "b", "g", "c", "d"],
+  "4": ["f", "g", "b", "c"],
+  "5": ["a", "f", "g", "c", "d"],
+  "6": ["a", "f", "g", "e", "c", "d"],
+  "7": ["a", "b", "c"],
+  "8": ["a", "b", "c", "d", "e", "f", "g"],
+  "9": ["a", "b", "c", "d", "f", "g"],
+};
+
+const LED_CELL = 44;
+const LED_COLON = 16;
+const LED_GAP = 4;
+const LED_HEIGHT = 80;
+
+/** Digits without locale separators; the clock's aria-label carries the formatted time. */
+function ledTime(value: Date, clock: ClockSettings): string {
+  const hour = clock.hour12 ? (value.getHours() % 12 || 12) : value.getHours();
+  const parts = [hour, value.getMinutes()];
+  if (clock.seconds !== "none") parts.push(value.getSeconds());
+  return parts.map((part) => String(part).padStart(2, "0")).join(":");
+}
+
+const ledDigits = $derived(ledTime(now, settings));
+const ledLayout = $derived.by(() => {
+  let x = 0;
+  const items = [...ledDigits].map((char) => {
+    const item = { char, x };
+    x += (char === ":" ? LED_COLON : LED_CELL) + LED_GAP;
+    return item;
+  });
+  return { items, width: Math.max(0, x - LED_GAP) };
+});
+const meridiem = $derived(settings.hour12 ? (now.getHours() < 12 ? "AM" : "PM") : "");
+
 $effect(() => {
   if (!visible) return;
 
@@ -83,8 +134,36 @@ $effect(() => {
   <aside class="clock fade-in" {style} tabindex="0">
     {#if settings.face === "digital"}
       <div class="time">{time}</div>
+    {:else if settings.face === "led"}
+      <div class="led" role="img" aria-label={time}>
+        <svg viewBox={`0 0 ${ledLayout.width} ${LED_HEIGHT}`} aria-hidden="true">
+          {#each ledLayout.items as item (item.x)}
+            {#if item.char === ":"}
+              <rect class="segment lit" x={item.x + 5} y="23" width="6" height="6" rx="1" />
+              <rect class="segment lit" x={item.x + 5} y="51" width="6" height="6" rx="1" />
+            {:else}
+              <g transform="translate({item.x} 0)">
+                {#each LED_SEGMENTS as segment (segment)}
+                  <rect
+                    class="segment"
+                    class:lit={LED_DIGITS[item.char]?.includes(segment)}
+                    x={LED_RECTS[segment].x}
+                    y={LED_RECTS[segment].y}
+                    width={LED_RECTS[segment].width}
+                    height={LED_RECTS[segment].height}
+                    rx="2"
+                  />
+                {/each}
+              </g>
+            {/if}
+          {/each}
+        </svg>
+        {#if meridiem}
+          <span class="period">{meridiem}</span>
+        {/if}
+      </div>
     {:else if settings.face === "analog"}
-      <svg viewBox="0 0 100 100" role="img" aria-label={time}>
+      <svg class="analog" viewBox="0 0 100 100" role="img" aria-label={time}>
         <title>{time}</title>
         <circle cx="50" cy="50" r="46" class="face" />
         {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
@@ -139,11 +218,42 @@ $effect(() => {
   line-height: 1.1;
 }
 
+.led {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 0.35em;
+  height: 2.75em;
+}
+
+.led svg {
+  height: 100%;
+  width: auto;
+}
+
+.segment {
+  fill: var(--accent);
+  opacity: 0.08;
+}
+
+.segment.lit {
+  opacity: 1;
+  filter: drop-shadow(0 0 0.07em var(--accent));
+}
+
+.period {
+  color: var(--accent);
+  font-size: 0.7em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+}
+
 .date {
   font-size: 0.9em;
 }
 
-svg {
+.analog {
   width: 6em;
   height: 6em;
 }
