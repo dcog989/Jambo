@@ -829,22 +829,8 @@ async function reset() {
       <div class="row">
         <span>{t("timeFormat")}</span>
         <span class="checks" role="radiogroup" aria-label={t("timeFormat")}>
-          {@render radio(
-            "time-format",
-            "24",
-            t("hour24"),
-            !settings.clock.hour12,
-            setTimeFormat,
-            settings.clock.face !== "digital",
-          )}
-          {@render radio(
-            "time-format",
-            "12",
-            t("hour12"),
-            settings.clock.hour12,
-            setTimeFormat,
-            settings.clock.face !== "digital",
-          )}
+          {@render radio("time-format", "24", t("hour24"), !settings.clock.hour12, setTimeFormat)}
+          {@render radio("time-format", "12", t("hour12"), settings.clock.hour12, setTimeFormat)}
         </span>
       </div>
       <div class="row">

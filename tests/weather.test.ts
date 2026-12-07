@@ -101,16 +101,20 @@ describe("requestDue", () => {
 
 describe("formatSunTime", () => {
   it("keeps the location's wall-clock time", () => {
-    expect(formatSunTime("2026-12-06T09:12", "en-GB")).toBe("09:12");
+    expect(formatSunTime("2026-12-06T09:12", false, "en-GB")).toBe("09:12");
+  });
+
+  it("follows the 12-hour setting", () => {
+    expect(formatSunTime("2026-12-06T21:12", true, "en-GB")).toBe("09:12 pm");
   });
 
   it("treats 00:00 as no sunrise or sunset", () => {
-    expect(formatSunTime("2026-12-06T00:00", "en-GB")).toBeUndefined();
+    expect(formatSunTime("2026-12-06T00:00", false, "en-GB")).toBeUndefined();
   });
 
   it("rejects malformed values", () => {
-    expect(formatSunTime("nonsense", "en-GB")).toBeUndefined();
-    expect(formatSunTime(undefined, "en-GB")).toBeUndefined();
+    expect(formatSunTime("nonsense", false, "en-GB")).toBeUndefined();
+    expect(formatSunTime(undefined, false, "en-GB")).toBeUndefined();
   });
 });
 

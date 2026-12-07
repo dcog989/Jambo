@@ -498,6 +498,7 @@ async function resetAll(): Promise<void> {
           <Weather
             settings={settings.weather}
             background={widgetColour}
+            hour12={settings.clock.hour12}
             onupdate={(weather) => updateSettings({ ...settings, weather })}
           />
           <Clock settings={settings.clock} background={widgetColour} />

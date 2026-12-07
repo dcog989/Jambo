@@ -22,8 +22,14 @@ const LAST_ATTEMPT_KEY = "jambo.weather.lastAttempt";
 let {
   settings,
   background,
+  hour12,
   onupdate,
-}: { settings: WeatherSettings; background: string; onupdate: (next: WeatherSettings) => void } = $props();
+}: {
+  settings: WeatherSettings;
+  background: string;
+  hour12: boolean;
+  onupdate: (next: WeatherSettings) => void;
+} = $props();
 
 const style = $derived(widgetStyle(parseHex(background), 60));
 const source = $derived(
@@ -124,8 +130,8 @@ $effect(() => {
       <span class="place">{settings.place}</span>
     {/if}
     {#if settings.showSunTimes}
-      {@const sunrise = formatSunTime(settings.cached.sunrise)}
-      {@const sunset = formatSunTime(settings.cached.sunset)}
+      {@const sunrise = formatSunTime(settings.cached.sunrise, hour12)}
+      {@const sunset = formatSunTime(settings.cached.sunset, hour12)}
       {#if sunrise && sunset}
         <span class="detail">
           <svg class="sun-icon" viewBox="0 0 16 16" aria-hidden="true">
