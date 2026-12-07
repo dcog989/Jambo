@@ -40,7 +40,10 @@ const PREVIEW_WEATHER = [
 interface Star {
   x: number;
   y: number;
-  r: number;
+  /** Four-point sparkle, so a star reads as a point of light rather than a disc. */
+  d: string;
+  /** Fill opacity, so a few stars read brighter than the rest. */
+  brightness: number;
   delay: number;
   duration: number;
 }
@@ -234,14 +237,25 @@ function seeded(seed: number): () => number {
 
 function seededStars(count: number): Star[] {
   const random = seeded(0x5eed);
-  return Array.from({ length: count }, () => ({
-    x: random() * VIEW_WIDTH,
-    y: random() * STAR_FIELD_HEIGHT,
-    // Squared roll keeps most stars as pinpricks and a few a touch brighter.
-    r: 0.15 + random() ** 2 * 0.85,
-    delay: random() * 6,
-    duration: 2.5 + random() * 4,
-  }));
+  return Array.from({ length: count }, () => {
+    const x = random() * VIEW_WIDTH;
+    const y = random() * STAR_FIELD_HEIGHT;
+    const roll = random() ** 2;
+    return {
+      x,
+      y,
+      d: sparkle(0.5 + roll),
+      brightness: 0.45 + roll * 0.55,
+      delay: random() * 6,
+      duration: 4 + random() * 4,
+    };
+  });
+}
+
+/** Four-point sparkle with thin arms; at this size a circle reads as a blob. */
+function sparkle(radius: number): string {
+  const waist = radius * 0.22;
+  return `M 0 ${-radius} L ${waist} ${-waist} L ${radius} 0 L ${waist} ${waist} L 0 ${radius} L ${-waist} ${waist} L ${-radius} 0 L ${-waist} ${-waist} Z`;
 }
 
 function clockLabel(minutes: number): string {
@@ -277,11 +291,11 @@ function clockLabel(minutes: number): string {
   {#if scene.stars > 0}
     <g class="stars" style:opacity={scene.stars}>
       {#each stars as star, index (index)}
-        <circle
+        <path
           class:twinkle={!reduced}
-          cx={star.x}
-          cy={star.y}
-          r={star.r}
+          d={star.d}
+          transform={`translate(${star.x} ${star.y})`}
+          fill-opacity={star.brightness}
           style:animation-delay={`-${star.delay}s`}
           style:animation-duration={`${star.duration}s`}
         />
@@ -495,11 +509,11 @@ function clockLabel(minutes: number): string {
   font-size: 0.75rem;
 }
 
-.stars circle {
+.stars path {
   fill: #f5f1e6;
 }
 
-.stars circle.twinkle {
+.stars path.twinkle {
   animation-name: twinkle;
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
@@ -531,7 +545,7 @@ function clockLabel(minutes: number): string {
     opacity: 1;
   }
   50% {
-    opacity: 0.65;
+    opacity: 0.2;
   }
 }
 
@@ -573,7 +587,7 @@ function clockLabel(minutes: number): string {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stars circle.twinkle,
+  .stars path.twinkle,
   .clouds .drift,
   .snow-cap,
   .flash {
