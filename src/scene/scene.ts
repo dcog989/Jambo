@@ -23,6 +23,39 @@ export interface SceneState {
   birds: boolean;
   bats: boolean;
   window: number;
+  clouds: number;
+  cloudColour: string;
+  cloudShade: string;
+  cloudSheet: number;
+  rain: boolean;
+  snow: boolean;
+  fog: number;
+}
+
+export interface WeatherLook {
+  cloud: number;
+  rain: boolean;
+  snow: boolean;
+  fog: number;
+  storm: boolean;
+}
+
+const CLEAR: WeatherLook = { cloud: 0, rain: false, snow: false, fog: 0, storm: false };
+
+/** Maps Open-Meteo's WMO codes to what the diorama draws. */
+export function weatherLook(code: number | undefined): WeatherLook {
+  if (code === undefined || code === 0) return CLEAR;
+  if (code === 1) return { ...CLEAR, cloud: 0.2 };
+  if (code === 2) return { ...CLEAR, cloud: 0.45 };
+  if (code === 3) return { ...CLEAR, cloud: 0.9 };
+  if (code === 45 || code === 48) return { ...CLEAR, cloud: 0.55, fog: code === 48 ? 0.9 : 0.65 };
+  if (code >= 51 && code <= 57) return { ...CLEAR, cloud: 0.85, rain: true };
+  if (code >= 61 && code <= 67) return { ...CLEAR, cloud: 0.95, rain: true };
+  if (code >= 71 && code <= 77) return { ...CLEAR, cloud: 0.9, snow: true };
+  if (code >= 80 && code <= 82) return { ...CLEAR, cloud: 0.75, rain: true };
+  if (code === 85 || code === 86) return { ...CLEAR, cloud: 0.8, snow: true };
+  if (code >= 95) return { ...CLEAR, cloud: 1, rain: true, storm: true };
+  return CLEAR;
 }
 
 interface SkyStop {
@@ -94,17 +127,30 @@ const SKY_STOPS: SkyStop[] = [
 ];
 
 /** Everything the SVG needs for one instant; `overSky` picks the tone behind the widgets. */
-export function sceneState(position: SkyPosition, phase: number, overSky = false): SceneState {
+export function sceneState(position: SkyPosition, phase: number, overSky = false, code?: number): SceneState {
   const { elevation, azimuth, hourAngle } = position;
+  const weather = weatherLook(code);
+  const darkness = clamp((-elevation - 2) / 10);
   const colours = skyColours(elevation);
-  const stars = clamp((-elevation - 2) / 10);
-  const sunOpacity = clamp((elevation + 1) / 3);
+  // Overcast desaturates the sky towards a neutral grey for the current light level.
+  const overcast = weather.cloud * 0.65;
+  const greyTop = mixHex("#101620", "#77828d", 1 - darkness);
+  const greyBottom = mixHex("#1a222d", "#a7b0b9", 1 - darkness);
+  const stars = darkness * (1 - weather.cloud * 0.9);
+  const sunOpacity = clamp((elevation + 1) / 3) * Math.max(0, 1 - weather.cloud ** 2 * 1.25);
   // The moon fades in as the sun reaches the horizon and is brightest deep into the night.
-  const moonOpacity = clamp((1 - elevation) / 5);
+  const moonOpacity = clamp((1 - elevation) / 5) * Math.max(0, 1 - weather.cloud ** 2 * 1.25);
+  const cloudColour = mixHex("#eef2f7", "#1b2436", darkness);
+  const cloudShade = mixHex(cloudColour, greyTop, 0.5);
+  const cloudSheet = clamp((weather.cloud - 0.55) / 0.3);
+  // Once the cover is solid, the puffs blend into the overcast sheet instead of floating on it.
+  const puffColour = mixHex(cloudColour, cloudShade, cloudSheet * 0.85);
 
   return {
     ...colours,
-    widgets: overSky ? colours.widgets : colours.ground,
+    top: mixHex(colours.top, greyTop, overcast),
+    bottom: mixHex(colours.bottom, greyBottom, overcast),
+    widgets: mixHex(overSky ? colours.widgets : colours.ground, greyTop, overSky ? overcast : 0),
     sun: {
       x: skyX(azimuth),
       y: HORIZON - clamp(elevation / 90) * (HORIZON - SUN_PEAK),
@@ -112,9 +158,16 @@ export function sceneState(position: SkyPosition, phase: number, overSky = false
     },
     moon: { ...moonPosition(hourAngle), opacity: moonOpacity, phase },
     stars,
-    birds: elevation > DAY_ELEVATION,
-    bats: elevation < NIGHT_ELEVATION,
-    window: stars,
+    birds: elevation > DAY_ELEVATION && weather.cloud < 0.8 && !weather.rain && !weather.snow,
+    bats: elevation < NIGHT_ELEVATION && !weather.rain && !weather.snow,
+    window: darkness,
+    clouds: weather.cloud,
+    cloudColour: puffColour,
+    cloudShade,
+    cloudSheet,
+    rain: weather.rain,
+    snow: weather.snow,
+    fog: weather.fog,
   };
 }
 

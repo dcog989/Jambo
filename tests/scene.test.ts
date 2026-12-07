@@ -1,11 +1,11 @@
 import { describe, expect, it } from "bun:test";
-import { mixHex, sceneState } from "../src/scene/scene";
+import { mixHex, sceneState, weatherLook } from "../src/scene/scene";
 import { solarPosition } from "../src/scene/solar";
 
 const LONDON = { latitude: 51.5074, longitude: -0.1278 };
 
-function stateAt(iso: string, phase = 0.5) {
-  return sceneState(solarPosition(LONDON.latitude, LONDON.longitude, new Date(iso)), phase);
+function stateAt(iso: string, phase = 0.5, overSky = false, code?: number) {
+  return sceneState(solarPosition(LONDON.latitude, LONDON.longitude, new Date(iso)), phase, overSky, code);
 }
 
 describe("sceneState", () => {
@@ -56,6 +56,46 @@ describe("sceneState", () => {
     expect(day.top).not.toBe(night.top);
     expect(day.ground).not.toBe(night.ground);
     expect(day.widgets).not.toBe(night.widgets);
+  });
+
+  it("dims the sun and hides birds under overcast and rain", () => {
+    const clear = stateAt("2026-06-21T12:00:00Z");
+    const overcast = stateAt("2026-06-21T12:00:00Z", 0.5, false, 3);
+    const rain = stateAt("2026-06-21T12:00:00Z", 0.5, false, 61);
+
+    expect(overcast.clouds).toBeGreaterThan(0.8);
+    expect(overcast.sun.opacity).toBeLessThan(clear.sun.opacity);
+    expect(overcast.birds).toBe(false);
+    expect(rain.rain).toBe(true);
+    expect(rain.snow).toBe(false);
+  });
+
+  it("dims stars under cloud and shows snow", () => {
+    const clearNight = stateAt("2026-06-21T00:00:00Z");
+    const cloudyNight = stateAt("2026-06-21T00:00:00Z", 0.5, false, 2);
+    const snow = stateAt("2026-06-21T00:00:00Z", 0.5, false, 71);
+
+    expect(clearNight.stars).toBe(1);
+    expect(cloudyNight.stars).toBeLessThan(1);
+    expect(cloudyNight.stars).toBeGreaterThan(0);
+    expect(snow.snow).toBe(true);
+    expect(snow.bats).toBe(false);
+  });
+});
+
+describe("weatherLook", () => {
+  it("maps the WMO groups", () => {
+    expect(weatherLook(undefined)).toEqual({ cloud: 0, rain: false, snow: false, fog: 0, storm: false });
+    expect(weatherLook(0).cloud).toBe(0);
+    expect(weatherLook(3).cloud).toBeGreaterThan(0.8);
+    expect(weatherLook(45).fog).toBeGreaterThan(0.5);
+    expect(weatherLook(48).fog).toBeGreaterThan(weatherLook(45).fog);
+    expect(weatherLook(61).rain).toBe(true);
+    expect(weatherLook(71).snow).toBe(true);
+    expect(weatherLook(81).rain).toBe(true);
+    expect(weatherLook(86).snow).toBe(true);
+    expect(weatherLook(95).storm).toBe(true);
+    expect(weatherLook(4).cloud).toBe(0);
   });
 });
 

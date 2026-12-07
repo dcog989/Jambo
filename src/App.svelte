@@ -445,6 +445,7 @@ async function resetAll(): Promise<void> {
       latitude={settings.weather.latitude}
       longitude={settings.weather.longitude}
       overSky={widgetCorner(settings.alignment) === "topRight"}
+      code={settings.weather.cached?.code}
       onsample={(sample) => (wallpaperSample = sample)}
     />
   {:else}
