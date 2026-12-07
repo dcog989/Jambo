@@ -21,7 +21,6 @@ let {
   ondrop,
   onupdate,
   onremove,
-  onmove,
 }: {
   link: Link;
   groupId: string;
@@ -36,7 +35,6 @@ let {
   ondrop: (linkId: string) => void;
   onupdate: (linkId: string, title: string, href: string, groupId: string, icon: string | undefined) => string | null;
   onremove: () => void;
-  onmove: (delta: number) => void;
 } = $props();
 
 let editing = $state(false);
@@ -48,7 +46,7 @@ let error = $state<string | null>(null);
 
 let editDialog: HTMLDialogElement | undefined = $state();
 let titleInput: HTMLInputElement | undefined = $state();
-let menuButton: HTMLButtonElement | undefined = $state();
+let editButton: HTMLButtonElement | undefined = $state();
 
 const iconLimitKb = String(ICON_SVG_MAX_BYTES / 1024);
 /** Live check while pasting, so the message shows before Save. */
@@ -88,15 +86,16 @@ function cancelEdit() {
   editDialog?.close();
 }
 
-/** Closing the dialog returns focus to the row's menu button. */
+/** Closing the dialog returns focus to the row's edit button. */
 async function finishEdit() {
   editing = false;
   await tick();
-  menuButton?.focus();
+  editButton?.focus();
 }
 
 function confirmRemove() {
-  if (confirm(t("deleteLinkConfirm", [link.title]))) onremove();
+  if (!confirm(t("deleteLinkConfirm", [link.title]))) return;
+  onremove();
 }
 
 let row: HTMLLIElement | undefined = $state();
@@ -109,8 +108,8 @@ function startDrag(event: DragEvent) {
     event.preventDefault();
     return;
   }
-  // The grip and the row share one drag; menu buttons stay click-only.
-  if (event.target instanceof Element && event.target.closest(".menu")) {
+  // The grip and the row share one drag; action buttons stay click-only.
+  if (event.target instanceof Element && event.target.closest(".actions")) {
     event.preventDefault();
     return;
   }
@@ -196,44 +195,15 @@ function markUsed(event: MouseEvent) {
     {/if}
   {/if}
   <span class="actions">
-    <div class="menu">
-      <button
-        type="button"
-        popovertarget="link-menu-{link.id}"
-        bind:this={menuButton}
-        style="anchor-name: --link-menu-{link.id};"
-        aria-label={t("actionsFor", [link.title])}
-        title={t("actions")}
-      >
-        ☰
-      </button>
-      <div id="link-menu-{link.id}" popover class="menu-items" style="position-anchor: --link-menu-{link.id};">
-        {#if movable}
-          <button
-            type="button"
-            popovertarget="link-menu-{link.id}"
-            popovertargetaction="hide"
-            onclick={() => onmove(-1)}
-          >
-            {t("moveUp")}
-          </button>
-          <button
-            type="button"
-            popovertarget="link-menu-{link.id}"
-            popovertargetaction="hide"
-            onclick={() => onmove(1)}
-          >
-            {t("moveDown")}
-          </button>
-        {/if}
-        <button type="button" popovertarget="link-menu-{link.id}" popovertargetaction="hide" onclick={startEdit}>
-          {t("edit")}
-        </button>
-        <button type="button" popovertarget="link-menu-{link.id}" popovertargetaction="hide" onclick={confirmRemove}>
-          {t("delete")}
-        </button>
-      </div>
-    </div>
+    <button
+      type="button"
+      bind:this={editButton}
+      aria-label={t("editLink", [link.title])}
+      title={t("edit")}
+      onclick={startEdit}
+    >
+      ⋮
+    </button>
   </span>
 
   <dialog class="edit-dialog" bind:this={editDialog} aria-labelledby="edit-dialog-{link.id}" onclose={finishEdit}>
@@ -254,6 +224,7 @@ function markUsed(event: MouseEvent) {
         <p class="error" role="alert">{iconError}</p>
       {/if}
       <div class="edit-actions">
+        <button type="button" class="delete" onclick={confirmRemove}>{t("delete")}</button>
         <button type="submit">{t("save")}</button>
         <button type="button" onclick={cancelEdit}>{t("cancel")}</button>
       </div>
@@ -323,12 +294,22 @@ a:focus-visible {
   z-index: var(--layer-content);
   display: flex;
   gap: 0.125rem;
-  opacity: 0.5;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--fade-duration) ease;
 }
 
-.link:hover .actions,
 .link:focus-within .actions {
   opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .link:hover .actions {
+    opacity: 1;
+    pointer-events: auto;
+    transition-delay: 500ms;
+  }
 }
 
 .actions button {
@@ -339,15 +320,12 @@ a:focus-visible {
   border-radius: var(--radius-x-small);
   background: transparent;
   color: inherit;
+  opacity: 0.8;
 }
 
 .actions button:hover,
 .actions button:focus-visible {
   background: var(--overlay-hover);
-}
-
-.menu-items {
-  min-width: 7rem;
 }
 
 .link.icons {
@@ -361,8 +339,7 @@ a:focus-visible {
 /* A revealed link has opacity below 1, which traps its actions in a stacking
    context below later rows; lift it while they are showing. */
 .link.icons:hover,
-.link.icons:focus-within,
-.link.icons:has(.menu-items:popover-open) {
+.link.icons:focus-within {
   z-index: var(--layer-popover);
 }
 
@@ -394,46 +371,32 @@ a:focus-visible {
 
 .icons .actions {
   position: absolute;
-  top: 100%;
-  left: 0;
+  top: 0;
+  right: 0;
   z-index: var(--layer-popover);
-  padding: 0.125rem;
+}
+
+/* A round overlay button, so the dots sit on the icon without covering it. */
+.icons .actions button {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
   border: 1px solid var(--border);
-  border-radius: var(--radius-small);
+  border-radius: 50%;
   background: var(--surface-raised);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--fade-duration) ease;
+  font-size: 0.875rem;
+  line-height: 1;
 }
 
-.icons:focus-within .actions,
-.icons:has(.menu-items:popover-open) .actions {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-@media (hover: hover) {
-  .icons:hover .actions {
-    opacity: 1;
-    pointer-events: auto;
-    transition-delay: 800ms;
-  }
-}
-
-.icons .menu-items {
-  right: auto;
-  left: anchor(left);
+.icons .actions button:hover,
+.icons .actions button:focus-visible {
+  background: var(--surface-active);
 }
 
 @media (hover: none) {
-  .icons .actions {
+  .actions {
     opacity: 1;
     pointer-events: auto;
-  }
-
-  /* Keep the always-visible bar clear of the next row's tiles on touch. */
-  .link.icons {
-    margin-bottom: 2rem;
   }
 }
 
@@ -470,6 +433,10 @@ form select {
 
 .edit-dialog .edit-actions {
   justify-content: end;
+}
+
+.edit-dialog .delete {
+  margin-inline-end: auto;
 }
 
 .icon-field {

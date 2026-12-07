@@ -28,7 +28,6 @@ let {
   onaddlink,
   onupdatelink,
   onremovelink,
-  onmovelink,
   onimport,
 }: {
   group: Group;
@@ -55,7 +54,6 @@ let {
     icon: string | undefined,
   ) => string | null;
   onremovelink: (linkId: string) => void;
-  onmovelink: (linkId: string, delta: number) => void;
   onimport: (folders: ImportFolder[]) => Promise<string>;
 } = $props();
 
@@ -318,7 +316,6 @@ function confirmRemove() {
         ondrop={(linkId) => ondroplink(group.id, linkId)}
         onupdate={(linkId, title, href, targetGroupId, icon) => onupdatelink(linkId, title, href, targetGroupId, icon)}
         onremove={() => onremovelink(link.id)}
-        onmove={(delta) => onmovelink(link.id, delta)}
       />
     {/each}
     {#if showIcons && !addingLink}

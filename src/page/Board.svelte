@@ -130,13 +130,6 @@ function moveGroupBy(groupId: string, delta: number) {
   onchange(moveGroup(board, groupId, index + delta));
 }
 
-function moveLinkBy(groupId: string, linkId: string, delta: number) {
-  const group = board.groups.find((item) => item.id === groupId);
-  const index = group?.links.findIndex((link) => link.id === linkId) ?? -1;
-  if (index === -1) return;
-  onchange(moveLink(board, linkId, groupId, index + delta));
-}
-
 /**
  * Every drag that starts here must absorb the browser's default drop, or a link
  * released outside a card opens in this tab. A group dropped outside a card lands
@@ -195,7 +188,6 @@ $effect(() => {
       onupdatelink={(linkId, title, href, targetGroupId, icon) =>
         updateLinkIn(group.id, linkId, title, href, targetGroupId, icon)}
       onremovelink={(linkId) => onchange(removeLink(board, group.id, linkId))}
-      onmovelink={(linkId, delta) => moveLinkBy(group.id, linkId, delta)}
       {onimport}
     />
   {/each}
