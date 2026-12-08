@@ -25,6 +25,9 @@ import {
   MAX_PERIOD_MINUTES,
   normalisePeriodMinutes,
   OUTLOOK_DAYS_MAX,
+  PROFILE_IDS,
+  type ProfileId,
+  type Profiles,
   type QuoteSettings,
   type QuoteSource,
   type Settings,
@@ -106,16 +109,22 @@ function dateFormatLabel(value: DateFormat): string {
 
 let {
   settings,
+  profiles,
   current,
   onchange,
+  onsaveprofile,
+  onloadprofile,
   onimport,
   onexport,
   onrestore,
   onreset,
 }: {
   settings: Settings;
+  profiles: Profiles;
   current: { groups: number; links: number };
   onchange: (next: Settings, persist?: boolean) => void;
+  onsaveprofile: (id: ProfileId) => Promise<boolean>;
+  onloadprofile: (id: ProfileId) => void;
   onimport: (folders: ImportFolder[]) => Promise<string>;
   onexport: () => void;
   onrestore: (backup: Backup, mode: RestoreMode) => Promise<string>;
@@ -143,6 +152,7 @@ function open() {
   resetMessage = null;
   resetError = null;
   logStatus = null;
+  profileMessage = null;
   void loadEngines().then((list) => {
     engines = list;
   });
@@ -540,6 +550,7 @@ let resetting = $state(false);
 let resetMessage = $state<string | null>(null);
 let resetError = $state<string | null>(null);
 let logStatus = $state<string | null>(null);
+let profileMessage = $state<string | null>(null);
 
 function toggleDebugLog(event: Event) {
   onchange({ ...settings, debugLog: (event.currentTarget as HTMLInputElement).checked });
@@ -663,6 +674,11 @@ async function reset() {
     resetting = false;
   }
 }
+
+async function saveProfile(id: ProfileId) {
+  profileMessage = null;
+  if (await onsaveprofile(id)) profileMessage = t("savedProfile", [String(id)]);
+}
 </script>
 
 {#snippet radio(
@@ -689,6 +705,21 @@ async function reset() {
 >
   ⚙
 </button>
+
+<div class="profiles" role="group" aria-label={t("profiles")}>
+  {#each PROFILE_IDS as id (id)}
+    <button
+      type="button"
+      class="profile"
+      disabled={profiles[id] === undefined}
+      aria-label={t("profile", [String(id)])}
+      title={t("profile", [String(id)])}
+      onclick={() => onloadprofile(id)}
+    >
+      {id}
+    </button>
+  {/each}
+</div>
 
 <dialog
   bind:this={dialog}
@@ -1247,6 +1278,21 @@ async function reset() {
         </fieldset>
 
         <fieldset>
+          <legend>{t("profiles")}</legend>
+          <div class="row profile-save">
+            <span>{t("saveCurrentSettingsTo")}</span>
+            <div class="backup-actions">
+              {#each PROFILE_IDS as id (id)}
+                <button type="button" onclick={() => saveProfile(id)}>{t("profile", [String(id)])}</button>
+              {/each}
+            </div>
+          </div>
+          {#if profileMessage}
+            <p class="hint" role="status">{profileMessage}</p>
+          {/if}
+        </fieldset>
+
+        <fieldset>
           <legend>{t("backup")}</legend>
           <div class="backup-actions">
             <button type="button" onclick={exportBackup}>{t("exportSettings")}</button>
@@ -1330,6 +1376,37 @@ async function reset() {
 .trigger:hover,
 .trigger:focus-visible {
   opacity: max(0.9, var(--reveal-settings, 1));
+}
+
+.profiles {
+  position: fixed;
+  top: calc(1rem + 48px + 0.5rem);
+  right: 1rem;
+  z-index: var(--layer-settings);
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  opacity: var(--reveal-settings, 1);
+  transition: opacity var(--fade-duration) ease;
+}
+
+.profiles:hover,
+.profiles:focus-within {
+  opacity: max(0.9, var(--reveal-settings, 1));
+}
+
+.profile {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
 }
 
 .settings {
@@ -1504,6 +1581,10 @@ input[type="color"] {
   gap: 0.5rem;
 }
 
+.profile-save {
+  flex-wrap: wrap;
+}
+
 .file-action {
   display: inline-flex;
   align-items: center;
@@ -1607,6 +1688,7 @@ footer {
 
 @media (prefers-reduced-motion: reduce) {
   .trigger,
+  .profiles,
   .file-action {
     transition: none;
   }

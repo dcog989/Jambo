@@ -14,7 +14,16 @@ import { uiTheme, uiThemeStyle } from "./contrast/theme";
 import { plural, t } from "./i18n";
 import { type ImportFolder, mergeImports } from "./import/bookmarks";
 import { starterBoard, starterSettings } from "./model/starter";
-import { type Alignment, type Backup, type Board, defaultSettings, emptyBoard, type Settings } from "./model/types";
+import {
+  type Alignment,
+  type Backup,
+  type Board,
+  defaultSettings,
+  emptyBoard,
+  type ProfileId,
+  type Profiles,
+  type Settings,
+} from "./model/types";
 import { pruneUsage, resetUsage } from "./model/usage.svelte.js";
 import { parseBoard, parseSettings } from "./model/validate";
 import BoardView from "./page/Board.svelte";
@@ -34,13 +43,24 @@ import { clearLog, logger, setLoggingEnabled } from "./platform/log";
 import Quote from "./quotes/Quote.svelte";
 import Scene from "./scene/Scene.svelte";
 import SearchBar from "./search/SearchBar.svelte";
-import { clearState, loadState, STORAGE_KEYS, saveBoard, saveSettings, saveState } from "./storage/state";
+import {
+  clearState,
+  loadProfiles,
+  loadState,
+  parseProfiles,
+  STORAGE_KEYS,
+  saveBoard,
+  saveProfiles,
+  saveSettings,
+  saveState,
+} from "./storage/state";
 import { clearIconCache, clearWallpapers, deleteWallpaper, preloadIcons } from "./storage/wallpapers";
 import Clock from "./widgets/Clock.svelte";
 import Weather from "./widgets/Weather.svelte";
 
 let board = $state<Board>(emptyBoard());
 let settings = $state<Settings>(defaultSettings());
+let profiles = $state<Profiles>({});
 let ready = $state(false);
 let boardFailed = $state(false);
 let firstRun = $state(false);
@@ -135,6 +155,11 @@ onMount(() => {
     if (settings.iconSource === "duckduckgo") {
       await preloadIcons().catch((error) => logger.debug("icon", "could not preload the icon cache", error));
     }
+    try {
+      profiles = await loadProfiles(storage);
+    } catch (error) {
+      logger.warn("storage", "could not load profiles", error);
+    }
     ready = true;
     logger.info("app", "ready");
   })();
@@ -170,6 +195,11 @@ function adoptExternalState(changes: Record<string, StorageChange>): void {
         logger.warn("storage", "could not adopt settings from another tab", error);
       }
     }
+  }
+
+  const profilesChange = changes[STORAGE_KEYS.profiles];
+  if (profilesChange) {
+    profiles = profilesChange.newValue === undefined ? {} : parseProfiles(profilesChange.newValue);
   }
 }
 
@@ -298,9 +328,34 @@ function wallpaperKeys(background: Settings["background"]): string[] {
   return background.source === "local" ? background.imageIds : background.imageUrls;
 }
 
-/** Deletes blobs the saved background no longer uses; only after a successful save. */
+/** Stores the current settings under a numbered profile. */
+async function saveProfile(id: ProfileId): Promise<boolean> {
+  const next: Profiles = { ...profiles };
+  next[id] = settings;
+  try {
+    await saveProfiles(storage, next);
+    profiles = next;
+    return true;
+  } catch (error) {
+    addError(t("couldNotSaveSettings"));
+    logger.error("storage", "save profile failed", error);
+    return false;
+  }
+}
+
+/** Applies a saved profile as the current settings. */
+function applyProfile(id: ProfileId): void {
+  const profile = profiles[id];
+  if (profile) void updateSettings(profile);
+}
+
+/** Deletes blobs the saved background and profiles no longer use; only after a successful save. */
 async function discardUnusedWallpapers(previous: Settings["background"], next: Settings["background"]): Promise<void> {
   const kept = new Set(wallpaperKeys(next));
+  for (const profile of Object.values(profiles)) {
+    if (!profile) continue;
+    for (const key of wallpaperKeys(profile.background)) kept.add(key);
+  }
   const stale = wallpaperKeys(previous).filter((key) => !kept.has(key));
   await Promise.all(
     stale.map((key) =>
@@ -433,6 +488,7 @@ async function resetAll(): Promise<void> {
   replaceBoard(emptyBoard());
   firstRun = true;
   settings = defaultSettings();
+  profiles = {};
   wallpaperSample = null;
   setLoggingEnabled(false);
   resetUsage();
@@ -498,8 +554,11 @@ async function resetAll(): Promise<void> {
     {#if ready}
       <SettingsPanel
         {settings}
+        {profiles}
         current={currentCounts}
         onchange={updateSettings}
+        onsaveprofile={saveProfile}
+        onloadprofile={applyProfile}
         onimport={importSelected}
         onexport={exportBackup}
         onrestore={restoreBackup}

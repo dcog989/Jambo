@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import { type Board, defaultSettings, SCHEMA_VERSION, type Settings } from "../model/types";
+import { type Board, defaultSettings, PROFILE_IDS, type Profiles, SCHEMA_VERSION, type Settings } from "../model/types";
 import { parseBoard, parseSettings } from "../model/validate";
 import type { StorageArea } from "./area";
 
@@ -8,6 +8,7 @@ export const STORAGE_KEYS = {
   settings: "settings",
   board: "board",
   boardRecovery: "boardRecovery",
+  profiles: "profiles",
 } as const;
 
 const LOADED_KEYS: string[] = [STORAGE_KEYS.meta, STORAGE_KEYS.settings, STORAGE_KEYS.board];
@@ -124,6 +125,28 @@ export async function saveSettings(area: StorageArea, settings: Settings): Promi
 export async function saveBoard(area: StorageArea, board: Board): Promise<void> {
   assertWritable(area);
   await area.set({ [STORAGE_KEYS.meta]: { schema: SCHEMA_VERSION }, [STORAGE_KEYS.board]: storable(board) });
+}
+
+export async function loadProfiles(area: StorageArea): Promise<Profiles> {
+  const stored = await area.get([STORAGE_KEYS.profiles]);
+  return parseProfiles(stored[STORAGE_KEYS.profiles]);
+}
+
+/** Snapshots that are not objects are skipped; saving over one is an explicit user action. */
+export function parseProfiles(value: unknown): Profiles {
+  if (!isRecord(value)) return {};
+
+  const profiles: Profiles = {};
+  for (const id of PROFILE_IDS) {
+    const entry = value[id];
+    if (isRecord(entry)) profiles[id] = parseSettings(entry);
+  }
+  return profiles;
+}
+
+export async function saveProfiles(area: StorageArea, profiles: Profiles): Promise<void> {
+  assertWritable(area);
+  await area.set({ [STORAGE_KEYS.profiles]: storable(profiles) });
 }
 
 /** Svelte state values are Proxies, which structured clone (and so extension storage) rejects. */

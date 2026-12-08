@@ -2,7 +2,16 @@ import { describe, expect, it } from "bun:test";
 import { defaultSettings, emptyBoard, SCHEMA_VERSION } from "../src/model/types";
 import { parseBoard } from "../src/model/validate";
 import { MemoryStorage } from "../src/platform/memory";
-import { clearState, loadState, STORAGE_KEYS, saveBoard, saveSettings, saveState } from "../src/storage/state";
+import {
+  clearState,
+  loadProfiles,
+  loadState,
+  STORAGE_KEYS,
+  saveBoard,
+  saveProfiles,
+  saveSettings,
+  saveState,
+} from "../src/storage/state";
 
 describe("storage", () => {
   it("persists defaults on first load", async () => {
@@ -37,6 +46,29 @@ describe("storage", () => {
     expect(loaded.firstRun).toBe(false);
     expect(loaded.settings.clock.seconds).toBe("tick");
     expect(loaded.board).toEqual(board);
+  });
+
+  it("saves and loads numbered profiles", async () => {
+    const area = new MemoryStorage();
+    const one = defaultSettings();
+    one.clock.seconds = "tick";
+    await saveProfiles(area, { 1: one, 3: defaultSettings() });
+
+    const profiles = await loadProfiles(area);
+
+    expect(profiles[1]?.clock.seconds).toBe("tick");
+    expect(profiles[2]).toBeUndefined();
+    expect(profiles[3]).toEqual(defaultSettings());
+  });
+
+  it("skips a profile that is not an object", async () => {
+    const area = new MemoryStorage();
+    await area.set({ [STORAGE_KEYS.profiles]: { 1: "nope", 2: defaultSettings() } });
+
+    const profiles = await loadProfiles(area);
+
+    expect(profiles[1]).toBeUndefined();
+    expect(profiles[2]).toEqual(defaultSettings());
   });
 
   it("saves proxied state from the UI", async () => {

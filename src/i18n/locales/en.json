@@ -149,6 +149,10 @@
   "usingImages": { "message": "Using $1." },
   "noBonjourrLinks": { "message": "No links found in that file." },
   "backup": { "message": "Backup/Restore" },
+  "profiles": { "message": "Profiles" },
+  "saveCurrentSettingsTo": { "message": "Save current settings to" },
+  "savedProfile": { "message": "Saved to Profile $1." },
+  "profile": { "message": "Profile $1" },
   "exportSettings": { "message": "Export settings" },
   "importHint": { "message": "Also imports Bonjourr exports, one group per parent." },
   "backupContentsHint": {
