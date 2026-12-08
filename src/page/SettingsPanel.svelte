@@ -1416,11 +1416,11 @@ async function saveProfile(id: ProfileId) {
   --content-inset: 2rem;
   --gear-offset: calc(var(--gear-inset) + var(--gear-size) / 2 - var(--content-inset));
   position: fixed;
-  inset: var(--content-inset) var(--content-inset) var(--content-inset) auto;
+  inset: var(--content-inset) var(--content-inset) auto auto;
   box-sizing: border-box;
   width: min(44rem, calc(100vw - 2 * var(--content-inset)));
   height: auto;
-  max-height: none;
+  max-height: calc(100vh - 2 * var(--content-inset));
   margin: 0;
   padding: 0;
   overflow: auto;
@@ -1473,7 +1473,6 @@ async function saveProfile(id: ProfileId) {
 
 .panel {
   position: relative;
-  min-height: 100%;
   box-sizing: border-box;
   display: grid;
   align-content: start;
