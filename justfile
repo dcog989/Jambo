@@ -43,7 +43,7 @@ check-release: typecheck lint format-check test lint-web-ext
 #----------------------------------------------------------------------
 # Remove build output, packages and dependencies.
 clean:
-    rm -rf artifacts dist node_modules
+    rm -rf dist node_modules
 
 #----------------------------------------------------------------------
 # Verify commit messages in a range (`just commits origin/main..HEAD`).
@@ -108,9 +108,9 @@ lint-web-ext: build
     bunx web-ext lint --source-dir dist
 
 #----------------------------------------------------------------------
-# Build an unsigned .xpi into artifacts/.
+# Build an unsigned .xpi into dist/.
 package: build
-    bunx web-ext build --source-dir dist --artifacts-dir artifacts --overwrite-dest
+    bunx web-ext build --source-dir dist --artifacts-dir dist --overwrite-dest
 
 #----------------------------------------------------------------------
 # Preview the production build in a browser.
@@ -149,7 +149,7 @@ setup:
 #----------------------------------------------------------------------
 # Submit the packaged extension to AMO (needs WEB_EXT_API_KEY and WEB_EXT_API_SECRET).
 sign: package
-    bunx web-ext sign --source-dir dist --channel=listed --artifacts-dir artifacts
+    bunx web-ext sign --source-dir dist --channel=listed --artifacts-dir dist
 
 #----------------------------------------------------------------------
 # Test suite.

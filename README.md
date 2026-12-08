@@ -106,7 +106,7 @@ Common recipes:
 - `just dev` — Vite preview without extension APIs.
 - `just icons` — regenerate the PNG icons from `assets/logo.svg`.
 - `just run` — build and load a temporary add-on in Firefox.
-- `just package` — write `artifacts/jambo-<version>.zip` for AMO.
+- `just package` — write `dist/jambo-<version>.zip` for AMO.
 - `just sign` — submit the build to AMO when `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` are set.
 
 Upload the packaged zip to AMO; AMO signs it and returns the installable `.xpi`.
