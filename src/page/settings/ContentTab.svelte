@@ -1,0 +1,264 @@
+<script lang="ts">
+import { t, uiLocale } from "../../i18n";
+import {
+  type ClockFace,
+  type ClockSeconds,
+  type ClockSettings,
+  DATE_FORMATS,
+  type DateFormat,
+  type QuoteSettings,
+  type QuoteSource,
+  type Settings,
+  WIDGET_SIZE_MAX,
+  WIDGET_SIZE_MIN,
+  WIDGET_SIZE_STEP,
+} from "../../model/types";
+import type { SearchEngine } from "../../search/engines";
+import { formatDate } from "../../widgets/format";
+import Radio from "./Radio.svelte";
+import WeatherSettings from "./WeatherSettings.svelte";
+
+const QUOTE_SOURCES = [
+  { value: "bible", label: "quoteBible" },
+  { value: "drama", label: "quoteDrama" },
+  { value: "eastern", label: "quoteEastern" },
+  { value: "persian", label: "quotePersian" },
+  { value: "poetry", label: "quotePoetry" },
+  { value: "proverbs", label: "quoteProverbs" },
+  { value: "quran", label: "quoteQuran" },
+  { value: "science", label: "quoteScience" },
+  { value: "stoics", label: "quoteStoics" },
+  { value: "tao", label: "quoteTao" },
+  { value: "transcendental", label: "quoteTranscendental" },
+  { value: "wisdom", label: "quoteWisdom" },
+] as const;
+
+let {
+  settings,
+  onchange,
+  previewDate,
+  engines,
+}: {
+  settings: Settings;
+  onchange: (next: Settings, persist?: boolean) => void;
+  previewDate: Date;
+  engines: SearchEngine[];
+} = $props();
+
+function dateFormatLabel(value: DateFormat): string {
+  return value === "system" ? t("dateFormatSystem") : formatDate(previewDate, value, uiLocale());
+}
+
+function setClock<K extends keyof ClockSettings>(key: K, value: ClockSettings[K], persist = true) {
+  onchange({ ...settings, clock: { ...settings.clock, [key]: value } }, persist);
+}
+
+function setClockFace(event: Event) {
+  setClock("face", (event.currentTarget as HTMLInputElement).value as ClockFace);
+}
+
+function setDateFormat(event: Event) {
+  setClock("date", (event.currentTarget as HTMLSelectElement).value as DateFormat | "none");
+}
+
+function setTimeFormat(event: Event) {
+  setClock("hour12", (event.currentTarget as HTMLInputElement).value === "12");
+}
+
+function setClockSeconds(event: Event) {
+  setClock("seconds", (event.currentTarget as HTMLInputElement).value as ClockSeconds);
+}
+
+function setQuote(patch: Partial<QuoteSettings>) {
+  onchange({ ...settings, quote: { ...settings.quote, ...patch } });
+}
+
+function toggleQuoteSource(source: QuoteSource) {
+  const sources = settings.quote.sources.includes(source)
+    ? settings.quote.sources.filter((value) => value !== source)
+    : [...settings.quote.sources, source];
+  setQuote({ sources });
+}
+
+function setSearchMode(event: Event) {
+  const value = (event.currentTarget as HTMLSelectElement).value;
+  const next = { ...settings.search };
+  if (value === "none") {
+    next.enabled = false;
+    delete next.engine;
+  } else if (value === "default") {
+    next.enabled = true;
+    delete next.engine;
+  } else {
+    next.enabled = true;
+    next.engine = value;
+  }
+  onchange({ ...settings, search: next });
+}
+
+function setSearchSize(event: Event) {
+  const size = Number((event.currentTarget as HTMLInputElement).value);
+  onchange({ ...settings, search: { ...settings.search, size } }, false);
+}
+</script>
+
+<fieldset>
+  <legend>{t("clock")}</legend>
+  <div class="row">
+    <span>{t("clockFace")}</span>
+    <span class="checks" role="radiogroup" aria-label={t("clockFace")}>
+      <Radio
+        name="clock-face"
+        value="none"
+        label={t("none")}
+        checked={settings.clock.face === "none"}
+        change={setClockFace}
+      />
+      <Radio
+        name="clock-face"
+        value="analog"
+        label={t("analog")}
+        checked={settings.clock.face === "analog"}
+        change={setClockFace}
+      />
+      <Radio
+        name="clock-face"
+        value="digital"
+        label={t("digital")}
+        checked={settings.clock.face === "digital"}
+        change={setClockFace}
+      />
+      <Radio
+        name="clock-face"
+        value="led"
+        label={t("digitalLed")}
+        checked={settings.clock.face === "led"}
+        change={setClockFace}
+      />
+      <Radio
+        name="clock-face"
+        value="neon"
+        label={t("digitalNeon")}
+        checked={settings.clock.face === "neon"}
+        change={setClockFace}
+      />
+    </span>
+  </div>
+  <div class="row">
+    <span>{t("timeFormat")}</span>
+    <span class="checks" role="radiogroup" aria-label={t("timeFormat")}>
+      <Radio
+        name="time-format"
+        value="24"
+        label={t("hour24")}
+        checked={!settings.clock.hour12}
+        change={setTimeFormat}
+      />
+      <Radio name="time-format" value="12" label={t("hour12")} checked={settings.clock.hour12} change={setTimeFormat} />
+    </span>
+  </div>
+  <div class="row">
+    <span>{t("seconds")}</span>
+    <span class="checks" role="radiogroup" aria-label={t("seconds")}>
+      <Radio
+        name="clock-seconds"
+        value="none"
+        label={t("none")}
+        checked={settings.clock.seconds === "none"}
+        change={setClockSeconds}
+        disabled={settings.clock.face === "none"}
+      />
+      <Radio
+        name="clock-seconds"
+        value="tick"
+        label={t("tick")}
+        checked={settings.clock.seconds === "tick"}
+        change={setClockSeconds}
+        disabled={settings.clock.face === "none"}
+      />
+      <Radio
+        name="clock-seconds"
+        value="sweep"
+        label={t("sweep")}
+        checked={settings.clock.seconds === "sweep"}
+        change={setClockSeconds}
+        disabled={settings.clock.face === "none"}
+      />
+    </span>
+  </div>
+  <label class="row">
+    <span>{t("date")}</span>
+    <select onchange={setDateFormat}>
+      <option value="none" selected={settings.clock.date === "none"}>{t("none")}</option>
+      {#each DATE_FORMATS as format (format)}
+        <option value={format} selected={settings.clock.date === format}>{dateFormatLabel(format)}</option>
+      {/each}
+    </select>
+  </label>
+  <label class="row">
+    <span>{t("size")}</span>
+    <input
+      id="clock-size"
+      type="range"
+      min={WIDGET_SIZE_MIN}
+      max={WIDGET_SIZE_MAX}
+      step={WIDGET_SIZE_STEP}
+      value={settings.clock.size}
+      aria-label={t("size")}
+      oninput={(event) => setClock("size", Number((event.currentTarget as HTMLInputElement).value), false)}
+      onchange={() => onchange({ ...settings })}
+    >
+    <output for="clock-size">{Math.round(settings.clock.size * 100)}%</output>
+  </label>
+</fieldset>
+
+<WeatherSettings {settings} {onchange} />
+
+<fieldset>
+  <legend>{t("search")}</legend>
+  <select aria-label={t("search")} onchange={setSearchMode}>
+    <option value="none" selected={!settings.search.enabled}>{t("none")}</option>
+    <option value="default" selected={settings.search.enabled && !settings.search.engine}>
+      {t("defaultSearchEngine")}
+    </option>
+    {#if settings.search.engine && !engines.some((engine) => engine.name === settings.search.engine)}
+      <option value={settings.search.engine} selected>{settings.search.engine}</option>
+    {/if}
+    {#each engines as engine (engine.name)}
+      <option value={engine.name} selected={settings.search.enabled && settings.search.engine === engine.name}>
+        {engine.name}
+      </option>
+    {/each}
+  </select>
+  <label class="row">
+    <span>{t("size")}</span>
+    <input
+      id="search-size"
+      type="range"
+      min={WIDGET_SIZE_MIN}
+      max={WIDGET_SIZE_MAX}
+      step={WIDGET_SIZE_STEP}
+      value={settings.search.size}
+      aria-label={t("size")}
+      oninput={setSearchSize}
+      onchange={() => onchange({ ...settings })}
+    >
+    <output for="search-size">{Math.round(settings.search.size * 100)}%</output>
+  </label>
+</fieldset>
+
+<fieldset>
+  <legend>{t("quotes")}</legend>
+  <div class="checks">
+    {#each QUOTE_SOURCES as source (source.value)}
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={settings.quote.sources.includes(source.value)}
+          onchange={() => toggleQuoteSource(source.value)}
+        >
+        <span>{t(source.label)}</span>
+      </label>
+    {/each}
+  </div>
+</fieldset>

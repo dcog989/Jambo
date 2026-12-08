@@ -1,0 +1,293 @@
+<script lang="ts">
+import { type RestoreMode, usesRemoteIcons } from "../../backup/backup";
+import { BackupTooLargeError, readJsonFile } from "../../backup/file";
+import { plural, t } from "../../i18n";
+import { parseBonjourr } from "../../import/bonjourr";
+import type { ImportFolder } from "../../import/bookmarks";
+import { type Backup, PROFILE_IDS, type ProfileId, type Settings } from "../../model/types";
+import { parseBackup } from "../../model/validate";
+import { requestIconAccess, requestSettingsAccess } from "../../platform/browser";
+import { downloadJson } from "../../platform/download";
+import { clearLog, logFilename, logger, readLog } from "../../platform/log";
+import { clearIconCache } from "../../storage/wallpapers";
+
+let {
+  settings,
+  current,
+  onchange,
+  onsaveprofile,
+  onimport,
+  onexport,
+  onrestore,
+  onreset,
+}: {
+  settings: Settings;
+  current: { groups: number; links: number };
+  onchange: (next: Settings, persist?: boolean) => void;
+  onsaveprofile: (id: ProfileId) => Promise<boolean>;
+  onimport: (folders: ImportFolder[]) => Promise<string>;
+  onexport: () => void;
+  onrestore: (backup: Backup, mode: RestoreMode) => Promise<string>;
+  onreset: () => Promise<void>;
+} = $props();
+
+let confirmDialog: HTMLDialogElement | undefined = $state();
+let pendingBackup = $state<Backup | null>(null);
+
+let iconCacheMessage = $state<string | null>(null);
+let backupMessage = $state<string | null>(null);
+let backupError = $state<string | null>(null);
+let restoring = $state(false);
+let resetting = $state(false);
+let resetMessage = $state<string | null>(null);
+let resetError = $state<string | null>(null);
+let logStatus = $state<string | null>(null);
+let profileMessage = $state<string | null>(null);
+
+const pendingLinks = $derived(pendingBackup?.board.groups.reduce((total, group) => total + group.links.length, 0) ?? 0);
+
+async function clearIcons() {
+  iconCacheMessage = null;
+  try {
+    await clearIconCache();
+    iconCacheMessage = t("iconCacheCleared");
+  } catch (error) {
+    logger.warn("icon", "could not clear the icon cache", error);
+    iconCacheMessage = t("couldNotClearIconCache");
+  }
+}
+
+function toggleDebugLog(event: Event) {
+  onchange({ ...settings, debugLog: (event.currentTarget as HTMLInputElement).checked });
+}
+
+async function exportLog() {
+  logStatus = null;
+
+  try {
+    const entries = await readLog();
+    if (entries.length === 0) {
+      logStatus = t("logEmpty");
+      return;
+    }
+
+    downloadJson(JSON.stringify(entries, null, 2), logFilename());
+    logStatus = t("logExported");
+  } catch (error) {
+    logger.error("diagnostics", "could not export the log", error);
+    logStatus = t("couldNotExportLog");
+  }
+}
+
+async function clearLogEntries() {
+  logStatus = null;
+  await clearLog();
+  logStatus = t("logCleared");
+}
+
+function exportBackup() {
+  backupError = null;
+  try {
+    onexport();
+    backupMessage = t("backupDownloaded");
+  } catch (error) {
+    logger.error("backup", "could not create the backup", error);
+    backupError = error instanceof BackupTooLargeError ? error.message : t("couldNotCreateBackup");
+  }
+}
+
+async function chooseImport(event: Event) {
+  const input = event.currentTarget as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+
+  backupError = null;
+  backupMessage = null;
+  pendingBackup = null;
+  try {
+    const data = await readJsonFile(file);
+    if (isJamboBackup(data)) {
+      pendingBackup = parseBackup(data);
+      confirmDialog?.showModal();
+      return;
+    }
+
+    const folders = parseBonjourr(data);
+    if (folders.length === 0) {
+      backupError = t("noBonjourrLinks");
+      return;
+    }
+    backupMessage = await onimport(folders);
+  } catch (error) {
+    logger.warn("backup", "could not read the import file", error);
+    backupError = error instanceof Error ? error.message : t("couldNotReadBackup");
+  } finally {
+    input.value = "";
+  }
+}
+
+function isJamboBackup(data: unknown): boolean {
+  return typeof data === "object" && data !== null && (data as { app?: unknown }).app === "jambo";
+}
+
+async function restoreStaged(mode: RestoreMode) {
+  if (!pendingBackup || restoring) return;
+
+  restoring = true;
+  backupMessage = null;
+  backupError = null;
+  try {
+    const backup = pendingBackup;
+    // Ask from this click so Firefox keeps the gesture; the restore keeps remote icons only if granted.
+    if (mode === "replace") {
+      if (usesRemoteIcons(backup)) await requestIconAccess();
+      await requestSettingsAccess(backup.settings);
+    }
+    pendingBackup = null;
+    confirmDialog?.close();
+    backupMessage = await onrestore(backup, mode);
+  } catch (error) {
+    logger.warn("backup", "could not restore the backup", error);
+    backupError = error instanceof Error ? error.message : t("couldNotSaveRestored");
+  } finally {
+    restoring = false;
+  }
+}
+
+function closeImport() {
+  confirmDialog?.close();
+}
+
+function onImportClose() {
+  pendingBackup = null;
+}
+
+async function reset() {
+  if (!confirm(t("resetConfirm"))) return;
+
+  resetting = true;
+  resetError = null;
+  resetMessage = null;
+  try {
+    await onreset();
+    resetMessage = t("jamboReset");
+  } catch (error) {
+    logger.error("storage", "could not reset the data", error);
+    resetError = t("couldNotReset");
+  } finally {
+    resetting = false;
+  }
+}
+
+async function saveProfile(id: ProfileId) {
+  profileMessage = null;
+  if (await onsaveprofile(id)) profileMessage = t("savedProfile", [String(id)]);
+}
+</script>
+
+<fieldset>
+  <legend>{t("diagnostics")}</legend>
+  <label class="row">
+    <span>{t("debugLogging")}</span>
+    <input type="checkbox" checked={settings.debugLog} onchange={toggleDebugLog}>
+  </label>
+  <div class="backup-actions">
+    <button type="button" onclick={exportLog}>{t("exportLog")}</button>
+    <button type="button" onclick={clearLogEntries}>{t("clearLog")}</button>
+  </div>
+  <p class="hint">{t("logHint")}</p>
+  {#if logStatus}
+    <p class="hint" role="status">{logStatus}</p>
+  {/if}
+</fieldset>
+
+<fieldset>
+  <legend>{t("cache")}</legend>
+  <div class="backup-actions">
+    <button type="button" onclick={clearIcons}>{t("clearIconCache")}</button>
+  </div>
+  {#if iconCacheMessage}
+    <p class="hint" role="status">{iconCacheMessage}</p>
+  {/if}
+</fieldset>
+
+<fieldset>
+  <legend>{t("profiles")}</legend>
+  <div class="row profile-save">
+    <span>{t("saveCurrentSettingsTo")}</span>
+    <div class="backup-actions">
+      {#each PROFILE_IDS as id (id)}
+        <button type="button" onclick={() => saveProfile(id)}>{t("profile", [String(id)])}</button>
+      {/each}
+    </div>
+  </div>
+  {#if profileMessage}
+    <p class="hint" role="status">{profileMessage}</p>
+  {/if}
+</fieldset>
+
+<fieldset>
+  <legend>{t("backup")}</legend>
+  <div class="backup-actions">
+    <button type="button" onclick={exportBackup}>{t("exportSettings")}</button>
+    <label class="file-action">
+      {t("importSettings")}
+      <input class="file" type="file" accept="application/json,.json" onchange={chooseImport}>
+    </label>
+  </div>
+  <p class="hint">{t("backupContentsHint")}</p>
+  <p class="hint">{t("importHint")}</p>
+  {#if backupMessage}
+    <p class="hint" role="status">{backupMessage}</p>
+  {/if}
+  {#if backupError}
+    <p class="error" role="alert">{backupError}</p>
+  {/if}
+</fieldset>
+
+<fieldset>
+  <legend>{t("reset")}</legend>
+  <div class="backup-actions">
+    <button type="button" class="destructive" onclick={reset} disabled={resetting}>{t("resetJambo")}</button>
+  </div>
+  <p class="hint">{t("resetHint")}</p>
+  {#if resetMessage}
+    <p class="hint" role="status">{resetMessage}</p>
+  {/if}
+  {#if resetError}
+    <p class="error" role="alert">{resetError}</p>
+  {/if}
+</fieldset>
+
+<dialog bind:this={confirmDialog} class="confirm" aria-labelledby="import-confirm-title" onclose={onImportClose}>
+  {#if pendingBackup}
+    <h2 id="import-confirm-title">{t("importSettings")}</h2>
+    <p class="hint">
+      {t("backupSummary", [plural("groupCount", pendingBackup.board.groups.length), plural("linkCount", pendingLinks)])}
+    </p>
+    <p class="hint">
+      {t("replaceConfirm", [plural("groupCount", current.groups), plural("linkCount", current.links)])}
+    </p>
+    <div class="backup-actions">
+      <button type="button" class="destructive" onclick={() => restoreStaged("replace")} disabled={restoring}>
+        {t("replace")}
+      </button>
+      <button type="button" onclick={() => restoreStaged("merge")} disabled={restoring}>{t("merge")}</button>
+      <button type="button" onclick={closeImport} disabled={restoring}>{t("cancel")}</button>
+    </div>
+  {/if}
+</dialog>
+
+<style>
+.confirm {
+  box-sizing: border-box;
+  width: min(30rem, calc(100vw - 4rem));
+  /* The dialog sits inside the panel now but keeps the page's body text size. */
+  font-size: 1rem;
+}
+
+.confirm[open] {
+  display: grid;
+  gap: 0.75rem;
+}
+</style>

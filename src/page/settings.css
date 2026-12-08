@@ -1,0 +1,140 @@
+/* Form controls shared by the settings tabs; imported once by SettingsPanel. */
+.panel button {
+  justify-self: start;
+}
+
+.panel fieldset button {
+  min-width: var(--button-min-width);
+}
+
+.panel .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.panel output {
+  min-width: 3ch;
+  text-align: right;
+}
+
+.panel input[type="range"] {
+  flex: 1;
+}
+
+.panel input[type="color"] {
+  width: 3rem;
+}
+
+.panel .backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.panel .profile-save {
+  flex-wrap: wrap;
+}
+
+.panel .file-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--button-min-width);
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-small);
+  background: var(--control-surface);
+  cursor: pointer;
+  text-align: center;
+  transition:
+    background-color var(--hover-duration) ease,
+    border-color var(--hover-duration) ease;
+}
+
+.panel .file-action:hover {
+  border-color: var(--control-border-hover);
+  background: var(--surface-active);
+}
+
+.panel .file-action:active {
+  background: var(--overlay-active);
+}
+
+.panel .file-action:has(input:focus-visible) {
+  outline: 2px solid var(--accent-text, var(--accent));
+  outline-offset: 2px;
+}
+
+/* The input keeps the label keyboard-reachable without showing a native control. */
+.panel .file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* White on #b91c1c is APCA Lc 85, well above the 60 needed at this size. */
+.panel .destructive {
+  border-color: var(--danger-surface);
+  background: var(--danger-surface);
+  color: #ffffff;
+}
+
+.panel .destructive:hover:not(:disabled) {
+  border-color: var(--danger-surface-hover);
+  background: var(--danger-surface-hover);
+}
+
+.panel .checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+
+.panel .check.disabled,
+.panel fieldset:disabled .check,
+.panel .row.disabled {
+  opacity: 0.5;
+}
+
+.panel .search {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.panel .image-urls {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.panel .weather-link {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.panel .weather-link input {
+  width: 100%;
+}
+
+.panel textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.panel input[type="number"] {
+  width: 5rem;
+}
+
+.panel .search input {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel .file-action {
+    transition: none;
+  }
+}

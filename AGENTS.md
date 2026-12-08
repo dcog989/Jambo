@@ -30,7 +30,7 @@
 
 ### Patterns
 
-- Settings change: `src/model/types.ts` → `src/model/validate.ts` → `src/page/SettingsPanel.svelte` → `src/i18n/locales/en.json`.
+- Settings change: `src/model/types.ts` → `src/model/validate.ts` → `src/page/settings/<Tab>.svelte` → `src/i18n/locales/en.json`.
 - New widget: `src/widgets/<Name>.svelte` → `src/App.svelte` → `src/model/types.ts`, `src/model/validate.ts`, `src/i18n/locales/en.json`.
 - Follow these only if they apply.
 
