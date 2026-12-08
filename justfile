@@ -108,9 +108,10 @@ lint-web-ext: build
     bunx web-ext lint --source-dir dist
 
 #----------------------------------------------------------------------
-# Build an unsigned .xpi into dist/.
+# Build an unsigned .xpi and the AMO source archive into dist/.
 package: build
     bunx web-ext build --source-dir dist --artifacts-dir dist --overwrite-dest
+    bun scripts/source-zip.mjs
 
 #----------------------------------------------------------------------
 # Preview the production build in a browser.

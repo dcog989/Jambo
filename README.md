@@ -106,10 +106,19 @@ Common recipes:
 - `just dev` — Vite preview without extension APIs.
 - `just icons` — regenerate the PNG icons from `assets/logo.svg`.
 - `just run` — build and load a temporary add-on in Firefox.
-- `just package` — write `dist/jambo-<version>.zip` for AMO.
+- `just package` — write `dist/jambo-<version>.zip` and the AMO source archive `dist/jambo-source.zip`.
 - `just sign` — submit the build to AMO when `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` are set.
 
-Upload the packaged zip to AMO; AMO signs it and returns the installable `.xpi`.
+Upload the packaged zip to AMO with `dist/jambo-source.zip`; AMO signs it and returns the installable `.xpi`.
+
+### Building from source
+
+The source archive holds every tracked file plus the lockfile, so a reviewer can rebuild the upload:
+
+```bash
+bun install --frozen-lockfile
+just package
+```
 
 ## Project Structure
 
