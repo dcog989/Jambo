@@ -26,6 +26,8 @@ const LAST_ATTEMPT_KEY = "jambo.weather.lastAttempt";
 /** Settles a slider drag into a single catch-up request. */
 const OUTLOOK_CATCH_UP_MS = 400;
 const MINUTE_MS = 60_000;
+/** Below this difference the perceived temperature adds nothing to the reading. */
+const FEELS_LIKE_DELTA_C = 2;
 
 /** A page load counts as a manual poll, so the first visible run bypasses the interval. */
 let polledOnLoad = false;
@@ -61,6 +63,30 @@ const sunAngle = $derived.by(() => {
   if (!settings.showSunAngle || latitude === undefined || longitude === undefined) return undefined;
   const { elevation, highest } = sunAngles(latitude, longitude, now);
   return `${formatAngle(elevation)} / ${formatAngle(highest)}`;
+});
+
+/** Shown only when the perceived temperature differs enough to mean something. */
+const feelsLike = $derived.by(() => {
+  const cached = settings.cached;
+  if (!cached || cached.apparentC === undefined) return undefined;
+  if (Math.abs(cached.apparentC - cached.temperatureC) < FEELS_LIKE_DELTA_C) return undefined;
+  return formatTemperature(cached.apparentC, settings.unit);
+});
+
+/** UV, rain chance and gusts, in the order a glance wants them. */
+const extras = $derived.by(() => {
+  const cached = settings.cached;
+  if (!settings.showExtras || !cached) return [];
+  const parts: string[] = [];
+  if (cached.uvIndex !== undefined) parts.push(t("uvIndex", [String(Math.round(cached.uvIndex))]));
+  if (cached.precipitationChance !== undefined) {
+    parts.push(t("rainChance", [String(Math.round(cached.precipitationChance))]));
+  }
+  if (cached.windGustKph !== undefined) {
+    const gust = formatWind(cached.windGustKph, settings.windUnit, settings.unit);
+    if (gust) parts.push(t("gusts", [gust]));
+  }
+  return parts;
 });
 
 /** The first two outlook rows read better as relative days than as weekdays. */
@@ -142,6 +168,7 @@ $effect(() => {
           sunTimes: settings.showSunTimes,
           moon: settings.showMoon,
           dayLength: settings.showDayLength,
+          extras: settings.showExtras,
           outlookDays: settings.outlookDays,
         },
         interval,
@@ -183,8 +210,7 @@ $effect(() => {
   return () => clearTimeout(timer);
 });
 
-/** The sun angle creeps, so refreshing it once a minute keeps it current. */
-$effect(() => {
+/** The sun angle creeps, so refreshing it once a minute keeps it current. */ $effect(() => {
   if (!settings.showSunAngle) return;
 
   const update = () => (now = new Date());
@@ -210,7 +236,12 @@ $effect(() => {
       </span>
       <span class="temperature">{formatTemperature(settings.cached.temperatureC, settings.unit)}</span>
     </span>
-    <span class="condition">{describeCode(settings.cached.code)}</span>
+    <span class="condition">
+      {describeCode(settings.cached.code)}
+      {#if feelsLike}
+        <span class="separator" aria-hidden="true">·</span>{feelsLike}
+      {/if}
+    </span>
     {#if settings.showPlace && settings.place}
       <span class="place">{settings.place}</span>
     {/if}
@@ -236,6 +267,16 @@ $effect(() => {
           {formatWind(settings.cached.windKph, settings.windUnit, settings.unit)}
         </span>
       {/if}
+    {/if}
+    {#if extras.length > 0}
+      <span class="detail">
+        {#each extras as extra, index (extra)}
+          {#if index > 0}
+            <span class="separator" aria-hidden="true">·</span>
+          {/if}
+          {extra}
+        {/each}
+      </span>
     {/if}
     {#if settings.showSunTimes}
       {@const sunrise = formatAstroTime(settings.cached.sunrise, hour12)}

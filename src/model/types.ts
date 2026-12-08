@@ -125,6 +125,14 @@ export interface WeatherCache {
   temperatureC: number;
   code: number;
   windKph?: number;
+  /** Perceived temperature combining wind, humidity and sun, in °C. */
+  apparentC?: number;
+  /** Current UV index. */
+  uvIndex?: number;
+  /** Chance of precipitation today, percent. */
+  precipitationChance?: number;
+  /** Gust speed at the reading, km/h. */
+  windGustKph?: number;
   isDay?: boolean;
   sunrise?: string;
   sunset?: string;
@@ -169,6 +177,8 @@ export interface WeatherSettings {
   /** Degrees above the horizon now and at the day's highest. */
   showSunAngle: boolean;
   showMoon: boolean;
+  /** UV, rain chance and gusts line. */
+  showExtras: boolean;
   outlookDays: number;
   wind: WindDisplay;
   windUnit: WindUnit;
@@ -280,6 +290,7 @@ export function defaultSettings(): Settings {
       showDayLength: true,
       showSunAngle: false,
       showMoon: true,
+      showExtras: false,
       outlookDays: OUTLOOK_DAYS_DEFAULT,
       wind: "strong",
       windUnit: "auto",

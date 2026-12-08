@@ -136,10 +136,13 @@ export async function fetchWeather(
   const url = new URL("https://api.open-meteo.com/v1/forecast");
   url.searchParams.set("latitude", String(latitude));
   url.searchParams.set("longitude", String(longitude));
-  url.searchParams.set("current", "temperature_2m,weather_code,is_day,wind_speed_10m");
+  url.searchParams.set(
+    "current",
+    "temperature_2m,weather_code,is_day,wind_speed_10m,apparent_temperature,uv_index,wind_gusts_10m",
+  );
   url.searchParams.set(
     "daily",
-    "sunrise,sunset,daylight_duration,moonrise,moonset,weather_code,temperature_2m_max,temperature_2m_min",
+    "sunrise,sunset,daylight_duration,moonrise,moonset,weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
   );
   url.searchParams.set("forecast_days", String(Math.max(1, outlookDays)));
   url.searchParams.set("timezone", "auto");
@@ -160,12 +163,20 @@ export async function fetchWeather(
   const moonrise = dailyString(daily, "moonrise");
   const moonset = dailyString(daily, "moonset");
   const windKph = typeof current.wind_speed_10m === "number" ? current.wind_speed_10m : undefined;
+  const apparentC = typeof current.apparent_temperature === "number" ? current.apparent_temperature : undefined;
+  const uvIndex = typeof current.uv_index === "number" ? current.uv_index : undefined;
+  const windGustKph = typeof current.wind_gusts_10m === "number" ? current.wind_gusts_10m : undefined;
+  const precipitationChance = dailyNumber(daily, "precipitation_probability_max");
   const forecast = parseForecast(daily, Math.max(1, outlookDays));
 
   return {
     temperatureC: current.temperature_2m,
     code: current.weather_code,
     ...(windKph !== undefined ? { windKph } : {}),
+    ...(apparentC !== undefined ? { apparentC } : {}),
+    ...(uvIndex !== undefined ? { uvIndex } : {}),
+    ...(precipitationChance !== undefined ? { precipitationChance } : {}),
+    ...(windGustKph !== undefined ? { windGustKph } : {}),
     ...(typeof current.is_day === "number" ? { isDay: current.is_day === 1 } : {}),
     ...(sunrise ? { sunrise } : {}),
     ...(sunset ? { sunset } : {}),
@@ -224,6 +235,7 @@ export interface WeatherNeeds {
   sunTimes: boolean;
   moon: boolean;
   dayLength: boolean;
+  extras: boolean;
   outlookDays: number;
 }
 
@@ -234,6 +246,16 @@ export function needsRefresh(cached: WeatherCache | undefined, needs?: WeatherNe
   if (needs?.dayLength && cached.daylightSeconds === undefined) return true;
   // A day without a moonrise has no moonset either, so both missing marks a cache from before moon data.
   if (needs?.moon && cached.moonrise === undefined && cached.moonset === undefined) return true;
+  // All four missing marks a cache from before the extra readings; one missing may be unavailable for a location.
+  if (
+    needs?.extras &&
+    cached.apparentC === undefined &&
+    cached.uvIndex === undefined &&
+    cached.precipitationChance === undefined &&
+    cached.windGustKph === undefined
+  ) {
+    return true;
+  }
   if (needs && needs.outlookDays > 0 && (cached.daily?.length ?? 0) < needs.outlookDays) return true;
   return false;
 }

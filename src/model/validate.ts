@@ -294,6 +294,7 @@ function parseWeather(value: unknown, fallback: WeatherSettings): WeatherSetting
     showDayLength: value.showDayLength !== false,
     showSunAngle: value.showSunAngle === true,
     showMoon: value.showMoon !== false,
+    showExtras: value.showExtras === true,
     outlookDays: intInRange(value.outlookDays, fallback.outlookDays, 0, OUTLOOK_DAYS_MAX),
     wind: WIND_DISPLAYS.includes(value.wind as WindDisplay) ? (value.wind as WindDisplay) : "strong",
     windUnit: WIND_UNITS.includes(value.windUnit as WindUnit) ? (value.windUnit as WindUnit) : "auto",
@@ -304,6 +305,10 @@ function parseWeather(value: unknown, fallback: WeatherSettings): WeatherSetting
 function parseWeatherCache(value: unknown): WeatherCache | undefined {
   if (!isRecord(value)) return undefined;
   const windKph = finiteNumber(value.windKph);
+  const apparentC = finiteNumber(value.apparentC);
+  const uvIndex = finiteNumber(value.uvIndex);
+  const precipitationChance = finiteNumber(value.precipitationChance);
+  const windGustKph = finiteNumber(value.windGustKph);
   const sunrise = nonEmptyString(value.sunrise);
   const sunset = nonEmptyString(value.sunset);
   const daylightSeconds = finiteNumber(value.daylightSeconds);
@@ -314,6 +319,12 @@ function parseWeatherCache(value: unknown): WeatherCache | undefined {
     temperatureC: finiteNumber(value.temperatureC) ?? 0,
     code: intInRange(value.code, 0, 0, 999),
     ...(windKph !== undefined ? { windKph } : {}),
+    ...(apparentC !== undefined ? { apparentC } : {}),
+    ...(uvIndex !== undefined && uvIndex >= 0 ? { uvIndex } : {}),
+    ...(precipitationChance !== undefined && precipitationChance >= 0 && precipitationChance <= 100
+      ? { precipitationChance }
+      : {}),
+    ...(windGustKph !== undefined && windGustKph >= 0 ? { windGustKph } : {}),
     ...(typeof value.isDay === "boolean" ? { isDay: value.isDay } : {}),
     ...(sunrise ? { sunrise } : {}),
     ...(sunset ? { sunset } : {}),

@@ -20,7 +20,15 @@ function fetcher(body: unknown, ok = true): Fetcher {
   return async () => ({ ok, json: async () => body });
 }
 
-const current = { temperature_2m: 4.2, weather_code: 3, is_day: 0, wind_speed_10m: 42 };
+const current = {
+  temperature_2m: 4.2,
+  weather_code: 3,
+  is_day: 0,
+  wind_speed_10m: 42,
+  apparent_temperature: 1.1,
+  uv_index: 0.4,
+  wind_gusts_10m: 61,
+};
 
 describe("fetchWeather", () => {
   it("reads the current reading, astronomy and outlook", async () => {
@@ -40,6 +48,7 @@ describe("fetchWeather", () => {
           weather_code: [3],
           temperature_2m_max: [5.4],
           temperature_2m_min: [-1.2],
+          precipitation_probability_max: [70],
         },
       }),
     );
@@ -49,6 +58,10 @@ describe("fetchWeather", () => {
       code: 3,
       isDay: false,
       windKph: 42,
+      apparentC: 1.1,
+      uvIndex: 0.4,
+      precipitationChance: 70,
+      windGustKph: 61,
       sunrise: "2026-12-06T09:12",
       sunset: "2026-12-06T14:03",
       daylightSeconds: 17460,
@@ -67,7 +80,9 @@ describe("fetchWeather", () => {
 
     await fetchWeather(1, 2, 5, capture);
     expect(requested.searchParams.get("forecast_days")).toBe("5");
+    expect(requested.searchParams.get("current")).toContain("apparent_temperature");
     expect(requested.searchParams.get("daily")).toContain("moonrise");
+    expect(requested.searchParams.get("daily")).toContain("precipitation_probability_max");
   });
 
   it("rejects a response without a current reading", async () => {
@@ -141,6 +156,10 @@ describe("needsRefresh", () => {
     temperatureC: 1,
     code: 0,
     isDay: true,
+    apparentC: 0,
+    uvIndex: 1,
+    precipitationChance: 10,
+    windGustKph: 20,
     sunrise: "2026-12-06T09:12",
     sunset: "2026-12-06T14:03",
     daylightSeconds: 17460,
@@ -149,7 +168,7 @@ describe("needsRefresh", () => {
     daily: [{ date: "2026-12-06", code: 0, minC: 0, maxC: 1 }],
     fetchedAt: Date.now(),
   };
-  const needs = { sunTimes: false, moon: false, dayLength: false, outlookDays: 0 };
+  const needs = { sunTimes: false, moon: false, dayLength: false, extras: false, outlookDays: 0 };
 
   it("keeps a fresh complete reading", () => {
     expect(needsRefresh(fresh, needs)).toBe(false);
@@ -175,6 +194,19 @@ describe("needsRefresh", () => {
     expect(needsRefresh(partial, { ...needs, dayLength: true })).toBe(true);
     expect(needsRefresh(partial, { ...needs, moon: true })).toBe(true);
     expect(needsRefresh(partial, needs)).toBe(false);
+  });
+
+  it("asks for extra readings only when they are shown and all missing", () => {
+    const legacy = {
+      ...fresh,
+      apparentC: undefined,
+      uvIndex: undefined,
+      precipitationChance: undefined,
+      windGustKph: undefined,
+    };
+    expect(needsRefresh(legacy, { ...needs, extras: true })).toBe(true);
+    expect(needsRefresh(legacy, needs)).toBe(false);
+    expect(needsRefresh(fresh, { ...needs, extras: true })).toBe(false);
   });
 
   it("asks for more outlook days than the cache holds", () => {

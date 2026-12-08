@@ -150,6 +150,14 @@ function setWeatherLink(event: Event) {
     </select>
   </label>
   <label class="row">
+    <span>{t("weatherExtras")}</span>
+    <input
+      type="checkbox"
+      checked={settings.weather.showExtras}
+      onchange={(event) => setWeather({ showExtras: (event.currentTarget as HTMLInputElement).checked })}
+    >
+  </label>
+  <label class="row">
     <span>{t("outlookDays")}</span>
     <input
       id="weather-outlook"

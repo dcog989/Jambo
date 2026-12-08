@@ -260,6 +260,10 @@ describe("parseSettings", () => {
           temperatureC: 5,
           code: 71,
           windKph: 35,
+          apparentC: 1.5,
+          uvIndex: 1.2,
+          precipitationChance: 40,
+          windGustKph: 50,
           isDay: false,
           sunrise: "2026-12-05T07:42",
           sunset: "2026-12-05T16:03",
@@ -278,6 +282,10 @@ describe("parseSettings", () => {
     expect(settings.weather.showSunTimes).toBe(true);
     expect(settings.weather.cached).toMatchObject({
       windKph: 35,
+      apparentC: 1.5,
+      uvIndex: 1.2,
+      precipitationChance: 40,
+      windGustKph: 50,
       isDay: false,
       sunrise: "2026-12-05T07:42",
       daylightSeconds: 30000,
@@ -285,6 +293,22 @@ describe("parseSettings", () => {
       moonset: "2026-12-05T09:05",
       daily: [{ date: "2026-12-05", code: 71, minC: -2, maxC: 3 }],
     });
+
+    const invalid = parseSettings({
+      weather: {
+        cached: {
+          temperatureC: 5,
+          code: 0,
+          uvIndex: -1,
+          precipitationChance: 120,
+          windGustKph: -5,
+          fetchedAt: 1,
+        },
+      },
+    });
+    expect(invalid.weather.cached?.uvIndex).toBeUndefined();
+    expect(invalid.weather.cached?.precipitationChance).toBeUndefined();
+    expect(invalid.weather.cached?.windGustKph).toBeUndefined();
   });
 
   it("defaults and clamps the weather display options", () => {
@@ -293,6 +317,7 @@ describe("parseSettings", () => {
       showPlace: true,
       showDayLength: true,
       showMoon: true,
+      showExtras: false,
       outlookDays: 3,
       wind: "strong",
       windUnit: "auto",
@@ -305,6 +330,7 @@ describe("parseSettings", () => {
         showDayLength: false,
         showSunAngle: true,
         showMoon: false,
+        showExtras: true,
         outlookDays: 99,
         wind: "always",
         windUnit: "kn",
@@ -315,6 +341,7 @@ describe("parseSettings", () => {
       showDayLength: false,
       showSunAngle: true,
       showMoon: false,
+      showExtras: true,
       outlookDays: 7,
       wind: "always",
       windUnit: "kn",
