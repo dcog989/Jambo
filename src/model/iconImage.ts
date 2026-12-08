@@ -95,14 +95,15 @@ export async function isSvg(blob: Blob): Promise<boolean> {
   if (blob.type.toLowerCase() === SVG_TYPE) return true;
 
   try {
-    const head = (await blob.slice(0, SVG_SNIFF_BYTES).text())
-      .replace(/^\uFEFF/, "")
-      .trimStart()
-      .toLowerCase();
-    return SVG_HEAD.test(head);
+    return isSvgMarkup(await blob.slice(0, SVG_SNIFF_BYTES).text());
   } catch {
     return false;
   }
+}
+
+/** True for SVG markup with an optional BOM, XML declaration, doctype or leading comments. */
+export function isSvgMarkup(value: string): boolean {
+  return SVG_HEAD.test(value.replace(/^\uFEFF/, "").trimStart().toLowerCase());
 }
 
 function maxIconPixels(): number {

@@ -1,6 +1,7 @@
 <script lang="ts">
 import { tick } from "svelte";
 import { t } from "../i18n";
+import { isSvgMarkup } from "../model/iconImage";
 import { type Group, ICON_SVG_MAX_BYTES, type IconSource, type Link } from "../model/types";
 import { safeHref } from "../model/url";
 import { recordUse } from "../model/usage.svelte.js";
@@ -77,7 +78,7 @@ function save(event: SubmitEvent) {
 /** Mirrors the parser's icon rules so a bad paste gets a message instead of a silent fallback. */
 function iconProblem(svg: string): string | null {
   if (!svg) return null;
-  if (!svg.toLowerCase().startsWith("<svg")) return t("customIconInvalid");
+  if (!isSvgMarkup(svg)) return t("customIconInvalid");
   if (new Blob([svg]).size > ICON_SVG_MAX_BYTES) return t("customIconTooLarge", [iconLimitKb]);
   return null;
 }

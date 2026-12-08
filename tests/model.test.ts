@@ -37,6 +37,13 @@ describe("parseLink", () => {
     expect(parseLink({ href: "https://example.com", icon: "<div>no</div>" }).icon).toBeUndefined();
     expect(parseLink({ href: "https://example.com", icon: `<svg>${"x".repeat(6000)}</svg>` }).icon).toBeUndefined();
   });
+
+  it("keeps an SVG that starts with an XML declaration or a comment", () => {
+    const declared = '<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg"><circle r="4"/></svg>';
+    const commented = '<!-- icon -->\n<svg xmlns="http://www.w3.org/2000/svg"><circle r="4"/></svg>';
+    expect(parseLink({ href: "https://example.com", icon: declared }).icon).toBe(declared);
+    expect(parseLink({ href: "https://example.com", icon: commented }).icon).toBe(commented);
+  });
 });
 
 describe("parseBoard", () => {
@@ -61,6 +68,21 @@ describe("parseBoard", () => {
 
     expect(new Set(board.groups.map((group) => group.id)).size).toBe(2);
     expect(new Set(board.groups.flatMap((group) => group.links.map((link) => link.id))).size).toBe(3);
+  });
+
+  it("replaces ids that could inject into HTML or CSS", () => {
+    const board = parseBoard({
+      groups: [
+        {
+          id: "group; position: fixed; inset: 0",
+          name: "Crafted",
+          links: [{ id: "link; z-index: 9", title: "One", href: "https://one.test" }],
+        },
+      ],
+    });
+
+    expect(board.groups[0]?.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(board.groups[0]?.links[0]?.id).toMatch(/^[0-9a-f-]{36}$/);
   });
 
   it("rejects a group whose links are not a list", () => {

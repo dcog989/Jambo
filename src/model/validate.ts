@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import { isSvgMarkup } from "./iconImage";
 import {
   type Alignment,
   type Background,
@@ -57,6 +58,8 @@ import { httpsUrl, InvalidLinkError, normaliseHref, titleFromHref } from "./url"
 
 const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+/** Ids reach HTML attributes and a CSS anchor name; keep them to the app's UUID alphabet. */
+const ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
 
 export class InvalidDataError extends Error {
   constructor(message: string) {
@@ -118,14 +121,14 @@ export function parseLink(raw: unknown): Link {
 
   const icon = customIcon(raw.icon);
   const title = rawTitle ?? titleFromHref(href);
-  return { id: nonEmptyString(raw.id) ?? crypto.randomUUID(), title: title || href, href, ...(icon ? { icon } : {}) };
+  return { id: validId(raw.id), title: title || href, href, ...(icon ? { icon } : {}) };
 }
 
 /** Keeps pasted icons that are SVG and within the size cap; anything else falls back to a fetched icon. */
 function customIcon(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const svg = value.trim();
-  if (!svg.toLowerCase().startsWith("<svg")) return undefined;
+  if (!isSvgMarkup(svg)) return undefined;
   return new Blob([svg]).size <= ICON_SVG_MAX_BYTES ? svg : undefined;
 }
 
@@ -136,7 +139,7 @@ export function parseGroup(raw: unknown): Group {
   }
 
   return {
-    id: nonEmptyString(raw.id) ?? crypto.randomUUID(),
+    id: validId(raw.id),
     name: nonEmptyString(raw.name)?.trim() ?? t("untitled"),
     links: Array.isArray(raw.links) ? raw.links.map(parseLink) : [],
   };
@@ -385,6 +388,12 @@ function finiteNumber(value: unknown): number | undefined {
 
 function nonEmptyString(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+/** Keeps an id that is safe in HTML and CSS; a crafted backup cannot inject declarations. */
+function validId(value: unknown): string {
+  const id = nonEmptyString(value);
+  return id && ID_PATTERN.test(id) ? id : crypto.randomUUID();
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
