@@ -1,4 +1,4 @@
-import { uiLocale } from "../i18n";
+import { plural, t, uiLocale } from "../i18n";
 import type { ClockSettings, DateFormat } from "../model/types";
 
 const DATE_OPTIONS: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
@@ -85,9 +85,9 @@ export function formatDate(date: Date, format: DateFormat, locale = uiLocale()):
     case "long":
       return dateFormatter(locale, LONG_DATE_OPTIONS).format(date);
     case "dayOfYear":
-      return `Day ${dayOfYear(date)} of ${date.getFullYear()}`;
+      return t("dayOfYear", [String(dayOfYear(date)), String(date.getFullYear())]);
     case "daysLeft":
-      return `${daysLeftInYear(date)} days left of ${date.getFullYear()}`;
+      return plural("daysLeft", daysLeftInYear(date), [String(date.getFullYear())]);
     case "numericDmy":
       return numericDate(date, locale, "dmy", "/", true);
     case "numericDmyDot":

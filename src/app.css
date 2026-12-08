@@ -1,5 +1,5 @@
 :root {
-  color-scheme: dark light;
+  color-scheme: dark;
   --text: #f2f2f2;
   --text-muted: rgba(255, 255, 255, 0.8);
   /* Decoration only: 0.45 reaches APCA Lc 34, below any text target. */
