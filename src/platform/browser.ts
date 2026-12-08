@@ -114,11 +114,7 @@ function settingsOrigins(settings: Settings): string[] {
 }
 
 /** Releases hosts the new settings and no saved profile still use. */
-export async function releaseUnusedAccess(
-  previous: Settings,
-  next: Settings,
-  profiles: Profiles = {},
-): Promise<void> {
+export async function releaseUnusedAccess(previous: Settings, next: Settings, profiles: Profiles = {}): Promise<void> {
   const api = (globalThis as { browser?: BrowserApi }).browser;
   if (!api?.permissions) return;
 
