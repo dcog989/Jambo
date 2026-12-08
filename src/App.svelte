@@ -393,7 +393,7 @@ async function applyProfile(id: ProfileId): Promise<void> {
     await requestIconAccess();
   }
   await requestSettingsAccess(profile);
-  await updateSettings(await restorableForDevice(profile));
+  await updateSettings(await settingsForDevice(profile));
 }
 
 /** Deletes blobs the saved background and profiles no longer use; only after a successful save. */
@@ -479,13 +479,17 @@ async function downloadRecovery() {
   }
 }
 
-/** Restored settings, minus icons this device has not consented to load; the next load would disable them anyway. */
-async function restorableForDevice(source: Settings): Promise<Settings> {
-  const restored = restorableSettings(source);
-  if (restored.iconSource === "duckduckgo" && !(await hasIconAccess())) {
-    return { ...restored, iconSource: "monogram" };
+/** Settings this device has not consented to load remote icons from; the next load would disable them anyway. */
+async function settingsForDevice(source: Settings): Promise<Settings> {
+  if (source.iconSource === "duckduckgo" && !(await hasIconAccess())) {
+    return { ...source, iconSource: "monogram" };
   }
-  return restored;
+  return source;
+}
+
+/** Restored settings, minus icons this device has not consented to load and the local image a backup cannot carry. */
+async function restorableForDevice(source: Settings): Promise<Settings> {
+  return settingsForDevice(restorableSettings(source));
 }
 
 /** Saved snapshots get the same device checks as the current settings. */
