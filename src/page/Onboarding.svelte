@@ -1,8 +1,10 @@
 <script lang="ts">
+import { usesRemoteIcons } from "../backup/backup";
 import { readBackupFile } from "../backup/file";
 import { t } from "../i18n";
 import type { ImportFolder } from "../import/bookmarks";
 import type { Backup } from "../model/types";
+import { requestIconAccess, requestSettingsAccess } from "../platform/browser";
 import { logger } from "../platform/log";
 import BookmarkImport from "./BookmarkImport.svelte";
 
@@ -29,6 +31,9 @@ async function chooseBackup(event: Event) {
   restoreError = null;
   try {
     const backup = await readBackupFile(file);
+    // The file chooser is the gesture Firefox needs before any optional access request.
+    if (usesRemoteIcons(backup)) await requestIconAccess();
+    await requestSettingsAccess(backup.settings);
     restoreMessage = await onrestore(backup);
   } catch (error) {
     logger.warn("backup", "could not restore the backup", error);

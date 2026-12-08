@@ -22,6 +22,14 @@ export function buildBackup(settings: Settings, board: Board, profiles: Profiles
   return { app: "jambo", schema: SCHEMA_VERSION, settings, profiles, board };
 }
 
+/** True when restoring the backup would enable remote icons in the page or a saved profile. */
+export function usesRemoteIcons(backup: Backup): boolean {
+  return (
+    backup.settings.iconSource === "duckduckgo" ||
+    Object.values(backup.profiles).some((profile) => profile?.iconSource === "duckduckgo")
+  );
+}
+
 export function serializeBackup(backup: Backup): string {
   return JSON.stringify(backup, null, 2);
 }

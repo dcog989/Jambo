@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { RestoreMode } from "../backup/backup";
+import { type RestoreMode, usesRemoteIcons } from "../backup/backup";
 import { BackupTooLargeError, readJsonFile } from "../backup/file";
 import { plural, t, uiLocale } from "../i18n";
 import { parseBonjourr } from "../import/bonjourr";
@@ -43,7 +43,13 @@ import {
 } from "../model/types";
 import { httpsUrl } from "../model/url";
 import { parseBackup } from "../model/validate";
-import { releaseIconAccess, requestHostAccess, requestIconAccess, requestWeatherAccess } from "../platform/browser";
+import {
+  releaseIconAccess,
+  requestHostAccess,
+  requestIconAccess,
+  requestSettingsAccess,
+  requestWeatherAccess,
+} from "../platform/browser";
 import { downloadJson } from "../platform/download";
 import { clearLog, logFilename, logger, readLog } from "../platform/log";
 import { loadEngines, type SearchEngine } from "../search/engines";
@@ -281,7 +287,7 @@ function setUiColor(event: Event) {
 let imageUrlsText = $state("");
 let periodMinutes = $state(0);
 let imageError = $state<string | null>(null);
-let syncedBackground: Background | undefined;
+let syncedBackgroundKey = "";
 
 /** Image details read outside the template, so the union does not have to be narrowed there. */
 const imageSource = $derived(settings.background.type === "image" ? settings.background.source : "local");
@@ -299,8 +305,9 @@ const remoteCount = $derived(
 /** Follows a replaced background (restore, reset, another tab) without clobbering an edit. */
 $effect(() => {
   const background = settings.background;
-  if (background === syncedBackground) return;
-  syncedBackground = background;
+  const key = backgroundKey(background);
+  if (key === syncedBackgroundKey) return;
+  syncedBackgroundKey = key;
   if (background.type === "image") {
     periodMinutes = background.periodMinutes;
     imageUrlsText = background.source === "remote" ? background.imageUrls.join("\n") : "";
@@ -309,6 +316,13 @@ $effect(() => {
     imageUrlsText = "";
   }
 });
+
+/** Content key: a reparsed settings object with the same background must not reset the field. */
+function backgroundKey(background: Background): string {
+  if (background.type !== "image") return background.type;
+  const images = background.source === "remote" ? background.imageUrls : background.imageIds;
+  return `${background.source}\n${background.periodMinutes}\n${images.join("\n")}`;
+}
 
 async function storeLocalFiles(files: File[], emptyMessage: string) {
   imageError = null;
@@ -634,9 +648,10 @@ async function restoreStaged(mode: RestoreMode) {
   backupError = null;
   try {
     const backup = pendingBackup;
-    // Ask from this click so Firefox keeps the gesture; the restore keeps DuckDuckGo only if granted.
-    if (mode === "replace" && backup.settings.iconSource === "duckduckgo") {
-      await requestIconAccess();
+    // Ask from this click so Firefox keeps the gesture; the restore keeps remote icons only if granted.
+    if (mode === "replace") {
+      if (usesRemoteIcons(backup)) await requestIconAccess();
+      await requestSettingsAccess(backup.settings);
     }
     pendingBackup = null;
     confirmDialog?.close();

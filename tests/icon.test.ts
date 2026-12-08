@@ -5,6 +5,7 @@ import {
   isGitHubHost,
   isGoogleHost,
   linkIcon,
+  possibleIconUrls,
   siteIconUrls,
 } from "../src/model/icon";
 import { isSvg, scaleToLimit } from "../src/model/iconImage";
@@ -55,6 +56,22 @@ describe("icon services", () => {
 
   it("uses DuckDuckGo first for other sites", () => {
     expect(duckDuckGoIconUrl("example.com")).toBe("https://icons.duckduckgo.com/ip3/example.com.ico");
+  });
+
+  it("lists every icon URL in fetch order for the page and cache pruning", () => {
+    const urls = possibleIconUrls("https://example.com");
+    expect(urls[0]).toBe("https://icons.duckduckgo.com/ip3/example.com.ico");
+    expect(urls[1]).toBe(googleIconUrl("example.com", "https://example.com"));
+    expect(urls.slice(2)).toEqual(siteIconUrls("example.com", "https://example.com"));
+
+    const google = possibleIconUrls("https://docs.google.com/document/d/abc/edit");
+    expect(google[0]).toBe(googleIconUrl("docs.google.com", "https://docs.google.com/document/d/abc/edit"));
+    expect(google[1]).toBe(duckDuckGoIconUrl("docs.google.com"));
+
+    expect(possibleIconUrls("https://github.com/user/repo")).toEqual([
+      "https://github.githubassets.com/favicons/favicon-dark.svg",
+    ]);
+    expect(possibleIconUrls("file:///home/user/notes.md")).toEqual([]);
   });
 
   it("gives GitHub its own white mark instead of the near-black one", () => {

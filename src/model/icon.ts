@@ -56,6 +56,27 @@ export function siteIconUrls(host: string, href: string): string[] {
   return [...beside, `${url.origin}/favicon.svg`, `${url.origin}/favicon.ico`];
 }
 
+/** Remote icon URLs a link can try, in fetch order; the page and cache pruning share this list. */
+export function possibleIconUrls(href: string): string[] {
+  const host = linkIcon("", href).host;
+  if (!host) return [];
+
+  const urls = new Set<string>();
+  if (isGitHubHost(host)) {
+    for (const url of siteIconUrls(host, href)) urls.add(url);
+    return [...urls];
+  }
+  if (isGoogleHost(host)) {
+    urls.add(googleIconUrl(host, href));
+    urls.add(duckDuckGoIconUrl(host));
+  } else {
+    urls.add(duckDuckGoIconUrl(host));
+    urls.add(googleIconUrl(host, href));
+  }
+  for (const url of siteIconUrls(host, href)) urls.add(url);
+  return [...urls];
+}
+
 function parseHref(href: string): URL | undefined {
   try {
     return new URL(href);

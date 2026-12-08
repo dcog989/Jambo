@@ -1,5 +1,5 @@
 import type { BookmarkNode } from "../import/bookmarks";
-import type { Settings } from "../model/types";
+import type { Profiles, Settings } from "../model/types";
 import type { StorageArea } from "../storage/area";
 import { logger } from "./log";
 import { MemoryStorage } from "./memory";
@@ -86,6 +86,19 @@ export async function requestHostAccess(urls: string[]): Promise<boolean> {
   }
 }
 
+/** Requests the hosts a restored backup or saved profile needs, from its button click. */
+export async function requestSettingsAccess(settings: Settings): Promise<boolean> {
+  let granted = true;
+  const background = settings.background;
+  if (background.type === "image" && background.source === "remote" && background.imageUrls.length > 0) {
+    granted = (await requestHostAccess(background.imageUrls)) && granted;
+  }
+  if (settings.weather.latitude !== undefined && settings.weather.longitude !== undefined) {
+    granted = (await requestWeatherAccess()) && granted;
+  }
+  return granted;
+}
+
 /**
  * Hosts the saved settings need: remote wallpaper hosts and Open-Meteo when weather is set.
  */
@@ -100,12 +113,20 @@ function settingsOrigins(settings: Settings): string[] {
   return [...origins];
 }
 
-/** Releases hosts the new settings no longer use. */
-export async function releaseUnusedAccess(previous: Settings, next: Settings): Promise<void> {
+/** Releases hosts the new settings and no saved profile still use. */
+export async function releaseUnusedAccess(
+  previous: Settings,
+  next: Settings,
+  profiles: Profiles = {},
+): Promise<void> {
   const api = (globalThis as { browser?: BrowserApi }).browser;
   if (!api?.permissions) return;
 
   const keep = new Set(settingsOrigins(next));
+  for (const profile of Object.values(profiles)) {
+    if (!profile) continue;
+    for (const origin of settingsOrigins(profile)) keep.add(origin);
+  }
   const origins = settingsOrigins(previous).filter((origin) => !keep.has(origin));
   if (origins.length === 0) return;
 

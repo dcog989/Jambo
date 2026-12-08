@@ -13,6 +13,7 @@ import { type WallpaperSample, type WidgetCorner, widgetRegion } from "./contras
 import { uiTheme, uiThemeStyle } from "./contrast/theme";
 import { plural, t } from "./i18n";
 import { type ImportFolder, mergeImports } from "./import/bookmarks";
+import { possibleIconUrls } from "./model/icon";
 import { starterBoard, starterSettings } from "./model/starter";
 import {
   type Alignment,
@@ -36,6 +37,8 @@ import {
   pageStorage,
   releaseAllAccess,
   releaseUnusedAccess,
+  requestIconAccess,
+  requestSettingsAccess,
   type StorageChange,
 } from "./platform/browser";
 import { downloadJson } from "./platform/download";
@@ -54,7 +57,7 @@ import {
   saveSettings,
   saveState,
 } from "./storage/state";
-import { clearIconCache, clearWallpapers, deleteWallpaper, preloadIcons } from "./storage/wallpapers";
+import { clearIconCache, clearWallpapers, deleteWallpaper, preloadIcons, pruneIcons } from "./storage/wallpapers";
 import Clock from "./widgets/Clock.svelte";
 import Weather from "./widgets/Weather.svelte";
 
@@ -152,7 +155,9 @@ onMount(() => {
     }
     // Icons come from memory on the first frame, so the board paints without a monogram flash.
     if (settings.iconSource === "duckduckgo") {
-      await preloadIcons().catch((error) => logger.debug("icon", "could not preload the icon cache", error));
+      await preloadIcons(boardIconUrls(board)).catch((error) =>
+        logger.debug("icon", "could not preload the icon cache", error),
+      );
     }
     try {
       profiles = await loadProfiles(storage);
@@ -171,10 +176,10 @@ function adoptExternalState(changes: Record<string, StorageChange>): void {
   const boardChange = changes[STORAGE_KEYS.board];
   if (boardChange) {
     if (boardChange.newValue === undefined) {
-      replaceBoard(emptyBoard());
+      replaceBoard(emptyBoard(), { adopt: true });
     } else {
       try {
-        replaceBoard(parseBoard(boardChange.newValue));
+        replaceBoard(parseBoard(boardChange.newValue), { adopt: true });
       } catch (error) {
         logger.warn("storage", "could not adopt the board from another tab", error);
       }
@@ -278,11 +283,40 @@ function linkIds(next: Board): Set<string> {
 }
 
 /** Replaces the board and drops the failure state and usage counts of the old one. */
-function replaceBoard(next: Board): void {
+function replaceBoard(next: Board, { clearErrors = false, adopt = false }: ReplaceBoardOptions = {}): void {
   board = next;
   boardFailed = false;
-  errors = [];
+  if (clearErrors) errors = [];
+  if (adopt && next.groups.length > 0) firstRun = false;
   pruneUsage(linkIds(next));
+  void pruneBoardIcons(next);
+}
+
+interface ReplaceBoardOptions {
+  /** Explicit replace/start/reset actions clear old messages; tab adoption keeps them. */
+  clearErrors?: boolean;
+  /** A board from another tab has passed the welcome screen; an empty one may be a reset. */
+  adopt?: boolean;
+}
+
+/** Remote icon URLs any link on the board can still show. */
+function boardIconUrls(next: Board): Set<string> {
+  const urls = new Set<string>();
+  for (const group of next.groups) {
+    for (const link of group.links) {
+      for (const url of possibleIconUrls(link.href)) urls.add(url);
+    }
+  }
+  return urls;
+}
+
+/** Drops cached icons for links that no longer exist; failures expire on the next load. */
+async function pruneBoardIcons(next: Board): Promise<void> {
+  try {
+    await pruneIcons(boardIconUrls(next));
+  } catch (error) {
+    logger.debug("icon", "could not prune the icon cache", error);
+  }
 }
 
 async function update(next: Board): Promise<boolean> {
@@ -301,6 +335,7 @@ async function update(next: Board): Promise<boolean> {
     return false;
   }
   pruneUsage(linkIds(next));
+  void pruneBoardIcons(next);
   return true;
 }
 
@@ -314,7 +349,7 @@ async function updateSettings(next: Settings, persist = true) {
   try {
     await saveSettings(storage, next);
     await discardUnusedWallpapers(previous.background, next.background);
-    await releaseUnusedAccess(previous, next);
+    await releaseUnusedAccess(previous, next, profiles);
   } catch (error) {
     addError(t("couldNotSaveSettings"));
     logger.error("storage", "save settings failed", error);
@@ -329,11 +364,17 @@ function wallpaperKeys(background: Settings["background"]): string[] {
 
 /** Stores the current settings under a numbered profile. */
 async function saveProfile(id: ProfileId): Promise<boolean> {
+  const previous = profiles[id];
   const next: Profiles = { ...profiles };
   next[id] = settings;
   try {
     await saveProfiles(storage, next);
     profiles = next;
+    // The replaced profile no longer keeps its own wallpapers or host access alive.
+    if (previous) {
+      await discardUnusedWallpapers(previous.background, settings.background);
+      await releaseUnusedAccess(previous, settings, next);
+    }
     return true;
   } catch (error) {
     addError(t("couldNotSaveSettings"));
@@ -342,10 +383,17 @@ async function saveProfile(id: ProfileId): Promise<boolean> {
   }
 }
 
-/** Applies a saved profile as the current settings. */
-function applyProfile(id: ProfileId): void {
+/** Applies a saved profile as the current settings, with the same device checks as a restore. */
+async function applyProfile(id: ProfileId): Promise<void> {
   const profile = profiles[id];
-  if (profile) void updateSettings(profile);
+  if (!profile) return;
+
+  // These permissions need the profile-button click, so ask before the update loses it.
+  if (profile.iconSource === "duckduckgo" && !(await hasIconAccess())) {
+    await requestIconAccess();
+  }
+  await requestSettingsAccess(profile);
+  await updateSettings(await restorableForDevice(profile));
 }
 
 /** Deletes blobs the saved background and profiles no longer use; only after a successful save. */
@@ -367,7 +415,7 @@ async function discardUnusedWallpapers(previous: Settings["background"], next: S
 
 /** Seeds the default page from the onboarding, then persists it. */
 function startDefaultPage(): void {
-  replaceBoard(starterBoard());
+  replaceBoard(starterBoard(), { clearErrors: true });
   // Only a fresh install gets the starter look; a returning user keeps their settings.
   if (firstRun) {
     settings = starterSettings();
@@ -470,7 +518,7 @@ async function restoreBackup(backup: Backup, mode: RestoreMode): Promise<string>
     throw new Error(t("couldNotSaveRestored"));
   }
 
-  replaceBoard(nextBoard);
+  replaceBoard(nextBoard, { clearErrors: true });
   firstRun = false;
   if (!merged) {
     settings = nextSettings;
@@ -478,7 +526,7 @@ async function restoreBackup(backup: Backup, mode: RestoreMode): Promise<string>
     setLoggingEnabled(nextSettings.debugLog);
     wallpaperSample = null;
     await discardUnusedWallpapers(previousSettings.background, nextSettings.background);
-    await releaseUnusedAccess(previousSettings, nextSettings);
+    await releaseUnusedAccess(previousSettings, nextSettings, nextProfiles);
   }
 
   return message;
@@ -496,7 +544,7 @@ function clearLocalHousekeeping(): void {
 }
 
 async function resetAll(): Promise<void> {
-  replaceBoard(emptyBoard());
+  replaceBoard(emptyBoard(), { clearErrors: true });
   firstRun = true;
   settings = defaultSettings();
   profiles = {};
@@ -590,7 +638,7 @@ async function resetAll(): Promise<void> {
           <Clock settings={settings.clock} background={widgetColour} />
         </div>
       </div>
-      {#if firstRun && !boardFailed}
+      {#if firstRun && !boardFailed && board.groups.length === 0}
         <Onboarding
           onstart={startDefaultPage}
           onimport={importFirstRun}

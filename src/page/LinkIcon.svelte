@@ -1,6 +1,6 @@
 <script lang="ts">
 import { onDestroy } from "svelte";
-import { duckDuckGoIconUrl, googleIconUrl, isGitHubHost, isGoogleHost, linkIcon, siteIconUrls } from "../model/icon";
+import { linkIcon, possibleIconUrls } from "../model/icon";
 import { type IconImage, iconPixelSize, iconTargetPixels, optimiseIcon } from "../model/iconImage";
 import type { IconSource, Link } from "../model/types";
 import { logger } from "../platform/log";
@@ -10,8 +10,6 @@ let { link, source, size }: { link: Link; source: IconSource; size: number } = $
 
 /** Give up on a URL after this many failed fetches; clearing the icon cache resets the counts. */
 const MAX_ATTEMPTS = 5;
-
-type Stage = "duckduckgo" | "google" | "site";
 
 interface LoadResult {
   image?: IconImage;
@@ -24,13 +22,6 @@ interface LoadResult {
 const icon = $derived(linkIcon(link.title, link.href));
 const customIcon = $derived(link.icon ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(link.icon)}` : null);
 const target = $derived(iconTargetPixels(size));
-const candidates = $derived.by<Stage[]>(() => {
-  if (source !== "duckduckgo" || !icon.host) return [];
-  // GitHub serves its own white mark, which the other services never return.
-  if (isGitHubHost(icon.host)) return ["site"];
-  // Google's own icons win; DuckDuckGo covers products its service has no icon for.
-  return isGoogleHost(icon.host) ? ["google", "duckduckgo", "site"] : ["duckduckgo", "google", "site"];
-});
 
 let excluded = $state<string[]>([]);
 let currentUrl = $state<string | null>(null);
@@ -73,21 +64,9 @@ function show(url: string, blob: Blob, cached: boolean): void {
 }
 
 const urls = $derived.by(() => {
-  const list: string[] = [];
-  for (const stage of candidates) {
-    for (const url of stageUrls(stage)) {
-      if (!excluded.includes(url) && !list.includes(url)) list.push(url);
-    }
-  }
-  return list;
+  if (source !== "duckduckgo") return [];
+  return possibleIconUrls(link.href).filter((url) => !excluded.includes(url));
 });
-
-function stageUrls(stage: Stage): string[] {
-  if (!icon.host) return [];
-  if (stage === "duckduckgo") return [duckDuckGoIconUrl(icon.host)];
-  if (stage === "google") return [googleIconUrl(icon.host, link.href)];
-  return siteIconUrls(icon.host, link.href);
-}
 
 async function resolvePixels(record: IconRecord): Promise<number> {
   if (record.pixels !== undefined) return record.pixels;
