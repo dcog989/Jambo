@@ -1,4 +1,4 @@
-import { type Backup, type Board, type Link, SCHEMA_VERSION, type Settings } from "../model/types";
+import { type Backup, type Board, type Link, type Profiles, SCHEMA_VERSION, type Settings } from "../model/types";
 import { normaliseUrl } from "../model/url";
 import { logger } from "../platform/log";
 
@@ -18,8 +18,8 @@ export interface MergeResult {
   skipped: number;
 }
 
-export function buildBackup(settings: Settings, board: Board): Backup {
-  return { app: "jambo", schema: SCHEMA_VERSION, settings, board };
+export function buildBackup(settings: Settings, board: Board, profiles: Profiles): Backup {
+  return { app: "jambo", schema: SCHEMA_VERSION, settings, profiles, board };
 }
 
 export function serializeBackup(backup: Backup): string {

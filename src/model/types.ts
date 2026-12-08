@@ -243,6 +243,8 @@ export interface Backup {
   app: "jambo";
   schema: number;
   settings: Settings;
+  /** Saved settings snapshots; absent in files written before profiles were exported. */
+  profiles: Profiles;
   board: Board;
 }
 

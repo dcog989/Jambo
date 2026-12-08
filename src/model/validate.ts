@@ -31,6 +31,8 @@ import {
   MAX_PERIOD_MINUTES,
   normalisePeriodMinutes,
   OUTLOOK_DAYS_MAX,
+  PROFILE_IDS,
+  type Profiles,
   QUOTE_SOURCES,
   type QuoteSettings,
   type QuoteSource,
@@ -176,9 +178,22 @@ export function parseBackup(raw: unknown): Backup {
   }
 
   const settings = parseSettings(raw.settings);
+  const profiles = parseProfiles(raw.profiles);
   const board = parseBoard(raw.board);
 
-  return { app: "jambo", schema: SCHEMA_VERSION, settings, board };
+  return { app: "jambo", schema: SCHEMA_VERSION, settings, profiles, board };
+}
+
+/** Snapshots that are not objects are skipped; saving over one is an explicit user action. */
+export function parseProfiles(value: unknown): Profiles {
+  if (!isRecord(value)) return {};
+
+  const profiles: Profiles = {};
+  for (const id of PROFILE_IDS) {
+    const entry = value[id];
+    if (isRecord(entry)) profiles[id] = parseSettings(entry);
+  }
+  return profiles;
 }
 
 function parseAlignment(value: unknown): Alignment {

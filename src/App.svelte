@@ -20,12 +20,13 @@ import {
   type Board,
   defaultSettings,
   emptyBoard,
+  PROFILE_IDS,
   type ProfileId,
   type Profiles,
   type Settings,
 } from "./model/types";
 import { pruneUsage, resetUsage } from "./model/usage.svelte.js";
-import { parseBoard, parseSettings } from "./model/validate";
+import { parseBoard, parseProfiles, parseSettings } from "./model/validate";
 import BoardView from "./page/Board.svelte";
 import Onboarding from "./page/Onboarding.svelte";
 import SettingsPanel from "./page/SettingsPanel.svelte";
@@ -47,7 +48,6 @@ import {
   clearState,
   loadProfiles,
   loadState,
-  parseProfiles,
   STORAGE_KEYS,
   saveBoard,
   saveProfiles,
@@ -411,7 +411,7 @@ async function importFirstRun(folders: ImportFolder[]): Promise<string> {
 }
 
 function exportBackup(): void {
-  const text = serializeBackup(buildBackup(settings, board));
+  const text = serializeBackup(buildBackup(settings, board, profiles));
   assertBackupSize(new Blob([text]).size);
   downloadJson(text, datedFilename("jambo-backup"));
 }
@@ -441,19 +441,30 @@ async function restorableForDevice(source: Settings): Promise<Settings> {
   return restored;
 }
 
+/** Saved snapshots get the same device checks as the current settings. */
+async function restorableProfilesForDevice(source: Profiles): Promise<Profiles> {
+  const restored: Profiles = {};
+  for (const id of PROFILE_IDS) {
+    const profile = source[id];
+    if (profile) restored[id] = await restorableForDevice(profile);
+  }
+  return restored;
+}
+
 async function restoreBackup(backup: Backup, mode: RestoreMode): Promise<string> {
   const previousSettings = settings;
   const merged = mode === "merge" ? mergeBoard(board, backup.board) : null;
   const nextBoard = merged?.board ?? backup.board;
-  // A merge adds groups only; the current settings and wallpaper stay as they are.
+  // A merge adds groups only; the current settings, profiles and wallpaper stay as they are.
   const nextSettings = merged ? settings : await restorableForDevice(backup.settings);
+  const nextProfiles = merged ? profiles : await restorableProfilesForDevice(backup.profiles);
   const message = merged
     ? t("importSummaryLinks", [linkCount(merged.added), linkCount(merged.skipped)])
     : t("restoredGroups", [plural("groupCount", backup.board.groups.length)]);
 
   // Save before swapping the screen, or a failed write leaves a board that reload will drop.
   try {
-    await saveState(storage, nextSettings, nextBoard);
+    await saveState(storage, nextSettings, nextBoard, merged ? undefined : nextProfiles);
   } catch (error) {
     addError(t("couldNotSaveRestored"));
     logger.error("storage", "save restored backup failed", error);
@@ -464,6 +475,7 @@ async function restoreBackup(backup: Backup, mode: RestoreMode): Promise<string>
   firstRun = false;
   if (!merged) {
     settings = nextSettings;
+    profiles = nextProfiles;
     setLoggingEnabled(nextSettings.debugLog);
     wallpaperSample = null;
     await discardUnusedWallpapers(previousSettings.background, nextSettings.background);

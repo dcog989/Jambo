@@ -337,6 +337,22 @@ describe("parseBackup", () => {
     expect(backup.board.groups[0].links[0].href).toBe("https://example.com/");
   });
 
+  it("restores saved profiles and treats files without them as having none", () => {
+    const profile = defaultSettings();
+    profile.clock.seconds = "tick";
+    const backup = parseBackup({
+      app: "jambo",
+      schema: SCHEMA_VERSION,
+      settings: defaultSettings(),
+      profiles: { 1: profile },
+      board,
+    });
+    const older = parseBackup({ app: "jambo", schema: SCHEMA_VERSION, settings: defaultSettings(), board });
+
+    expect(backup.profiles).toEqual({ 1: profile });
+    expect(older.profiles).toEqual({});
+  });
+
   it("accepts a board larger than one import run", () => {
     const links = Array.from({ length: 5_001 }, (_, index) => ({
       title: `Link ${index}`,

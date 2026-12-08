@@ -1,6 +1,6 @@
 import { t } from "../i18n";
-import { type Board, defaultSettings, PROFILE_IDS, type Profiles, SCHEMA_VERSION, type Settings } from "../model/types";
-import { parseBoard, parseSettings } from "../model/validate";
+import { type Board, defaultSettings, type Profiles, SCHEMA_VERSION, type Settings } from "../model/types";
+import { parseBoard, parseProfiles, parseSettings } from "../model/validate";
 import type { StorageArea } from "./area";
 
 export const STORAGE_KEYS = {
@@ -108,13 +108,20 @@ function assertWritable(area: StorageArea): void {
   if (blockedAreas.has(area)) throw new StorageBlockedError();
 }
 
-export async function saveState(area: StorageArea, settings: Settings, board: Board): Promise<void> {
+export async function saveState(
+  area: StorageArea,
+  settings: Settings,
+  board: Board,
+  profiles?: Profiles,
+): Promise<void> {
   assertWritable(area);
-  await area.set({
+  const state: Record<string, unknown> = {
     [STORAGE_KEYS.meta]: { schema: SCHEMA_VERSION },
     [STORAGE_KEYS.settings]: storable(settings),
     [STORAGE_KEYS.board]: storable(board),
-  });
+  };
+  if (profiles !== undefined) state[STORAGE_KEYS.profiles] = storable(profiles);
+  await area.set(state);
 }
 
 export async function saveSettings(area: StorageArea, settings: Settings): Promise<void> {
@@ -130,18 +137,6 @@ export async function saveBoard(area: StorageArea, board: Board): Promise<void> 
 export async function loadProfiles(area: StorageArea): Promise<Profiles> {
   const stored = await area.get([STORAGE_KEYS.profiles]);
   return parseProfiles(stored[STORAGE_KEYS.profiles]);
-}
-
-/** Snapshots that are not objects are skipped; saving over one is an explicit user action. */
-export function parseProfiles(value: unknown): Profiles {
-  if (!isRecord(value)) return {};
-
-  const profiles: Profiles = {};
-  for (const id of PROFILE_IDS) {
-    const entry = value[id];
-    if (isRecord(entry)) profiles[id] = parseSettings(entry);
-  }
-  return profiles;
 }
 
 export async function saveProfiles(area: StorageArea, profiles: Profiles): Promise<void> {

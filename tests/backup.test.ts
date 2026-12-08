@@ -14,10 +14,14 @@ describe("backup file", () => {
     const board = parseBoard({
       groups: [{ name: "Docs", links: [{ title: "Jambo", href: "https://example.com" }] }],
     });
-    const text = serializeBackup(buildBackup(defaultSettings(), board));
+    const profile = defaultSettings();
+    profile.clock.seconds = "sweep";
+    const profiles = { 2: profile };
+    const text = serializeBackup(buildBackup(defaultSettings(), board, profiles));
     const restored = parseBackup(JSON.parse(text));
     expect(restored.board).toEqual(board);
     expect(restored.settings).toEqual(defaultSettings());
+    expect(restored.profiles).toEqual(profiles);
   });
 
   it("refuses a file over the shared cap", () => {

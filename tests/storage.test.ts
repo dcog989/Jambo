@@ -61,6 +61,16 @@ describe("storage", () => {
     expect(profiles[3]).toEqual(defaultSettings());
   });
 
+  it("saves restored profiles in the same write as the state", async () => {
+    const area = new MemoryStorage();
+    const profile = defaultSettings();
+    profile.clock.seconds = "sweep";
+
+    await saveState(area, defaultSettings(), emptyBoard(), { 2: profile });
+
+    expect((await loadProfiles(area))[2]?.clock.seconds).toBe("sweep");
+  });
+
   it("skips a profile that is not an object", async () => {
     const area = new MemoryStorage();
     await area.set({ [STORAGE_KEYS.profiles]: { 1: "nope", 2: defaultSettings() } });
