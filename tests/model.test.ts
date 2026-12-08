@@ -112,7 +112,7 @@ describe("parseSettings", () => {
       iconSize: 9,
       iconColumns: 99,
       groupWidth: 999,
-      reveal: { links: 0.05, clock: -1, search: 2 },
+      reveal: { groups: 0.05, clock: -1, search: 2 },
       effect: "bogus",
       clock: { face: "bogus", seconds: "sometimes", date: "bogus" },
     });
@@ -122,7 +122,7 @@ describe("parseSettings", () => {
     expect(settings.iconSize).toBe(6);
     expect(settings.iconColumns).toBe(ICON_COLUMNS_MAX);
     expect(settings.groupWidth).toBe(GROUP_WIDTH_MAX);
-    expect(settings.reveal.links).toBe(0.05);
+    expect(settings.reveal.groups).toBe(0.05);
     expect(settings.reveal.clock).toBe(0);
     expect(settings.reveal.search).toBe(1);
     expect(settings.effect).toBe("none");

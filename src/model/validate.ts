@@ -84,7 +84,6 @@ export function parseSettings(raw: unknown): Settings {
     debugLog: raw.debugLog === true,
     reveal: {
       groups: revealValue(reveal.groups),
-      links: revealValue(reveal.links),
       clock: revealValue(reveal.clock),
       weather: revealValue(reveal.weather),
       settings: revealValue(reveal.settings),

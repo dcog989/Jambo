@@ -55,7 +55,6 @@ const DEFAULT_SLIDESHOW_PERIOD_MINUTES = 60;
 const REVEAL_STEPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
 const REVEAL_ROWS = [
   { key: "groups", label: "revealGroups" },
-  { key: "links", label: "revealLinks" },
   { key: "clock", label: "revealClock" },
   { key: "weather", label: "revealWeather" },
   { key: "quote", label: "revealQuote" },

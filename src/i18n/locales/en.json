@@ -102,7 +102,6 @@
   "couldNotClearIconCache": { "message": "Could not clear the icon cache." },
   "opacityLegend": { "message": "Opacity" },
   "revealGroups": { "message": "Groups" },
-  "revealLinks": { "message": "Links" },
   "revealClock": { "message": "Clock" },
   "revealWeather": { "message": "Weather" },
   "revealQuote": { "message": "Quote" },

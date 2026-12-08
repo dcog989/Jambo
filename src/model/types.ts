@@ -102,8 +102,8 @@ export type Background =
   | { type: "image"; source: "remote"; imageUrls: string[]; periodMinutes: number };
 
 export interface RevealSettings {
+  /** Group card and its links, so a group fades as one block. */
   groups: number;
-  links: number;
   clock: number;
   weather: number;
   settings: number;
@@ -268,7 +268,7 @@ export function defaultSettings(): Settings {
     uiColor: DEFAULT_UI_COLOR,
     iconSource: "monogram",
     debugLog: false,
-    reveal: { groups: 1, links: 1, clock: 1, weather: 1, settings: 1, settingsPanel: 1, quote: 1, search: 1 },
+    reveal: { groups: 1, clock: 1, weather: 1, settings: 1, settingsPanel: 1, quote: 1, search: 1 },
     background: { type: "none" },
     effect: "none",
     clock: { face: "digital", hour12: false, seconds: "none", date: "none", size: 1 },

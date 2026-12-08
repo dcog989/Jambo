@@ -85,7 +85,6 @@ const currentCounts = $derived({
 });
 const pageStyle = $derived(
   `--reveal-groups: ${reveal(settings.reveal.groups)};` +
-    ` --reveal-links: ${reveal(settings.reveal.links)};` +
     ` --reveal-clock: ${reveal(settings.reveal.clock)};` +
     ` --reveal-quote: ${reveal(settings.reveal.quote)};` +
     ` --reveal-search: ${reveal(settings.reveal.search)};` +

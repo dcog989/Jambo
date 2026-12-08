@@ -28,7 +28,6 @@ export function starterSettings(): Settings {
     groupWidth: 20,
     reveal: {
       groups: 0.6,
-      links: 0.8,
       clock: 0.8,
       weather: 0.8,
       settings: 0.8,

@@ -242,14 +242,14 @@ function markUsed(event: MouseEvent) {
   gap: 0.5rem;
   padding: 0.25rem;
   border-radius: var(--radius-small);
-  opacity: var(--reveal-links, 1);
+  opacity: var(--reveal-groups, 1);
   transition: opacity var(--fade-duration) ease;
 }
 
 .link:hover,
 .link:focus-within {
   background: var(--overlay);
-  opacity: max(0.9, var(--reveal-links, 1));
+  opacity: max(0.9, var(--reveal-groups, 1));
 }
 
 .link.dragging {
