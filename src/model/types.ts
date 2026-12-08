@@ -75,6 +75,7 @@ export function normalisePeriodMinutes(value: number): number {
 
 export type Background =
   | { type: "none" }
+  | { type: "logo" }
   | { type: "diorama" }
   | { type: "image"; source: "local"; imageIds: string[]; periodMinutes: number }
   | { type: "image"; source: "remote"; imageUrls: string[]; periodMinutes: number };
@@ -223,7 +224,8 @@ export function defaultQuoteSettings(): QuoteSettings {
   return { sources: [] };
 }
 
-export const DEFAULT_UI_COLOR = "#1b1b1b";
+/** Warm near-black, so the default page's dust fairies read well. */
+export const DEFAULT_UI_COLOR = "#2a1815";
 export const DEFAULT_ACCENT = "#fc7e00";
 
 export function defaultSettings(): Settings {

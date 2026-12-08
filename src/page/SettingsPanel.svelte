@@ -381,6 +381,8 @@ function setBackgroundKind(event: Event) {
   const kind = (event.currentTarget as HTMLInputElement).value;
   if (kind === "diorama") {
     onchange({ ...settings, background: { type: "diorama" } });
+  } else if (kind === "logo") {
+    onchange({ ...settings, background: { type: "logo" } });
   } else if (kind === "none") {
     onchange({ ...settings, background: { type: "none" } });
   } else if (settings.background.type !== "image") {
@@ -867,12 +869,11 @@ async function reset() {
           <div class="row">
             <span>{t("backgroundType")}</span>
             <span class="checks" role="radiogroup" aria-label={t("backgroundType")}>
-              {@render radio("background-type", "none", t("none"), settings.background.type === "none", setBackgroundKind)}
               {@render radio(
                 "background-type",
-                "image",
-                t("images"),
-                settings.background.type === "image",
+                "none",
+                t("none"),
+                settings.background.type === "none",
                 setBackgroundKind,
               )}
               {@render radio(
@@ -880,6 +881,20 @@ async function reset() {
                 "diorama",
                 t("diorama"),
                 settings.background.type === "diorama",
+                setBackgroundKind,
+              )}
+              {@render radio(
+                "background-type",
+                "logo",
+                t("jambo"),
+                settings.background.type === "logo",
+                setBackgroundKind,
+              )}
+              {@render radio(
+                "background-type",
+                "image",
+                t("images"),
+                settings.background.type === "image",
                 setBackgroundKind,
               )}
             </span>
@@ -924,7 +939,12 @@ async function reset() {
             </label>
             <label class="image-urls">
               {t("imageUrlsLabel")}
-              <textarea bind:value={imageUrlsText} rows="3" placeholder="https://…" onchange={applyRemoteImages}></textarea>
+              <textarea
+                bind:value={imageUrlsText}
+                rows="3"
+                placeholder="https://…"
+                onchange={applyRemoteImages}
+              ></textarea>
             </label>
             {#if imageSource === "remote"}
               <p class="hint">{t("usingImages", [plural("remoteImageCount", remoteCount)])}</p>
@@ -1376,7 +1396,10 @@ async function reset() {
 
 .panel {
   position: relative;
+  min-height: 100%;
+  box-sizing: border-box;
   display: grid;
+  align-content: start;
   gap: 0.9rem;
   padding: 1.25rem;
   /* Match Firefox's menu text instead of the 16px page default. */

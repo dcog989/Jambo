@@ -239,11 +239,29 @@ async function download(target: string): Promise<WallpaperRecord> {
 }
 </script>
 
+{#if settings.type === "logo"}
+  <div class="logo"><img src="./icons/icon.svg" alt="" width="600" height="600"></div>
+{/if}
+
 {#each layers as layer (layer.id)}
   <div class="wallpaper" style:background-image={`url("${layer.url}")`}></div>
 {/each}
 
 <style>
+.logo {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-background);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.logo img {
+  width: 33vw;
+  height: auto;
+}
+
 .wallpaper {
   position: fixed;
   inset: 0;

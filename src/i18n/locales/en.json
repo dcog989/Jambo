@@ -140,6 +140,7 @@
   "backgroundType": { "message": "Type" },
   "images": { "message": "Images" },
   "diorama": { "message": "Diorama" },
+  "jambo": { "message": "Jambo" },
   "localImages": { "message": "Local images" },
   "addImages": { "message": "Add images…" },
   "selectedImages": { "message": "($1 selected)" },

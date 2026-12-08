@@ -189,8 +189,9 @@ describe("parseSettings", () => {
     });
   });
 
-  it("keeps the diorama background", () => {
+  it("keeps the diorama and logo backgrounds", () => {
     expect(parseSettings({ background: { type: "diorama" } }).background).toEqual({ type: "diorama" });
+    expect(parseSettings({ background: { type: "logo" } }).background).toEqual({ type: "logo" });
   });
 
   it("raises short rotation periods to five minutes", () => {
