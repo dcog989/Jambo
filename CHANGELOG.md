@@ -3,6 +3,13 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.5.1 - 2026-12-08
+#### Bug Fixes
+- keep local wallpapers when switching profiles - (a15d5ea) - dcog989
+- brighten group links on card hover - (c88f9d5) - dcog989
+
+- - -
+
 ## v0.5.0 - 2026-12-08
 #### Features
 - (**backup**) include saved profiles in exports and restore them - (2eb81b5) - dcog989
