@@ -34,7 +34,7 @@ A feature-packed new tab page for Firefox - choose links, groups, clocks, weathe
 ### Backup, privacy and extras
 
 - Backup settings; restore by merging or replacing; full reset.
-- Local-only: no account, no tracking, no remote code.
+- Local-only: no account, no tracking, no remote code. See [PRIVACY.md](PRIVACY.md).
 - Translatable interface.
 
 ## Install
