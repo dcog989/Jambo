@@ -243,7 +243,7 @@ function markUsed(event: MouseEvent) {
   gap: 0.5rem;
   padding: 0.25rem;
   border-radius: var(--radius-small);
-  opacity: var(--reveal-groups, 1);
+  opacity: var(--group-opacity, var(--reveal-groups, 1));
   transition: opacity var(--fade-duration) ease;
 }
 
