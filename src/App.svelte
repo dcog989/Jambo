@@ -279,7 +279,7 @@ async function update(next: Board): Promise<boolean> {
 async function updateSettings(next: Settings, persist = true) {
   const previous = settings;
   settings = next;
-  firstRun = false;
+  // Not firstRun: the settings dialog flushes on close, which must not dismiss the welcome after a reset.
   setLoggingEnabled(next.debugLog);
   if (!persist) return;
   try {
@@ -406,6 +406,7 @@ async function restoreBackup(backup: Backup, mode: RestoreMode): Promise<string>
   }
 
   replaceBoard(nextBoard);
+  firstRun = false;
   if (!merged) {
     settings = nextSettings;
     setLoggingEnabled(nextSettings.debugLog);
@@ -430,6 +431,7 @@ function clearLocalHousekeeping(): void {
 
 async function resetAll(): Promise<void> {
   replaceBoard(emptyBoard());
+  firstRun = true;
   settings = defaultSettings();
   wallpaperSample = null;
   setLoggingEnabled(false);
@@ -518,7 +520,7 @@ async function resetAll(): Promise<void> {
           <Clock settings={settings.clock} background={widgetColour} />
         </div>
       </div>
-      {#if board.groups.length === 0 && !boardFailed}
+      {#if firstRun && !boardFailed}
         <Onboarding
           onstart={startDefaultPage}
           onimport={importFirstRun}
