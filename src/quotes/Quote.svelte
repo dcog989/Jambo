@@ -55,7 +55,7 @@ function move(step: number) {
 </script>
 
 {#if quote}
-  <aside class="quote fade-in">
+  <aside class="quote fade-in" class:verse={quote.text.includes("\n")}>
     <header>
       <cite>{quote.attribution}</cite>
       {#if quote.note}
@@ -95,7 +95,10 @@ function move(step: number) {
   left: var(--quote-left, 2rem);
   z-index: var(--layer-widget);
   box-sizing: border-box;
-  width: min(26rem, calc(100vw - 6rem));
+  /* Prose keeps the reading column; verse grows to its longest line without breaking it. */
+  --quote-min: min(26rem, calc(100vw - 6rem));
+  --quote-max: min(34rem, calc(100vw - 6rem));
+  width: var(--quote-min);
   padding: 0.75rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-large);
@@ -111,6 +114,12 @@ function move(step: number) {
 .quote:focus-within {
   opacity: max(0.9, var(--reveal-quote, 1));
   transform: scale(1.15);
+}
+
+.quote.verse {
+  width: max-content;
+  min-width: var(--quote-min);
+  max-width: var(--quote-max);
 }
 
 header {
@@ -173,7 +182,8 @@ blockquote {
     position: static;
     inset: auto;
     flex: 0 0 auto;
-    width: min(26rem, 100%);
+    --quote-min: min(26rem, 100%);
+    --quote-max: min(34rem, 100%);
     transform-origin: left bottom;
     pointer-events: auto;
   }
