@@ -39,7 +39,7 @@ A feature-packed new tab page for Firefox - choose links, groups, clocks, weathe
 
 ## Install
 
-Install from [Add-ons for Firefox](https://addons.mozilla.org/) once published.
+Install from [Add-ons for Firefox](https://addons.mozilla.org/en-US/firefox/addon/jambo/).
 
 To run the current source in a temporary Firefox profile:
 
