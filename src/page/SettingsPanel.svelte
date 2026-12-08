@@ -81,18 +81,24 @@ const SORT_OPTIONS = [
 ] as const;
 const QUOTE_SOURCES = [
   { value: "bible", label: "quoteBible" },
-  { value: "quran", label: "quoteQuran" },
-  { value: "wisdom", label: "quoteWisdom" },
-  { value: "poetry", label: "quotePoetry" },
-  { value: "stoics", label: "quoteStoics" },
-  { value: "eastern", label: "quoteEastern" },
-  { value: "tao", label: "quoteTao" },
-  { value: "persian", label: "quotePersian" },
-  { value: "transcendental", label: "quoteTranscendental" },
-  { value: "proverbs", label: "quoteProverbs" },
   { value: "drama", label: "quoteDrama" },
+  { value: "eastern", label: "quoteEastern" },
+  { value: "persian", label: "quotePersian" },
+  { value: "poetry", label: "quotePoetry" },
+  { value: "proverbs", label: "quoteProverbs" },
+  { value: "quran", label: "quoteQuran" },
   { value: "science", label: "quoteScience" },
+  { value: "stoics", label: "quoteStoics" },
+  { value: "tao", label: "quoteTao" },
+  { value: "transcendental", label: "quoteTranscendental" },
+  { value: "wisdom", label: "quoteWisdom" },
 ] as const;
+const TABS = [
+  { id: "visuals", label: "visuals" },
+  { id: "content", label: "content" },
+  { id: "data", label: "data" },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
 
 function dateFormatLabel(value: DateFormat): string {
   return value === "system" ? t("dateFormatSystem") : formatDate(previewDate, value, uiLocale());
@@ -122,6 +128,7 @@ let trigger: HTMLButtonElement | undefined = $state();
 /** Today, refreshed on open so a panel left mounted overnight shows the right date. */
 let previewDate = $state(new Date());
 let engines = $state<SearchEngine[]>([]);
+let activeTab = $state<TabId>("visuals");
 
 function open() {
   previewDate = new Date();
@@ -159,6 +166,32 @@ function closeOnBackdrop(event: PointerEvent) {
   const outside =
     event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
   if (outside) close();
+}
+
+/** Arrow keys, Home and End move between tabs and select them, as the ARIA tabs pattern expects. */
+function onTabKeydown(event: KeyboardEvent) {
+  const index = TABS.findIndex((tab) => tab.id === activeTab);
+  let next: number;
+  switch (event.key) {
+    case "ArrowRight":
+      next = (index + 1) % TABS.length;
+      break;
+    case "ArrowLeft":
+      next = (index - 1 + TABS.length) % TABS.length;
+      break;
+    case "Home":
+      next = 0;
+      break;
+    case "End":
+      next = TABS.length - 1;
+      break;
+    default:
+      return;
+  }
+  event.preventDefault();
+  const tab = TABS[next];
+  activeTab = tab.id;
+  document.getElementById(`settings-tab-${tab.id}`)?.focus();
 }
 
 function setHorizontalAlignment(event: Event) {
@@ -671,529 +704,562 @@ async function reset() {
       <button type="button" aria-label={t("closeSettings")} onclick={close}>×</button>
     </header>
 
-    <fieldset>
-      <legend>{t("visuals")}</legend>
-      <label class="row">
-        <span>{t("accentColour")}</span>
-        <input type="color" value={settings.accent} onchange={setAccent}>
-      </label>
-      <label class="row">
-        <span>{t("uiColour")}</span>
-        <input type="color" value={settings.uiColor} onchange={setUiColor}>
-      </label>
-      <label class="row">
-        <span>{t("ambientEffect")}</span>
-        <select disabled={settings.background.type === "diorama"} onchange={setEffect}>
-          <option value="none" selected={settings.effect === "none"}>{t("none")}</option>
-          <option value="matrix" selected={settings.effect === "matrix"}>{t("matrix")}</option>
-          <option value="dust" selected={settings.effect === "dust"}>{t("dust")}</option>
-          <option value="rain" selected={settings.effect === "rain"}>{t("rain")}</option>
-          <option value="snow" selected={settings.effect === "snow"}>{t("snow")}</option>
-          <option value="spotlights" selected={settings.effect === "spotlights"}>{t("spotlights")}</option>
-        </select>
-      </label>
-      {#if settings.background.type === "diorama"}
-        <p class="hint">{t("effectDioramaHint")}</p>
-      {/if}
-    </fieldset>
-
-    <fieldset>
-      <legend>{t("groups")}</legend>
-      <div class="row">
-        <span>{t("linkFormat")}</span>
-        <span class="checks" role="radiogroup" aria-label={t("linkFormat")}>
-          {@render radio("link-format", "text", t("text"), !settings.showIcons, setLinkFormat)}
-          {@render radio("link-format", "icons", t("icons"), settings.showIcons, setLinkFormat)}
-        </span>
-      </div>
-      <label class="row">
-        <span>{t("sortLinks")}</span>
-        <select onchange={setSort}>
-          {#each SORT_OPTIONS as option (option.mode)}
-            <option value={option.mode} selected={settings.sort === option.mode}>{t(option.label)}</option>
-          {/each}
-        </select>
-      </label>
-      <label class="row">
-        <span>{t(settings.showIcons ? "maxIconColumns" : "maxGroupWidth")}</span>
-        {#if settings.showIcons}
-          <input
-            id="icon-columns"
-            type="range"
-            min={ICON_COLUMNS_MIN}
-            max={ICON_COLUMNS_MAX}
-            step="1"
-            value={settings.iconColumns}
-            aria-label={t("maxIconColumns")}
-            oninput={setIconColumns}
-            onchange={commitSettings}
-          >
-          <output for="icon-columns">{settings.iconColumns}</output>
-        {:else}
-          <input
-            id="group-width"
-            type="range"
-            min={GROUP_WIDTH_MIN}
-            max={GROUP_WIDTH_MAX}
-            step={GROUP_WIDTH_STEP}
-            value={settings.groupWidth}
-            aria-label={t("maxGroupWidth")}
-            oninput={setGroupWidth}
-            onchange={commitSettings}
-          >
-          <output for="group-width">{settings.groupWidth}rem</output>
-        {/if}
-      </label>
-      <div class="row">
-        <span>{t("vertical")}</span>
-        <span class="checks" role="radiogroup" aria-label={t("vertical")}>
-          {#each VERTICAL_ALIGNMENTS as option (option.value)}
-            {@render radio(
-              "vertical-align",
-              option.value,
-              t(option.label),
-              settings.alignment.vertical === option.value,
-              setVerticalAlignment,
-            )}
-          {/each}
-        </span>
-      </div>
-      <div class="row">
-        <span>{t("horizontal")}</span>
-        <span class="checks" role="radiogroup" aria-label={t("horizontal")}>
-          {#each HORIZONTAL_ALIGNMENTS as option (option.value)}
-            {@render radio(
-              "horizontal-align",
-              option.value,
-              t(option.label),
-              settings.alignment.horizontal === option.value,
-              setHorizontalAlignment,
-            )}
-          {/each}
-        </span>
-      </div>
-    </fieldset>
-
-    <fieldset disabled={!settings.showIcons}>
-      <legend>{t("icons")}</legend>
-      <div class="row">
-        <span>{t("iconSource")}</span>
-        <span class="checks" role="radiogroup" aria-label={t("iconSource")}>
-          <label class="check">
-            <input
-              type="radio"
-              name="icon-source"
-              value="monogram"
-              checked={iconSourceChoice === "monogram"}
-              onchange={() => setIconSource("monogram")}
-            >
-            <span>{t("monogram")}</span>
-          </label>
-          <label class="check">
-            <input
-              type="radio"
-              name="icon-source"
-              value="duckduckgo"
-              checked={iconSourceChoice === "duckduckgo"}
-              onchange={() => setIconSource("duckduckgo")}
-            >
-            <span>{t("remote")}</span>
-          </label>
-        </span>
-      </div>
-      <label class="row">
-        <span>{t("iconSize")}</span>
-        <input
-          id="icon-size"
-          type="range"
-          min={ICON_SIZE_MIN}
-          max={ICON_SIZE_MAX}
-          step={ICON_SIZE_STEP}
-          value={settings.iconSize}
-          aria-label={t("iconSize")}
-          oninput={setIconSize}
-          onchange={commitSettings}
+    <div class="tabs" role="tablist" aria-label={t("settings")}>
+      {#each TABS as tab (tab.id)}
+        <button
+          type="button"
+          role="tab"
+          id={`settings-tab-${tab.id}`}
+          aria-selected={activeTab === tab.id}
+          aria-controls={`settings-panel-${tab.id}`}
+          tabindex={activeTab === tab.id ? 0 : -1}
+          onclick={() => (activeTab = tab.id)}
+          onkeydown={onTabKeydown}
         >
-        <output for="icon-size">{settings.iconSize}rem</output>
-      </label>
-      <button type="button" onclick={clearIcons}>{t("clearIconCache")}</button>
-      {#if iconCacheMessage}
-        <p class="hint" role="status">{iconCacheMessage}</p>
-      {/if}
-      {#if iconError}
-        <p class="error" role="alert">{iconError}</p>
-      {/if}
-    </fieldset>
-
-    <fieldset>
-      <legend>{t("opacityLegend")}</legend>
-      {#each SORTED_REVEAL_ROWS as row (row.key)}
-        <label class="row">
-          <span>{t(row.label)}</span>
-          <select onchange={(event) => setReveal(row.key, event)}>
-            {#each revealSteps(settings.reveal[row.key]) as step}
-              <option value={step} selected={settings.reveal[row.key] === step}>{Math.round(step * 100)}%</option>
-            {/each}
-          </select>
-        </label>
+          {t(tab.label)}
+        </button>
       {/each}
-    </fieldset>
+    </div>
 
-    <fieldset>
-      <legend>{t("background")}</legend>
-      <div class="row">
-        <span>{t("backgroundType")}</span>
-        <span class="checks" role="radiogroup" aria-label={t("backgroundType")}>
-          {@render radio("background-type", "none", t("none"), settings.background.type === "none", setBackgroundKind)}
-          {@render radio(
-            "background-type",
-            "image",
-            t("images"),
-            settings.background.type === "image",
-            setBackgroundKind,
-          )}
-          {@render radio(
-            "background-type",
-            "diorama",
-            t("diorama"),
-            settings.background.type === "diorama",
-            setBackgroundKind,
-          )}
-        </span>
-      </div>
-      {#if settings.background.type === "image"}
-        <div class="row">
-          <span>
-            {t("localImages")}
-            {#if imageSource === "local"}
-              <span class="hint">{t("selectedImages", [String(imageCount)])}</span>
-            {/if}
-          </span>
-          <label class="file-action">
-            {t("addImages")}
-            <input class="file" type="file" accept="image/*" multiple onchange={useLocalFiles}>
+    {#if activeTab === "visuals"}
+      <div class="tab-panel" role="tabpanel" id="settings-panel-visuals" aria-labelledby="settings-tab-visuals">
+        <fieldset>
+          <legend>{t("colours")}</legend>
+          <label class="row">
+            <span>{t("accentColour")}</span>
+            <input type="color" value={settings.accent} onchange={setAccent}>
           </label>
-        </div>
-        <label class="row">
-          <span>{t("rotateEvery")}</span>
-          <input
-            type="number"
-            min="0"
-            max={MAX_PERIOD_MINUTES}
-            step="5"
-            bind:value={periodMinutes}
-            onchange={applyPeriod}
-          >
-        </label>
-        <label class="image-urls">
-          {t("imageUrlsLabel")}
-          <textarea bind:value={imageUrlsText} rows="3" placeholder="https://…" onchange={applyRemoteImages}></textarea>
-        </label>
-        {#if imageSource === "remote"}
-          <p class="hint">{t("usingImages", [plural("remoteImageCount", remoteCount)])}</p>
-        {/if}
-        {#if imageError}
-          <p class="error" role="alert">{imageError}</p>
-        {/if}
-      {/if}
-    </fieldset>
+          <label class="row">
+            <span>{t("uiColour")}</span>
+            <input type="color" value={settings.uiColor} onchange={setUiColor}>
+          </label>
+        </fieldset>
 
-    <fieldset>
-      <legend>{t("clock")}</legend>
-      <div class="row">
-        <span>{t("clockFace")}</span>
-        <span class="checks" role="radiogroup" aria-label={t("clockFace")}>
-          {@render radio("clock-face", "none", t("none"), settings.clock.face === "none", setClockFace)}
-          {@render radio("clock-face", "analog", t("analog"), settings.clock.face === "analog", setClockFace)}
-          {@render radio("clock-face", "digital", t("digital"), settings.clock.face === "digital", setClockFace)}
-          {@render radio("clock-face", "led", t("digitalLed"), settings.clock.face === "led", setClockFace)}
-          {@render radio("clock-face", "neon", t("digitalNeon"), settings.clock.face === "neon", setClockFace)}
-        </span>
-      </div>
-      <div class="row">
-        <span>{t("timeFormat")}</span>
-        <span class="checks" role="radiogroup" aria-label={t("timeFormat")}>
-          {@render radio("time-format", "24", t("hour24"), !settings.clock.hour12, setTimeFormat)}
-          {@render radio("time-format", "12", t("hour12"), settings.clock.hour12, setTimeFormat)}
-        </span>
-      </div>
-      <div class="row">
-        <span>{t("seconds")}</span>
-        <span class="checks" role="radiogroup" aria-label={t("seconds")}>
-          {@render radio(
-            "clock-seconds",
-            "none",
-            t("none"),
-            settings.clock.seconds === "none",
-            setClockSeconds,
-            settings.clock.face === "none",
-          )}
-          {@render radio(
-            "clock-seconds",
-            "tick",
-            t("tick"),
-            settings.clock.seconds === "tick",
-            setClockSeconds,
-            settings.clock.face === "none",
-          )}
-          {@render radio(
-            "clock-seconds",
-            "sweep",
-            t("sweep"),
-            settings.clock.seconds === "sweep",
-            setClockSeconds,
-            settings.clock.face === "none",
-          )}
-        </span>
-      </div>
-      <label class="row">
-        <span>{t("date")}</span>
-        <select onchange={setDateFormat}>
-          <option value="none" selected={settings.clock.date === "none"}>{t("none")}</option>
-          {#each DATE_FORMAT_VALUES as format (format)}
-            <option value={format} selected={settings.clock.date === format}>{dateFormatLabel(format)}</option>
+        <fieldset>
+          <legend>{t("groups")}</legend>
+          <div class="row">
+            <span>{t("vertical")}</span>
+            <span class="checks" role="radiogroup" aria-label={t("vertical")}>
+              {#each VERTICAL_ALIGNMENTS as option (option.value)}
+                {@render radio(
+                  "vertical-align",
+                  option.value,
+                  t(option.label),
+                  settings.alignment.vertical === option.value,
+                  setVerticalAlignment,
+                )}
+              {/each}
+            </span>
+          </div>
+          <div class="row">
+            <span>{t("horizontal")}</span>
+            <span class="checks" role="radiogroup" aria-label={t("horizontal")}>
+              {#each HORIZONTAL_ALIGNMENTS as option (option.value)}
+                {@render radio(
+                  "horizontal-align",
+                  option.value,
+                  t(option.label),
+                  settings.alignment.horizontal === option.value,
+                  setHorizontalAlignment,
+                )}
+              {/each}
+            </span>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>{t("links")}</legend>
+          <div class="row">
+            <span>{t("linkFormat")}</span>
+            <span class="checks" role="radiogroup" aria-label={t("linkFormat")}>
+              {@render radio("link-format", "text", t("text"), !settings.showIcons, setLinkFormat)}
+              {@render radio("link-format", "icons", t("icons"), settings.showIcons, setLinkFormat)}
+            </span>
+          </div>
+          <label class="row">
+            <span>{t("sortLinks")}</span>
+            <select onchange={setSort}>
+              {#each SORT_OPTIONS as option (option.mode)}
+                <option value={option.mode} selected={settings.sort === option.mode}>{t(option.label)}</option>
+              {/each}
+            </select>
+          </label>
+          <label class="row">
+            <span>{t(settings.showIcons ? "maxIconColumns" : "maxGroupWidth")}</span>
+            {#if settings.showIcons}
+              <input
+                id="icon-columns"
+                type="range"
+                min={ICON_COLUMNS_MIN}
+                max={ICON_COLUMNS_MAX}
+                step="1"
+                value={settings.iconColumns}
+                aria-label={t("maxIconColumns")}
+                oninput={setIconColumns}
+                onchange={commitSettings}
+              >
+              <output for="icon-columns">{settings.iconColumns}</output>
+            {:else}
+              <input
+                id="group-width"
+                type="range"
+                min={GROUP_WIDTH_MIN}
+                max={GROUP_WIDTH_MAX}
+                step={GROUP_WIDTH_STEP}
+                value={settings.groupWidth}
+                aria-label={t("maxGroupWidth")}
+                oninput={setGroupWidth}
+                onchange={commitSettings}
+              >
+              <output for="group-width">{settings.groupWidth}rem</output>
+            {/if}
+          </label>
+          <div class="row" class:disabled={!settings.showIcons}>
+            <span>{t("iconSource")}</span>
+            <span class="checks" role="radiogroup" aria-label={t("iconSource")}>
+              <label class="check">
+                <input
+                  type="radio"
+                  name="icon-source"
+                  value="monogram"
+                  checked={iconSourceChoice === "monogram"}
+                  disabled={!settings.showIcons}
+                  onchange={() => setIconSource("monogram")}
+                >
+                <span>{t("monogram")}</span>
+              </label>
+              <label class="check">
+                <input
+                  type="radio"
+                  name="icon-source"
+                  value="duckduckgo"
+                  checked={iconSourceChoice === "duckduckgo"}
+                  disabled={!settings.showIcons}
+                  onchange={() => setIconSource("duckduckgo")}
+                >
+                <span>{t("remote")}</span>
+              </label>
+            </span>
+          </div>
+          <label class="row" class:disabled={!settings.showIcons}>
+            <span>{t("iconSize")}</span>
+            <input
+              id="icon-size"
+              type="range"
+              min={ICON_SIZE_MIN}
+              max={ICON_SIZE_MAX}
+              step={ICON_SIZE_STEP}
+              value={settings.iconSize}
+              aria-label={t("iconSize")}
+              disabled={!settings.showIcons}
+              oninput={setIconSize}
+              onchange={commitSettings}
+            >
+            <output for="icon-size">{settings.iconSize}rem</output>
+          </label>
+          {#if iconError}
+            <p class="error" role="alert">{iconError}</p>
+          {/if}
+        </fieldset>
+
+        <fieldset>
+          <legend>{t("background")}</legend>
+          <div class="row">
+            <span>{t("backgroundType")}</span>
+            <span class="checks" role="radiogroup" aria-label={t("backgroundType")}>
+              {@render radio("background-type", "none", t("none"), settings.background.type === "none", setBackgroundKind)}
+              {@render radio(
+                "background-type",
+                "image",
+                t("images"),
+                settings.background.type === "image",
+                setBackgroundKind,
+              )}
+              {@render radio(
+                "background-type",
+                "diorama",
+                t("diorama"),
+                settings.background.type === "diorama",
+                setBackgroundKind,
+              )}
+            </span>
+          </div>
+          <label class="row">
+            <span>{t("ambientEffect")}</span>
+            <select disabled={settings.background.type === "diorama"} onchange={setEffect}>
+              <option value="none" selected={settings.effect === "none"}>{t("none")}</option>
+              <option value="matrix" selected={settings.effect === "matrix"}>{t("matrix")}</option>
+              <option value="dust" selected={settings.effect === "dust"}>{t("dust")}</option>
+              <option value="rain" selected={settings.effect === "rain"}>{t("rain")}</option>
+              <option value="snow" selected={settings.effect === "snow"}>{t("snow")}</option>
+              <option value="spotlights" selected={settings.effect === "spotlights"}>{t("spotlights")}</option>
+            </select>
+          </label>
+          {#if settings.background.type === "diorama"}
+            <p class="hint">{t("effectDioramaHint")}</p>
+          {/if}
+          {#if settings.background.type === "image"}
+            <div class="row">
+              <span>
+                {t("localImages")}
+                {#if imageSource === "local"}
+                  <span class="hint">{t("selectedImages", [String(imageCount)])}</span>
+                {/if}
+              </span>
+              <label class="file-action">
+                {t("addImages")}
+                <input class="file" type="file" accept="image/*" multiple onchange={useLocalFiles}>
+              </label>
+            </div>
+            <label class="row">
+              <span>{t("rotateEvery")}</span>
+              <input
+                type="number"
+                min="0"
+                max={MAX_PERIOD_MINUTES}
+                step="5"
+                bind:value={periodMinutes}
+                onchange={applyPeriod}
+              >
+            </label>
+            <label class="image-urls">
+              {t("imageUrlsLabel")}
+              <textarea bind:value={imageUrlsText} rows="3" placeholder="https://…" onchange={applyRemoteImages}></textarea>
+            </label>
+            {#if imageSource === "remote"}
+              <p class="hint">{t("usingImages", [plural("remoteImageCount", remoteCount)])}</p>
+            {/if}
+            {#if imageError}
+              <p class="error" role="alert">{imageError}</p>
+            {/if}
+          {/if}
+        </fieldset>
+
+        <fieldset>
+          <legend>{t("opacityLegend")}</legend>
+          {#each SORTED_REVEAL_ROWS as row (row.key)}
+            <label class="row">
+              <span>{t(row.label)}</span>
+              <select onchange={(event) => setReveal(row.key, event)}>
+                {#each revealSteps(settings.reveal[row.key]) as step}
+                  <option value={step} selected={settings.reveal[row.key] === step}>{Math.round(step * 100)}%</option>
+                {/each}
+              </select>
+            </label>
           {/each}
-        </select>
-      </label>
-      <label class="row">
-        <span>{t("size")}</span>
-        <input
-          id="clock-size"
-          type="range"
-          min={WIDGET_SIZE_MIN}
-          max={WIDGET_SIZE_MAX}
-          step={WIDGET_SIZE_STEP}
-          value={settings.clock.size}
-          aria-label={t("size")}
-          oninput={(event) => setClock("size", Number((event.currentTarget as HTMLInputElement).value), false)}
-          onchange={commitSettings}
-        >
-        <output for="clock-size">{Math.round(settings.clock.size * 100)}%</output>
-      </label>
-    </fieldset>
-
-    <fieldset>
-      <legend>{t("weather")}</legend>
-      <form class="search" onsubmit={submitCity}>
-        <input
-          bind:value={city}
-          placeholder={settings.weather.place ?? t("city")}
-          aria-label={t("cityForWeather")}
-          autocomplete="off"
-        >
-        <button type="submit" disabled={searching}>{t("search")}</button>
-        <button type="button" onclick={clearWeather}>{t("clearWeather")}</button>
-      </form>
-      <div class="row">
-        <span>{t("temperature")}</span>
-        <span class="checks" role="radiogroup" aria-label={t("temperature")}>
-          {@render radio("weather-unit", "c", "°C", settings.weather.unit === "c", setWeatherUnit)}
-          {@render radio("weather-unit", "f", "°F", settings.weather.unit === "f", setWeatherUnit)}
-          {@render radio("weather-unit", "k", "K", settings.weather.unit === "k", setWeatherUnit)}
-        </span>
+        </fieldset>
       </div>
-      <label class="row">
-        <span>{t("showLocation")}</span>
-        <input
-          type="checkbox"
-          checked={settings.weather.showPlace}
-          onchange={(event) => setWeather({ showPlace: (event.currentTarget as HTMLInputElement).checked })}
-        >
-      </label>
-      <label class="weather-link">
-        <span>{t("weatherLink")}</span>
-        <input
-          type="url"
-          inputmode="url"
-          placeholder="https://…"
-          value={settings.weather.link ?? ""}
-          onchange={setWeatherLink}
-        >
-      </label>
-      <label class="row">
-        <span>{t("outlookDays")}</span>
-        <input
-          id="weather-outlook"
-          type="range"
-          min="0"
-          max={OUTLOOK_DAYS_MAX}
-          step="1"
-          value={settings.weather.outlookDays}
-          aria-label={t("outlookDays")}
-          oninput={setOutlookDays}
-          onchange={commitSettings}
-        >
-        <output for="weather-outlook">{settings.weather.outlookDays || t("none")}</output>
-      </label>
-      <label class="row">
-        <span>{t("windSpeed")}</span>
-        <select onchange={setWindDisplay}>
-          <option value="off" selected={settings.weather.wind === "off"}>{t("windOff")}</option>
-          <option value="strong" selected={settings.weather.wind === "strong"}>{t("windStrong")}</option>
-          <option value="always" selected={settings.weather.wind === "always"}>{t("windAlways")}</option>
-        </select>
-      </label>
-      <label class="row">
-        <span>{t("windUnit")}</span>
-        <select onchange={setWindUnit}>
-          <option value="auto" selected={settings.weather.windUnit === "auto"}>{t("windAuto")}</option>
-          <option value="kmh" selected={settings.weather.windUnit === "kmh"}>km/h</option>
-          <option value="mph" selected={settings.weather.windUnit === "mph"}>mph</option>
-          <option value="ms" selected={settings.weather.windUnit === "ms"}>m/s</option>
-          <option value="kn" selected={settings.weather.windUnit === "kn"}>kn</option>
-        </select>
-      </label>
-      <label class="row">
-        <span>{t("sunriseSunset")}</span>
-        <input
-          type="checkbox"
-          checked={settings.weather.showSunTimes}
-          onchange={(event) => setWeather({ showSunTimes: (event.currentTarget as HTMLInputElement).checked })}
-        >
-      </label>
-      <label class="row">
-        <span>{t("dayLength")}</span>
-        <input
-          type="checkbox"
-          checked={settings.weather.showDayLength}
-          disabled={!settings.weather.showSunTimes}
-          onchange={(event) => setWeather({ showDayLength: (event.currentTarget as HTMLInputElement).checked })}
-        >
-      </label>
-      <label class="row">
-        <span>{t("sunAngle")}</span>
-        <input
-          type="checkbox"
-          checked={settings.weather.showSunAngle}
-          onchange={(event) => setWeather({ showSunAngle: (event.currentTarget as HTMLInputElement).checked })}
-        >
-      </label>
-      <label class="row">
-        <span>{t("moonriseMoonset")}</span>
-        <input
-          type="checkbox"
-          checked={settings.weather.showMoon}
-          onchange={(event) => setWeather({ showMoon: (event.currentTarget as HTMLInputElement).checked })}
-        >
-      </label>
-      <label class="row">
-        <span>{t("size")}</span>
-        <input
-          id="weather-size"
-          type="range"
-          min={WIDGET_SIZE_MIN}
-          max={WIDGET_SIZE_MAX}
-          step={WIDGET_SIZE_STEP}
-          value={settings.weather.size}
-          aria-label={t("size")}
-          oninput={(event) => setWeather({ size: Number((event.currentTarget as HTMLInputElement).value) }, false)}
-          onchange={commitSettings}
-        >
-        <output for="weather-size">{Math.round(settings.weather.size * 100)}%</output>
-      </label>
-      {#if weatherError}
-        <p class="error" role="alert">{weatherError}</p>
-      {/if}
-    </fieldset>
+    {:else if activeTab === "content"}
+      <div class="tab-panel" role="tabpanel" id="settings-panel-content" aria-labelledby="settings-tab-content">
+        <fieldset>
+          <legend>{t("clock")}</legend>
+          <div class="row">
+            <span>{t("clockFace")}</span>
+            <span class="checks" role="radiogroup" aria-label={t("clockFace")}>
+              {@render radio("clock-face", "none", t("none"), settings.clock.face === "none", setClockFace)}
+              {@render radio("clock-face", "analog", t("analog"), settings.clock.face === "analog", setClockFace)}
+              {@render radio("clock-face", "digital", t("digital"), settings.clock.face === "digital", setClockFace)}
+              {@render radio("clock-face", "led", t("digitalLed"), settings.clock.face === "led", setClockFace)}
+              {@render radio("clock-face", "neon", t("digitalNeon"), settings.clock.face === "neon", setClockFace)}
+            </span>
+          </div>
+          <div class="row">
+            <span>{t("timeFormat")}</span>
+            <span class="checks" role="radiogroup" aria-label={t("timeFormat")}>
+              {@render radio("time-format", "24", t("hour24"), !settings.clock.hour12, setTimeFormat)}
+              {@render radio("time-format", "12", t("hour12"), settings.clock.hour12, setTimeFormat)}
+            </span>
+          </div>
+          <div class="row">
+            <span>{t("seconds")}</span>
+            <span class="checks" role="radiogroup" aria-label={t("seconds")}>
+              {@render radio(
+                "clock-seconds",
+                "none",
+                t("none"),
+                settings.clock.seconds === "none",
+                setClockSeconds,
+                settings.clock.face === "none",
+              )}
+              {@render radio(
+                "clock-seconds",
+                "tick",
+                t("tick"),
+                settings.clock.seconds === "tick",
+                setClockSeconds,
+                settings.clock.face === "none",
+              )}
+              {@render radio(
+                "clock-seconds",
+                "sweep",
+                t("sweep"),
+                settings.clock.seconds === "sweep",
+                setClockSeconds,
+                settings.clock.face === "none",
+              )}
+            </span>
+          </div>
+          <label class="row">
+            <span>{t("date")}</span>
+            <select onchange={setDateFormat}>
+              <option value="none" selected={settings.clock.date === "none"}>{t("none")}</option>
+              {#each DATE_FORMAT_VALUES as format (format)}
+                <option value={format} selected={settings.clock.date === format}>{dateFormatLabel(format)}</option>
+              {/each}
+            </select>
+          </label>
+          <label class="row">
+            <span>{t("size")}</span>
+            <input
+              id="clock-size"
+              type="range"
+              min={WIDGET_SIZE_MIN}
+              max={WIDGET_SIZE_MAX}
+              step={WIDGET_SIZE_STEP}
+              value={settings.clock.size}
+              aria-label={t("size")}
+              oninput={(event) => setClock("size", Number((event.currentTarget as HTMLInputElement).value), false)}
+              onchange={commitSettings}
+            >
+            <output for="clock-size">{Math.round(settings.clock.size * 100)}%</output>
+          </label>
+        </fieldset>
 
-    <fieldset>
-      <legend>{t("search")}</legend>
-      <select aria-label={t("search")} onchange={setSearchMode}>
-        <option value="none" selected={!settings.search.enabled}>{t("none")}</option>
-        <option value="default" selected={settings.search.enabled && !settings.search.engine}>
-          {t("defaultSearchEngine")}
-        </option>
-        {#if settings.search.engine && !engines.some((engine) => engine.name === settings.search.engine)}
-          <option value={settings.search.engine} selected>{settings.search.engine}</option>
-        {/if}
-        {#each engines as engine (engine.name)}
-          <option value={engine.name} selected={settings.search.enabled && settings.search.engine === engine.name}>
-            {engine.name}
-          </option>
-        {/each}
-      </select>
-      <label class="row">
-        <span>{t("size")}</span>
-        <input
-          id="search-size"
-          type="range"
-          min={WIDGET_SIZE_MIN}
-          max={WIDGET_SIZE_MAX}
-          step={WIDGET_SIZE_STEP}
-          value={settings.search.size}
-          aria-label={t("size")}
-          oninput={setSearchSize}
-          onchange={commitSettings}
-        >
-        <output for="search-size">{Math.round(settings.search.size * 100)}%</output>
-      </label>
-    </fieldset>
-
-    <fieldset>
-      <legend>{t("quotes")}</legend>
-      <div class="checks">
-        {#each QUOTE_SOURCES as source (source.value)}
-          <label class="check">
+        <fieldset>
+          <legend>{t("weather")}</legend>
+          <form class="search" onsubmit={submitCity}>
+            <input
+              bind:value={city}
+              placeholder={settings.weather.place ?? t("city")}
+              aria-label={t("cityForWeather")}
+              autocomplete="off"
+            >
+            <button type="submit" disabled={searching}>{t("search")}</button>
+            <button type="button" onclick={clearWeather}>{t("clearWeather")}</button>
+          </form>
+          <label class="row">
+            <span>{t("showLocation")}</span>
             <input
               type="checkbox"
-              checked={settings.quote.sources.includes(source.value)}
-              onchange={() => toggleQuoteSource(source.value)}
+              checked={settings.weather.showPlace}
+              onchange={(event) => setWeather({ showPlace: (event.currentTarget as HTMLInputElement).checked })}
             >
-            <span>{t(source.label)}</span>
           </label>
-        {/each}
-      </div>
-      <p class="hint">{t("quoteHint")}</p>
-    </fieldset>
+          <label class="weather-link">
+            <span>{t("weatherLink")}</span>
+            <input
+              type="url"
+              inputmode="url"
+              placeholder="https://…"
+              value={settings.weather.link ?? ""}
+              onchange={setWeatherLink}
+            >
+          </label>
+          <div class="row">
+            <span>{t("temperature")}</span>
+            <span class="checks" role="radiogroup" aria-label={t("temperature")}>
+              {@render radio("weather-unit", "c", "°C", settings.weather.unit === "c", setWeatherUnit)}
+              {@render radio("weather-unit", "f", "°F", settings.weather.unit === "f", setWeatherUnit)}
+              {@render radio("weather-unit", "k", "K", settings.weather.unit === "k", setWeatherUnit)}
+            </span>
+          </div>
+          <label class="row">
+            <span>{t("windSpeed")}</span>
+            <select onchange={setWindDisplay}>
+              <option value="off" selected={settings.weather.wind === "off"}>{t("windOff")}</option>
+              <option value="strong" selected={settings.weather.wind === "strong"}>{t("windStrong")}</option>
+              <option value="always" selected={settings.weather.wind === "always"}>{t("windAlways")}</option>
+            </select>
+          </label>
+          <label class="row">
+            <span>{t("windUnit")}</span>
+            <select onchange={setWindUnit}>
+              <option value="auto" selected={settings.weather.windUnit === "auto"}>{t("windAuto")}</option>
+              <option value="kmh" selected={settings.weather.windUnit === "kmh"}>km/h</option>
+              <option value="mph" selected={settings.weather.windUnit === "mph"}>mph</option>
+              <option value="ms" selected={settings.weather.windUnit === "ms"}>m/s</option>
+              <option value="kn" selected={settings.weather.windUnit === "kn"}>kn</option>
+            </select>
+          </label>
+          <label class="row">
+            <span>{t("outlookDays")}</span>
+            <input
+              id="weather-outlook"
+              type="range"
+              min="0"
+              max={OUTLOOK_DAYS_MAX}
+              step="1"
+              value={settings.weather.outlookDays}
+              aria-label={t("outlookDays")}
+              oninput={setOutlookDays}
+              onchange={commitSettings}
+            >
+            <output for="weather-outlook">{settings.weather.outlookDays || t("none")}</output>
+          </label>
+          <label class="row">
+            <span>{t("sunriseSunset")}</span>
+            <input
+              type="checkbox"
+              checked={settings.weather.showSunTimes}
+              onchange={(event) => setWeather({ showSunTimes: (event.currentTarget as HTMLInputElement).checked })}
+            >
+          </label>
+          <label class="row">
+            <span>{t("dayLength")}</span>
+            <input
+              type="checkbox"
+              checked={settings.weather.showDayLength}
+              disabled={!settings.weather.showSunTimes}
+              onchange={(event) => setWeather({ showDayLength: (event.currentTarget as HTMLInputElement).checked })}
+            >
+          </label>
+          <label class="row">
+            <span>{t("sunAngle")}</span>
+            <input
+              type="checkbox"
+              checked={settings.weather.showSunAngle}
+              onchange={(event) => setWeather({ showSunAngle: (event.currentTarget as HTMLInputElement).checked })}
+            >
+          </label>
+          <label class="row">
+            <span>{t("moonriseMoonset")}</span>
+            <input
+              type="checkbox"
+              checked={settings.weather.showMoon}
+              onchange={(event) => setWeather({ showMoon: (event.currentTarget as HTMLInputElement).checked })}
+            >
+          </label>
+          <label class="row">
+            <span>{t("size")}</span>
+            <input
+              id="weather-size"
+              type="range"
+              min={WIDGET_SIZE_MIN}
+              max={WIDGET_SIZE_MAX}
+              step={WIDGET_SIZE_STEP}
+              value={settings.weather.size}
+              aria-label={t("size")}
+              oninput={(event) => setWeather({ size: Number((event.currentTarget as HTMLInputElement).value) }, false)}
+              onchange={commitSettings}
+            >
+            <output for="weather-size">{Math.round(settings.weather.size * 100)}%</output>
+          </label>
+          {#if weatherError}
+            <p class="error" role="alert">{weatherError}</p>
+          {/if}
+        </fieldset>
 
-    <fieldset>
-      <legend>{t("diagnostics")}</legend>
-      <label class="row">
-        <span>{t("debugLogging")}</span>
-        <input type="checkbox" checked={settings.debugLog} onchange={toggleDebugLog}>
-      </label>
-      <div class="backup-actions">
-        <button type="button" onclick={exportLog}>{t("exportLog")}</button>
-        <button type="button" onclick={clearLogEntries}>{t("clearLog")}</button>
-      </div>
-      <p class="hint">{t("logHint")}</p>
-      {#if logStatus}
-        <p class="hint" role="status">{logStatus}</p>
-      {/if}
-    </fieldset>
+        <fieldset>
+          <legend>{t("search")}</legend>
+          <select aria-label={t("search")} onchange={setSearchMode}>
+            <option value="none" selected={!settings.search.enabled}>{t("none")}</option>
+            <option value="default" selected={settings.search.enabled && !settings.search.engine}>
+              {t("defaultSearchEngine")}
+            </option>
+            {#if settings.search.engine && !engines.some((engine) => engine.name === settings.search.engine)}
+              <option value={settings.search.engine} selected>{settings.search.engine}</option>
+            {/if}
+            {#each engines as engine (engine.name)}
+              <option value={engine.name} selected={settings.search.enabled && settings.search.engine === engine.name}>
+                {engine.name}
+              </option>
+            {/each}
+          </select>
+          <label class="row">
+            <span>{t("size")}</span>
+            <input
+              id="search-size"
+              type="range"
+              min={WIDGET_SIZE_MIN}
+              max={WIDGET_SIZE_MAX}
+              step={WIDGET_SIZE_STEP}
+              value={settings.search.size}
+              aria-label={t("size")}
+              oninput={setSearchSize}
+              onchange={commitSettings}
+            >
+            <output for="search-size">{Math.round(settings.search.size * 100)}%</output>
+          </label>
+        </fieldset>
 
-    <fieldset>
-      <legend>{t("backup")}</legend>
-      <div class="backup-actions">
-        <button type="button" onclick={exportBackup}>{t("exportSettings")}</button>
-        <label class="file-action">
-          {t("importSettings")}
-          <input class="file" type="file" accept="application/json,.json" onchange={chooseImport}>
-        </label>
+        <fieldset>
+          <legend>{t("quotes")}</legend>
+          <div class="checks">
+            {#each QUOTE_SOURCES as source (source.value)}
+              <label class="check">
+                <input
+                  type="checkbox"
+                  checked={settings.quote.sources.includes(source.value)}
+                  onchange={() => toggleQuoteSource(source.value)}
+                >
+                <span>{t(source.label)}</span>
+              </label>
+            {/each}
+          </div>
+        </fieldset>
       </div>
-      <p class="hint">{t("backupContentsHint")}</p>
-      <p class="hint">{t("importHint")}</p>
-      {#if backupMessage}
-        <p class="hint" role="status">{backupMessage}</p>
-      {/if}
-      {#if backupError}
-        <p class="error" role="alert">{backupError}</p>
-      {/if}
-    </fieldset>
+    {:else}
+      <div class="tab-panel" role="tabpanel" id="settings-panel-data" aria-labelledby="settings-tab-data">
+        <fieldset>
+          <legend>{t("diagnostics")}</legend>
+          <label class="row">
+            <span>{t("debugLogging")}</span>
+            <input type="checkbox" checked={settings.debugLog} onchange={toggleDebugLog}>
+          </label>
+          <div class="backup-actions">
+            <button type="button" onclick={exportLog}>{t("exportLog")}</button>
+            <button type="button" onclick={clearLogEntries}>{t("clearLog")}</button>
+          </div>
+          <p class="hint">{t("logHint")}</p>
+          {#if logStatus}
+            <p class="hint" role="status">{logStatus}</p>
+          {/if}
+        </fieldset>
 
-    <fieldset>
-      <legend>{t("reset")}</legend>
-      <div class="backup-actions">
-        <button type="button" class="destructive" onclick={reset} disabled={resetting}>{t("resetJambo")}</button>
+        <fieldset>
+          <legend>{t("cache")}</legend>
+          <div class="backup-actions">
+            <button type="button" onclick={clearIcons}>{t("clearIconCache")}</button>
+          </div>
+          {#if iconCacheMessage}
+            <p class="hint" role="status">{iconCacheMessage}</p>
+          {/if}
+        </fieldset>
+
+        <fieldset>
+          <legend>{t("backup")}</legend>
+          <div class="backup-actions">
+            <button type="button" onclick={exportBackup}>{t("exportSettings")}</button>
+            <label class="file-action">
+              {t("importSettings")}
+              <input class="file" type="file" accept="application/json,.json" onchange={chooseImport}>
+            </label>
+          </div>
+          <p class="hint">{t("backupContentsHint")}</p>
+          <p class="hint">{t("importHint")}</p>
+          {#if backupMessage}
+            <p class="hint" role="status">{backupMessage}</p>
+          {/if}
+          {#if backupError}
+            <p class="error" role="alert">{backupError}</p>
+          {/if}
+        </fieldset>
+
+        <fieldset>
+          <legend>{t("reset")}</legend>
+          <div class="backup-actions">
+            <button type="button" class="destructive" onclick={reset} disabled={resetting}>{t("resetJambo")}</button>
+          </div>
+          <p class="hint">{t("resetHint")}</p>
+          {#if resetMessage}
+            <p class="hint" role="status">{resetMessage}</p>
+          {/if}
+          {#if resetError}
+            <p class="error" role="alert">{resetError}</p>
+          {/if}
+        </fieldset>
       </div>
-      <p class="hint">{t("resetHint")}</p>
-      {#if resetMessage}
-        <p class="hint" role="status">{resetMessage}</p>
-      {/if}
-      {#if resetError}
-        <p class="error" role="alert">{resetError}</p>
-      {/if}
-    </fieldset>
+    {/if}
 
     <footer>
       <button type="button" onclick={close}>{t("done")}</button>
@@ -1355,6 +1421,35 @@ header button:focus-visible {
   justify-self: start;
 }
 
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs button {
+  padding: 0.35rem 0.75rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.tabs button:hover:not([aria-selected="true"]) {
+  background: var(--overlay-hover);
+}
+
+.tabs button[aria-selected="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+}
+
+.tab-panel {
+  display: grid;
+  gap: 0.9rem;
+}
+
 .panel fieldset button,
 footer button {
   min-width: var(--button-min-width);
@@ -1444,7 +1539,8 @@ input[type="color"] {
 }
 
 .check.disabled,
-fieldset:disabled .check {
+fieldset:disabled .check,
+.row.disabled {
   opacity: 0.5;
 }
 
