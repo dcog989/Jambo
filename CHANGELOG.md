@@ -3,6 +3,20 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.3.0 - 2026-12-08
+#### Features
+- (**background**) add a large Jambo logo background - (8a2d67b) - dcog989
+- (**profiles**) add three saved settings profiles with page shortcuts - (ef7826e) - dcog989
+- (**settings**) split the panel into visuals, content and data tabs - (8f0df68) - dcog989
+#### Bug Fixes
+- (**app**) allow an empty board instead of forcing a first group - (d7e56a9) - dcog989
+#### Build system
+- write packages to dist/ instead of artifacts/ - (bd56b15) - dcog989
+#### Miscellaneous Chores
+- updates - (c753abb) - dcog989
+
+- - -
+
 ## v0.2.1 - 2026-12-07
 #### Bug Fixes
 - (**build**) build Svelte fragments as a tree to clear the AMO innerHTML warning - (0874832) - dcog989
