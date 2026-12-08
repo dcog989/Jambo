@@ -27,6 +27,30 @@ describe("formatDate", () => {
     expect(formatDate(date, "long", "en-GB")).toBe("Saturday 5 December");
   });
 
+  it("supports numeric day-first and month-first patterns", () => {
+    expect(formatDate(date, "numericDmy", "en-GB")).toBe("05/12/2026");
+    expect(formatDate(date, "numericDmyDot", "en-GB")).toBe("05.12.2026");
+    expect(formatDate(date, "numericDmSlash", "en-GB")).toBe("05/12");
+    expect(formatDate(date, "numericDmDot", "en-GB")).toBe("05.12");
+    expect(formatDate(date, "numericMdy", "en-US")).toBe("12/05/2026");
+  });
+
+  it("supports long month names with and without the year", () => {
+    expect(formatDate(date, "monthDayYear", "en-GB")).toBe("December 5, 2026");
+    expect(formatDate(date, "monthDay", "en-GB")).toBe("December 5");
+    expect(formatDate(date, "dayMonth", "en-GB")).toBe("5 December");
+    expect(formatDate(date, "dayMonthYear", "en-GB")).toBe("5 December 2026");
+    expect(formatDate(date, "weekdayDayMonth", "en-GB")).toBe("Saturday 5 of December");
+    expect(formatDate(date, "weekdayDay", "en-GB")).toBe("Saturday 5");
+  });
+
+  it("counts the day of the year and the days left", () => {
+    expect(formatDate(date, "dayOfYear", "en-GB")).toBe("Day 339 of 2026");
+    expect(formatDate(date, "daysLeft", "en-GB")).toBe("26 days left of 2026");
+    expect(formatDate(new Date(2028, 1, 29), "dayOfYear", "en-GB")).toBe("Day 60 of 2028");
+    expect(formatDate(new Date(2028, 1, 29), "daysLeft", "en-GB")).toBe("306 days left of 2028");
+  });
+
   it("uses the locale's month and weekday names", () => {
     const german = formatDate(date, "dmy", "de-DE");
     expect(german).toMatch(/^5 .+ 2026$/);

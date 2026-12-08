@@ -10,6 +10,7 @@ import {
   type ClockFace,
   type ClockSeconds,
   type ClockSettings,
+  DATE_FORMATS,
   type DateFormat,
   type Effect,
   GROUP_WIDTH_MAX,
@@ -65,7 +66,6 @@ const REVEAL_ROWS = [
 const SORTED_REVEAL_ROWS = [...REVEAL_ROWS].sort((left, right) =>
   t(left.label).localeCompare(t(right.label), uiLocale(), { sensitivity: "base" }),
 );
-const DATE_FORMAT_VALUES: DateFormat[] = ["system", "iso", "dmy", "mdy", "weekday", "long"];
 const HORIZONTAL_ALIGNMENTS = [
   { value: "left", label: "alignLeft" },
   { value: "centre", label: "alignCentre" },
@@ -1054,7 +1054,7 @@ async function saveProfile(id: ProfileId) {
             <span>{t("date")}</span>
             <select onchange={setDateFormat}>
               <option value="none" selected={settings.clock.date === "none"}>{t("none")}</option>
-              {#each DATE_FORMAT_VALUES as format (format)}
+              {#each DATE_FORMATS as format (format)}
                 <option value={format} selected={settings.clock.date === format}>{dateFormatLabel(format)}</option>
               {/each}
             </select>

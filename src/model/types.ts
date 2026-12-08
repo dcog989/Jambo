@@ -11,7 +11,28 @@ export interface Alignment {
   vertical: VerticalAlignment;
 }
 
-export const DATE_FORMATS = ["system", "iso", "dmy", "mdy", "weekday", "long"] as const;
+/** Dropdown order: system, ISO, numbers, short names, long names, year progress. */
+export const DATE_FORMATS = [
+  "system",
+  "iso",
+  "numericDmy",
+  "numericDmyDot",
+  "numericDmSlash",
+  "numericDmDot",
+  "numericMdy",
+  "dmy",
+  "mdy",
+  "weekday",
+  "dayMonth",
+  "dayMonthYear",
+  "monthDay",
+  "monthDayYear",
+  "long",
+  "weekdayDayMonth",
+  "weekdayDay",
+  "dayOfYear",
+  "daysLeft",
+] as const;
 export type DateFormat = (typeof DATE_FORMATS)[number];
 
 export const CLOCK_FACES = ["none", "analog", "digital", "led", "neon"] as const;
