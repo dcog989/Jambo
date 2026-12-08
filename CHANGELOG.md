@@ -3,6 +3,29 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.5.0 - 2026-12-08
+#### Features
+- (**backup**) include saved profiles in exports and restore them - (2eb81b5) - dcog989
+- (**clock**) add numeric, long-name and day-of-year date formats - (4a424ee) - dcog989
+- (**quotes**) widen verse panels to the longest line - (693a2a5) - dcog989
+- (**settings**) merge link opacity into the Groups reveal option - (e1467dc) - dcog989
+- (**weather**) add feels-like, UV, rain and gust details - (52989fd) - dcog989
+#### Bug Fixes
+- (**app**) keep permissions, restores and icon caches consistent - (fb8c29e) - dcog989
+- (**settings**) size the settings dialog to the active tab's content - (943b3b6) - dcog989
+- (**ui**) force the dark scheme and translate date labels - (005b16d) - dcog989
+- (**validation**) accept SVG prologues and constrain stored ids - (af066b1) - dcog989
+#### Documentation
+- add AMO link - (003f4ad) - dcog989
+- add the privacy policy - (a685212) - dcog989
+#### Refactoring
+- (**settings**) split panel into tab components - (fbee8ff) - dcog989
+#### Miscellaneous Chores
+- format - (16afc12) - dcog989
+- add screenshot for AMO - (3cd9c44) - dcog989
+
+- - -
+
 ## v0.4.0 - 2026-12-08
 #### Features
 - (**build**) generate the AMO source archive with the package - (182d660) - dcog989
