@@ -3,6 +3,12 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.4.0 - 2026-12-08
+#### Features
+- (**build**) generate the AMO source archive with the package - (182d660) - dcog989
+
+- - -
+
 ## v0.3.0 - 2026-12-08
 #### Features
 - (**background**) add a large Jambo logo background - (8a2d67b) - dcog989
