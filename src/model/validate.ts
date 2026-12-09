@@ -10,8 +10,12 @@ import {
   type ClockFace,
   type ClockSeconds,
   type ClockSettings,
+  DAILY_SOURCES,
   DATE_FORMATS,
   type DailyForecast,
+  type DailyImage,
+  type DailyImageCredit,
+  type DailySource,
   type DateFormat,
   DEFAULT_ACCENT,
   DEFAULT_UI_COLOR,
@@ -220,15 +224,34 @@ function parseBackground(value: unknown, fallback: Background): Background {
   if (value.type === "diorama") return { type: "diorama" };
 
   if (value.type === "image") {
-    const periodMinutes = parsePeriodMinutes(value.periodMinutes);
-    if (value.source === "remote") {
-      return { type: "image", source: "remote", imageUrls: parseImageUrls(value.imageUrls), periodMinutes };
+    if (value.source === "local") {
+      return {
+        type: "image",
+        source: "local",
+        imageIds: parseImageIds(value.imageIds),
+        periodMinutes: parsePeriodMinutes(value.periodMinutes),
+      };
     }
+    if (DAILY_SOURCES.includes(value.source as DailySource)) {
+      const key = parseDailyKey(value.key);
+      const cached = parseDailyImage(value.cached);
+      return {
+        type: "image",
+        source: value.source as DailySource,
+        ...(key ? { key } : {}),
+        ...(cached ? { cached } : {}),
+      };
+    }
+    if (value.source === "remote") {
+      // The custom-URL background is gone; keep the image choice so a source can be picked.
+      return { type: "image", source: "local", imageIds: [], periodMinutes: 0 };
+    }
+    // An image background without a source predates them; treat it as local.
     return {
       type: "image",
       source: "local",
       imageIds: parseImageIds(value.imageIds),
-      periodMinutes,
+      periodMinutes: parsePeriodMinutes(value.periodMinutes),
     };
   }
   return fallback;
@@ -252,16 +275,30 @@ function parseImageIds(value: unknown): string[] {
   return [...ids];
 }
 
-function parseImageUrls(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
+/** NASA keys are short tokens; anything else falls back to the shared demo key. */
+function parseDailyKey(value: unknown): string | undefined {
+  const key = nonEmptyString(value);
+  return key && key.length <= 64 && /^[A-Za-z0-9._-]+$/.test(key) ? key : undefined;
+}
 
-  const urls = new Set<string>();
-  for (const item of value) {
-    if (typeof item !== "string") continue;
-    const url = httpsUrl(item);
-    if (url) urls.add(url);
-  }
-  return [...urls];
+function parseDailyImage(value: unknown): DailyImage | undefined {
+  if (!isRecord(value)) return undefined;
+
+  const url = typeof value.url === "string" ? httpsUrl(value.url) : undefined;
+  const fetchedAt = finiteNumber(value.fetchedAt);
+  if (!url || fetchedAt === undefined) return undefined;
+
+  const credit = parseDailyCredit(value.credit);
+  return { url, fetchedAt, ...(credit ? { credit } : {}) };
+}
+
+function parseDailyCredit(value: unknown): DailyImageCredit | undefined {
+  if (!isRecord(value)) return undefined;
+
+  const text = nonEmptyString(value.text);
+  if (!text) return undefined;
+  const href = typeof value.href === "string" ? httpsUrl(value.href) : undefined;
+  return { text, ...(href ? { href } : {}) };
 }
 
 function parseClock(value: unknown, fallback: ClockSettings): ClockSettings {

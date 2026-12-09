@@ -99,14 +99,9 @@ describe("restorableSettings", () => {
     expect(restorableSettings(settings).background).toEqual({ type: "none" });
   });
 
-  it("keeps a remote image background", () => {
+  it("keeps a daily picture background", () => {
     const settings = defaultSettings();
-    const background: Background = {
-      type: "image",
-      source: "remote",
-      imageUrls: ["https://example.com/a.jpg"],
-      periodMinutes: 60,
-    };
+    const background: Background = { type: "image", source: "wikimedia" };
     settings.background = background;
 
     expect(restorableSettings(settings).background).toEqual(background);

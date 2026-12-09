@@ -1,61 +1,62 @@
 <script lang="ts">
-import { plural, t } from "../../i18n";
+import { t } from "../../i18n";
 import {
   type Background,
+  DAILY_SOURCES,
+  type DailySource,
   type Effect,
   MAX_PERIOD_MINUTES,
   normalisePeriodMinutes,
   type Settings,
 } from "../../model/types";
-import { httpsUrl } from "../../model/url";
-import { requestHostAccess } from "../../platform/browser";
+import { requestDailyAccess } from "../../platform/browser";
 import { logger } from "../../platform/log";
 import { deleteWallpaper, putWallpaper } from "../../storage/wallpapers";
-import Radio from "./Radio.svelte";
 
 const DEFAULT_SLIDESHOW_PERIOD_MINUTES = 60;
 
 let { settings, onchange }: { settings: Settings; onchange: (next: Settings, persist?: boolean) => void } = $props();
 
-let imageUrlsText = $state("");
 let periodMinutes = $state(0);
+let nasaKey = $state("");
 let imageError = $state<string | null>(null);
 let syncedBackgroundKey = "";
 
-/** Image details read outside the template, so the union does not have to be narrowed there. */
-const imageSource = $derived(settings.background.type === "image" ? settings.background.source : "local");
-const imageCount = $derived(
+/** The dropdown value: a background kind, or the image source when the kind is an image. */
+const imageType = $derived(backgroundKind(settings.background));
+const localCount = $derived(
   settings.background.type === "image" && settings.background.source === "local"
     ? settings.background.imageIds.length
     : 0,
 );
-const remoteCount = $derived(
-  settings.background.type === "image" && settings.background.source === "remote"
-    ? settings.background.imageUrls.length
-    : 0,
+/** Attribution for the services that require it. */
+const credit = $derived(
+  settings.background.type === "image" && settings.background.source !== "local"
+    ? settings.background.cached?.credit
+    : undefined,
 );
+
+function backgroundKind(background: Background): string {
+  return background.type === "image" ? background.source : background.type;
+}
+
+/** Fields the form owns; the cached picture changes on its own and must not reset an edit. */
+function formKey(background: Background): string {
+  if (background.type !== "image") return background.type;
+  if (background.source === "local") return `local\n${background.periodMinutes}`;
+  return `${background.source}\n${background.key ?? ""}`;
+}
 
 /** Follows a replaced background (restore, reset, another tab) without clobbering an edit. */
 $effect(() => {
   const background = settings.background;
-  const key = backgroundKey(background);
+  const key = formKey(background);
   if (key === syncedBackgroundKey) return;
   syncedBackgroundKey = key;
-  if (background.type === "image") {
-    periodMinutes = background.periodMinutes;
-    imageUrlsText = background.source === "remote" ? background.imageUrls.join("\n") : "";
-  } else {
-    periodMinutes = 0;
-    imageUrlsText = "";
-  }
+  periodMinutes = background.type === "image" && background.source === "local" ? background.periodMinutes : 0;
+  // Keep the last key while another service is selected, so returning to NASA does not lose it.
+  if (background.type === "image" && background.source === "nasa") nasaKey = background.key ?? "";
 });
-
-/** Content key: a reparsed settings object with the same background must not reset the field. */
-function backgroundKey(background: Background): string {
-  if (background.type !== "image") return background.type;
-  const images = background.source === "remote" ? background.imageUrls : background.imageIds;
-  return `${background.source}\n${background.periodMinutes}\n${images.join("\n")}`;
-}
 
 async function storeLocalFiles(files: File[], emptyMessage: string) {
   imageError = null;
@@ -103,47 +104,58 @@ async function useLocalFiles(event: Event) {
 
 function applyPeriod() {
   const background = settings.background;
-  if (background.type !== "image") return;
+  if (background.type !== "image" || background.source !== "local") return;
   onchange({ ...settings, background: { ...background, periodMinutes: normalisePeriodMinutes(periodMinutes) } });
 }
 
-async function applyRemoteImages() {
+/** Switches the background kind; the store drops images the new background no longer keeps. */
+async function setImageType(event: Event) {
+  const input = event.currentTarget as HTMLSelectElement;
+  const value = input.value;
   imageError = null;
 
-  const urls = new Set<string>();
-  for (const line of imageUrlsText.split(/\s+/)) {
-    if (!line) continue;
-    const url = httpsUrl(line);
-    if (!url) {
-      imageError = t("notHttpsImageUrl", [line]);
-      return;
-    }
-    urls.add(url);
+  if (value === "none") {
+    onchange({ ...settings, background: { type: "none" } });
+    return;
   }
-
-  if (urls.size === 0) return;
-  const list = [...urls];
-  if (!(await requestHostAccess(list))) {
-    imageError = t("allowImageHosts");
+  if (value === "diorama") {
+    onchange({ ...settings, background: { type: "diorama" } });
+    return;
+  }
+  if (value === "logo") {
+    onchange({ ...settings, background: { type: "logo" } });
+    return;
+  }
+  if (value === "local") {
+    const background = settings.background;
+    if (background.type === "image" && background.source === "local") return;
+    onchange({ ...settings, background: { type: "image", source: "local", imageIds: [], periodMinutes: 0 } });
     return;
   }
 
-  const period = normalisePeriodMinutes(periodMinutes);
-  onchange({ ...settings, background: { type: "image", source: "remote", imageUrls: list, periodMinutes: period } });
+  const source = value as DailySource;
+  // The permission prompt needs this change event, so ask before applying the choice.
+  if (!(await requestDailyAccess(source))) {
+    imageError = t("allowImageHosts");
+    input.value = imageType;
+    return;
+  }
+  const key = source === "nasa" ? nasaKey.trim() : "";
+  onchange({
+    ...settings,
+    background: { type: "image", source, ...(key ? { key } : {}) },
+  });
 }
 
-/** Switches the background kind; the store drops images the new background no longer keeps. */
-function setBackgroundKind(event: Event) {
-  const kind = (event.currentTarget as HTMLInputElement).value;
-  if (kind === "diorama") {
-    onchange({ ...settings, background: { type: "diorama" } });
-  } else if (kind === "logo") {
-    onchange({ ...settings, background: { type: "logo" } });
-  } else if (kind === "none") {
-    onchange({ ...settings, background: { type: "none" } });
-  } else if (settings.background.type !== "image") {
-    onchange({ ...settings, background: { type: "image", source: "local", imageIds: [], periodMinutes: 0 } });
-  }
+function applyNasaKey() {
+  const background = settings.background;
+  if (background.type !== "image" || background.source !== "nasa") return;
+  const key = nasaKey.trim();
+  // Dropping the cached picture makes a new key fetch at once instead of waiting for the poll.
+  onchange({
+    ...settings,
+    background: { type: "image", source: "nasa", ...(key ? { key } : {}) },
+  });
 }
 
 function setEffect(event: Event) {
@@ -153,39 +165,6 @@ function setEffect(event: Event) {
 
 <fieldset>
   <legend>{t("background")}</legend>
-  <div class="row">
-    <span>{t("backgroundType")}</span>
-    <span class="checks" role="radiogroup" aria-label={t("backgroundType")}>
-      <Radio
-        name="background-type"
-        value="none"
-        label={t("none")}
-        checked={settings.background.type === "none"}
-        change={setBackgroundKind}
-      />
-      <Radio
-        name="background-type"
-        value="diorama"
-        label={t("diorama")}
-        checked={settings.background.type === "diorama"}
-        change={setBackgroundKind}
-      />
-      <Radio
-        name="background-type"
-        value="logo"
-        label={t("jambo")}
-        checked={settings.background.type === "logo"}
-        change={setBackgroundKind}
-      />
-      <Radio
-        name="background-type"
-        value="image"
-        label={t("images")}
-        checked={settings.background.type === "image"}
-        change={setBackgroundKind}
-      />
-    </span>
-  </div>
   <label class="row">
     <span>{t("ambientEffect")}</span>
     <select value={settings.effect} disabled={settings.background.type === "diorama"} onchange={setEffect}>
@@ -200,13 +179,23 @@ function setEffect(event: Event) {
   {#if settings.background.type === "diorama"}
     <p class="hint">{t("effectDioramaHint")}</p>
   {/if}
-  {#if settings.background.type === "image"}
+  <label class="row">
+    <span>{t("imageType")}</span>
+    <select value={imageType} onchange={setImageType}>
+      <option value="none">{t("none")}</option>
+      <option value="diorama">{t("diorama")}</option>
+      <option value="logo">{t("jambo")}</option>
+      <option value="local">{t("localImages")}</option>
+      {#each DAILY_SOURCES as source (source)}
+        <option value={source}>{t(source)}</option>
+      {/each}
+    </select>
+  </label>
+  {#if settings.background.type === "image" && settings.background.source === "local"}
     <div class="row">
       <span>
         {t("localImages")}
-        {#if imageSource === "local"}
-          <span class="hint">{t("selectedImages", [String(imageCount)])}</span>
-        {/if}
+        <span class="hint">{t("selectedImages", [String(localCount)])}</span>
       </span>
       <label class="file-action">
         {t("addImages")}
@@ -217,15 +206,26 @@ function setEffect(event: Event) {
       <span>{t("rotateEvery")}</span>
       <input type="number" min="0" max={MAX_PERIOD_MINUTES} step="5" bind:value={periodMinutes} onchange={applyPeriod}>
     </label>
-    <label class="image-urls">
-      {t("imageUrlsLabel")}
-      <textarea bind:value={imageUrlsText} rows="3" placeholder="https://…" onchange={applyRemoteImages}></textarea>
+  {:else if settings.background.type === "image" && settings.background.source === "nasa"}
+    <label class="row">
+      <span>{t("nasaKey")}</span>
+      <input bind:value={nasaKey} placeholder="DEMO_KEY" onchange={applyNasaKey}>
     </label>
-    {#if imageSource === "remote"}
-      <p class="hint">{t("usingImages", [plural("remoteImageCount", remoteCount)])}</p>
-    {/if}
-    {#if imageError}
-      <p class="error" role="alert">{imageError}</p>
-    {/if}
+    <p class="hint">
+      {t("nasaKeyHint")}
+      <a href="https://api.nasa.gov" target="_blank" rel="noreferrer">{t("getNasaKey")}</a>
+    </p>
+  {:else if credit}
+    <p class="hint">
+      {t("imageCredit")}:
+      {#if credit.href}
+        <a href={credit.href} target="_blank" rel="noreferrer">{credit.text}</a>
+      {:else}
+        {credit.text}
+      {/if}
+    </p>
+  {/if}
+  {#if imageError}
+    <p class="error" role="alert">{imageError}</p>
   {/if}
 </fieldset>

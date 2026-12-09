@@ -2,13 +2,13 @@
 import { onDestroy } from "svelte";
 import type { SampleRegion, WallpaperSample } from "../contrast/sample";
 import { sampleWallpaper } from "../contrast/sample";
-import type { Background } from "../model/types";
+import type { Background, DailyBackground } from "../model/types";
 import { logger } from "../platform/log";
 import type { WallpaperRecord } from "../storage/wallpapers";
 import { getWallpaper, newestCached, putWallpaper } from "../storage/wallpapers";
+import { DAILY_REFRESH_MS, fetchDaily } from "./daily";
 import { nextRotationDelay, wallpaperIndex } from "./wallpaper";
 
-const REMOTE_MAX_AGE_MS = 60 * 60 * 1000;
 /** Sets the wallpaper fade duration as well as the prune delay, so the two never drift. */
 const FADE_MS = 600;
 
@@ -21,15 +21,21 @@ interface Layer {
 
 interface Loaded {
   record: WallpaperRecord;
-  /** Remote URL whose cached copy went stale; refetched behind the fade. */
-  refresh?: string;
+  /** A newer picture to swap in once this cached one is on screen. */
+  refresh?: () => Promise<WallpaperRecord | null>;
 }
 
 let {
   settings,
   region,
   onsample,
-}: { settings: Background; region: SampleRegion; onsample: (sample: WallpaperSample | null) => void } = $props();
+  onupdate,
+}: {
+  settings: Background;
+  region: SampleRegion;
+  onsample: (sample: WallpaperSample | null) => void;
+  onupdate: (next: Background) => void;
+} = $props();
 
 /** Newest layer last; the one beneath stays until the crossfade ends. */
 let layers = $state<Layer[]>([]);
@@ -52,7 +58,7 @@ $effect(() => {
   let cancelled = false;
 
   void (async () => {
-    const loaded = await resolve(background, at);
+    const loaded = await resolve(background, at, () => cancelled);
     if (cancelled) return;
 
     if (!loaded) {
@@ -65,12 +71,13 @@ $effect(() => {
     await display(loaded.record, area, () => cancelled);
     if (cancelled || !loaded.refresh) return;
 
-    const fresh = await revalidate(loaded.refresh);
+    const fresh = await loaded.refresh();
     if (cancelled || !fresh) return;
     await display(fresh, area, () => cancelled);
   })().catch((error) => logger.debug("background", "could not load the wallpaper", error));
 
-  const period = background.type === "image" ? background.periodMinutes : 0;
+  const period = background.type === "image" && background.source === "local" ? background.periodMinutes : 0;
+  const daily = background.type === "image" && background.source !== "local";
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const clear = () => {
@@ -82,8 +89,10 @@ $effect(() => {
 
   const schedule = () => {
     clear();
-    if (cancelled || period <= 0 || document.visibilityState !== "visible") return;
-    timer = setTimeout(() => (now = Date.now()), nextRotationDelay(Date.now(), period));
+    if (cancelled || document.visibilityState !== "visible") return;
+    const delay = daily ? dailyDelay(background.cached?.fetchedAt) : nextRotationDelay(Date.now(), period);
+    if (delay <= 0) return;
+    timer = setTimeout(() => (now = Date.now()), delay);
   };
 
   const onVisibility = () => {
@@ -185,7 +194,13 @@ function forget(url: string): void {
   URL.revokeObjectURL(url);
 }
 
-async function resolve(background: Background, at: number): Promise<Loaded | null> {
+/** Waits out the polling interval from the last fetch, so refocusing does not postpone the next one. */
+function dailyDelay(fetchedAt: number | undefined): number {
+  if (fetchedAt === undefined) return DAILY_REFRESH_MS;
+  return Math.max(0, DAILY_REFRESH_MS - (Date.now() - fetchedAt));
+}
+
+async function resolve(background: Background, at: number, cancelled: () => boolean): Promise<Loaded | null> {
   if (background.type !== "image") return null;
   if (background.source === "local") {
     if (!background.imageIds.length) return null;
@@ -197,37 +212,48 @@ async function resolve(background: Background, at: number): Promise<Loaded | nul
     const fallback = await newestCached(background.imageIds);
     return fallback ? { record: fallback } : null;
   }
-  if (!background.imageUrls.length) return null;
 
-  const index = wallpaperIndex(at, background.periodMinutes, background.imageUrls.length);
-  const target = background.imageUrls[index];
-  if (!target) return null;
-
-  // A cached copy paints at once; a stale one is refetched after it is on screen.
-  const cached = await getWallpaper(target);
+  const cached = background.cached;
   if (cached) {
-    return { record: cached, refresh: Date.now() - cached.fetchedAt < REMOTE_MAX_AGE_MS ? undefined : target };
+    const record = await getWallpaper(cached.url);
+    if (record) {
+      // The cached picture paints at once; a stale one is replaced behind the fade.
+      return Date.now() - cached.fetchedAt < DAILY_REFRESH_MS
+        ? { record }
+        : { record, refresh: () => loadDaily(background, cancelled) };
+    }
   }
 
-  try {
-    const record = await download(target);
-    await putWallpaper(record);
-    return { record };
-  } catch (error) {
-    logger.debug("background", "wallpaper fetch failed", error);
-    const fallback = await newestCached(background.imageUrls);
-    return fallback ? { record: fallback } : null;
-  }
+  // No usable copy (first use, a restored backup, or a new device): fetch before painting.
+  const fresh = await loadDaily(background, cancelled);
+  return fresh ? { record: fresh } : null;
 }
 
-async function revalidate(target: string): Promise<WallpaperRecord | null> {
+async function loadDaily(background: DailyBackground, cancelled: () => boolean): Promise<WallpaperRecord | null> {
+  const previous = background.cached;
   try {
-    const record = await download(target);
+    const picture = await fetchDaily(background.source, background.key);
+    // A provider switch while the request was in flight must not overwrite the new choice.
+    if (cancelled()) return null;
+
+    if (previous && picture.url === previous.url) {
+      const record = await getWallpaper(previous.url);
+      if (record) {
+        // The service still serves the same picture; only record that it was checked.
+        onupdate({ ...background, cached: { ...picture, credit: picture.credit ?? previous.credit } });
+        return record;
+      }
+    }
+    const record = await download(picture.url);
+    if (cancelled()) return null;
     await putWallpaper(record);
+    // Persist only once the picture is stored, so a failed download keeps the previous image.
+    onupdate({ ...background, cached: picture });
     return record;
   } catch (error) {
-    logger.debug("background", "wallpaper revalidation failed", error);
-    return null;
+    logger.warn("background", "image of the day failed", error);
+    if (cancelled() || !previous) return null;
+    return (await getWallpaper(previous.url)) ?? null;
   }
 }
 

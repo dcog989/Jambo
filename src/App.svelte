@@ -365,10 +365,10 @@ async function updateSettings(next: Settings, persist = true) {
   }
 }
 
-/** Wallpaper store keys a background keeps: local image ids or cached remote URL keys. */
+/** Wallpaper store keys a background keeps: local image ids or the cached daily picture. */
 function wallpaperKeys(background: Settings["background"]): string[] {
   if (background.type !== "image") return [];
-  return background.source === "local" ? background.imageIds : background.imageUrls;
+  return background.source === "local" ? background.imageIds : background.cached ? [background.cached.url] : [];
 }
 
 /** Stores the current settings under a numbered profile. */
@@ -602,6 +602,7 @@ async function resetAll(): Promise<void> {
       settings={settings.background}
       region={widgetRegion(widgetCorner(settings.alignment))}
       onsample={(sample) => (wallpaperSample = sample)}
+      onupdate={(background) => updateSettings({ ...settings, background })}
     />
   {/if}
   {#if settings.background.type !== "diorama"}

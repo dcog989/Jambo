@@ -1,0 +1,90 @@
+import { describe, expect, it } from "bun:test";
+import { parseApod, parseBing, parseEarth, parseEpic, parseHubble, parseWikimedia } from "../src/bg/daily";
+
+describe("parseBing", () => {
+  it("builds the fixed rendition from the returned base", () => {
+    const data = { images: [{ urlbase: "/th?id=OHR.Foo", url: "/th?id=OHR.Foo_1080x1920.jpg" }] };
+    expect(parseBing(data)).toBe("https://www.bing.com/th?id=OHR.Foo_1920x1080.jpg");
+  });
+
+  it("falls back to the supplied URL and rejects an insecure one", () => {
+    expect(parseBing({ images: [{ url: "/th?id=OHR.Foo_1920x1080.jpg" }] })).toBe(
+      "https://www.bing.com/th?id=OHR.Foo_1920x1080.jpg",
+    );
+    expect(() => parseBing({ images: [{ url: "javascript:alert(1)" }] })).toThrow();
+  });
+});
+
+describe("parseApod", () => {
+  it("prefers the high-resolution still", () => {
+    const data = { media_type: "image", url: "https://apod.nasa.gov/a.jpg", hdurl: "https://apod.nasa.gov/a-hd.jpg" };
+    expect(parseApod(data)).toBe("https://apod.nasa.gov/a-hd.jpg");
+  });
+
+  it("uses the thumbnail when the day is a video", () => {
+    const data = {
+      media_type: "video",
+      url: "https://www.youtube.com/watch?v=x",
+      thumbnail_url: "https://img.youtube.com/x.jpg",
+    };
+    expect(parseApod(data)).toBe("https://img.youtube.com/x.jpg");
+  });
+});
+
+describe("parseWikimedia", () => {
+  it("keeps the full picture and its attribution", () => {
+    const data = {
+      image: {
+        image: { source: "https://upload.wikimedia.org/a.jpg" },
+        file_page: "https://commons.wikimedia.org/wiki/File:A.jpg",
+        artist: { text: "Someone" },
+        license: { type: "CC BY-SA 4.0" },
+      },
+    };
+
+    expect(parseWikimedia(data)).toEqual({
+      url: "https://upload.wikimedia.org/a.jpg",
+      credit: { text: "Someone · CC BY-SA 4.0", href: "https://commons.wikimedia.org/wiki/File:A.jpg" },
+    });
+  });
+});
+
+describe("parseEarth", () => {
+  it("reads the first picture from the newest item", () => {
+    const feed = `<rss><channel><item><title>Fires</title><content:encoded><![CDATA[
+      <p><img src="https://assets.science.nasa.gov/iotd/x.jpg?w=768&amp;h=1400" /></p>]]></content:encoded></item>
+      <item><img src="https://assets.science.nasa.gov/older.jpg" /></item></channel></rss>`;
+
+    expect(parseEarth(feed)).toBe("https://assets.science.nasa.gov/iotd/x.jpg?w=768&h=1400");
+  });
+
+  it("skips an item without an image", () => {
+    const feed = `<rss><channel><item><title>Interactive</title></item>
+      <item><img src="https://assets.science.nasa.gov/a.jpg" /></item></channel></rss>`;
+
+    expect(parseEarth(feed)).toBe("https://assets.science.nasa.gov/a.jpg");
+  });
+});
+
+describe("parseEpic", () => {
+  it("builds the archive path from the latest frame", () => {
+    const data = [{ date: "2026-12-07 00:50:27", image: "epic_1b_20261207005516" }];
+
+    expect(parseEpic(data)).toBe(
+      "https://epic.gsfc.nasa.gov/archive/natural/2026/12/07/png/epic_1b_20261207005516.png",
+    );
+  });
+});
+
+describe("parseHubble", () => {
+  it("keeps the enclosure and links its credit to the image page", () => {
+    const feed = `<rss><channel><item><link>https://esahubble.org/images/potm2611a/</link>
+      <enclosure url="https://cdn.esahubble.org/archives/images/screen/potm2611a.jpg" type="image/jpeg" />
+      </item></channel></rss>`;
+
+    expect(parseHubble(feed)).toEqual({
+      url: "https://cdn.esahubble.org/archives/images/screen/potm2611a.jpg",
+      credit: { text: "ESA/Hubble · CC BY 4.0", href: "https://esahubble.org/images/potm2611a/" },
+    });
+  });
+});

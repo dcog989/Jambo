@@ -93,12 +93,44 @@ export function normalisePeriodMinutes(value: number): number {
   return raw > 0 && raw < MIN_PERIOD_MINUTES ? MIN_PERIOD_MINUTES : raw;
 }
 
+/** Services whose picture changes on its own. */
+export const DAILY_SOURCES = ["bing", "nasa", "earth", "epic", "wikimedia", "hubble"] as const;
+export type DailySource = (typeof DAILY_SOURCES)[number];
+
+export interface DailyImageCredit {
+  text: string;
+  href?: string;
+}
+
+/** A service's picture, kept so it is fetched a few times a day rather than on every render. */
+export interface DailyImage {
+  url: string;
+  /** Attribution; only Wikimedia requires it. */
+  credit?: DailyImageCredit;
+  fetchedAt: number;
+}
+
+export interface LocalImageBackground {
+  type: "image";
+  source: "local";
+  imageIds: string[];
+  periodMinutes: number;
+}
+
+export interface DailyBackground {
+  type: "image";
+  source: DailySource;
+  /** NASA API key; absent uses the shared demo key. */
+  key?: string;
+  cached?: DailyImage;
+}
+
 export type Background =
   | { type: "none" }
   | { type: "logo" }
   | { type: "diorama" }
-  | { type: "image"; source: "local"; imageIds: string[]; periodMinutes: number }
-  | { type: "image"; source: "remote"; imageUrls: string[]; periodMinutes: number };
+  | LocalImageBackground
+  | DailyBackground;
 
 export interface RevealSettings {
   /** Group card and its links, so a group fades as one block. */

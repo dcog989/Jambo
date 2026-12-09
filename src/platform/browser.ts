@@ -1,5 +1,6 @@
+import { DAILY_ORIGINS } from "../bg/daily";
 import type { BookmarkNode } from "../import/bookmarks";
-import type { Profiles, Settings } from "../model/types";
+import type { Background, DailySource, Profiles, Settings } from "../model/types";
 import type { StorageArea } from "../storage/area";
 import { logger } from "./log";
 import { MemoryStorage } from "./memory";
@@ -70,18 +71,15 @@ export async function requestWeatherAccess(): Promise<boolean> {
   }
 }
 
-/** Requests access to the https origins of the supplied URLs, from a user gesture. */
-export async function requestHostAccess(urls: string[]): Promise<boolean> {
+/** Requests access to a daily picture service, from the settings change that selects it. */
+export async function requestDailyAccess(source: DailySource): Promise<boolean> {
   const api = (globalThis as { browser?: BrowserApi }).browser;
   if (!api?.permissions) return true;
 
-  const origins = httpsOrigins(urls);
-  if (origins.length === 0) return false;
-
   try {
-    return await api.permissions.request({ origins });
+    return await api.permissions.request({ origins: DAILY_ORIGINS[source] });
   } catch (error) {
-    logger.warn("permissions", "host access request failed", error);
+    logger.warn("permissions", "image service access request failed", error);
     return false;
   }
 }
@@ -90,8 +88,8 @@ export async function requestHostAccess(urls: string[]): Promise<boolean> {
 export async function requestSettingsAccess(settings: Settings): Promise<boolean> {
   let granted = true;
   const background = settings.background;
-  if (background.type === "image" && background.source === "remote" && background.imageUrls.length > 0) {
-    granted = (await requestHostAccess(background.imageUrls)) && granted;
+  if (background.type === "image" && background.source !== "local") {
+    granted = (await requestDailyAccess(background.source)) && granted;
   }
   if (settings.weather.latitude !== undefined && settings.weather.longitude !== undefined) {
     granted = (await requestWeatherAccess()) && granted;
@@ -99,18 +97,18 @@ export async function requestSettingsAccess(settings: Settings): Promise<boolean
   return granted;
 }
 
-/**
- * Hosts the saved settings need: remote wallpaper hosts and Open-Meteo when weather is set.
- */
+/** Hosts the saved settings need: the daily picture service and Open-Meteo when weather is set. */
 function settingsOrigins(settings: Settings): string[] {
-  const background = settings.background;
-  const origins = new Set(
-    httpsOrigins(background.type === "image" && background.source === "remote" ? background.imageUrls : []),
-  );
+  const origins = new Set(backgroundOrigins(settings.background));
   if (settings.weather.latitude !== undefined && settings.weather.longitude !== undefined) {
     for (const origin of WEATHER_ORIGINS) origins.add(origin);
   }
   return [...origins];
+}
+
+function backgroundOrigins(background: Background): string[] {
+  if (background.type !== "image" || background.source === "local") return [];
+  return DAILY_ORIGINS[background.source];
 }
 
 /** Releases hosts the new settings and no saved profile still use. */
@@ -144,19 +142,6 @@ export async function releaseAllAccess(): Promise<void> {
   } catch (error) {
     logger.warn("permissions", "could not release access", error);
   }
-}
-
-export function httpsOrigins(values: string[]): string[] {
-  const origins = new Set<string>();
-  for (const value of values) {
-    try {
-      const url = new URL(value);
-      if (url.protocol === "https:") origins.add(`${url.protocol}//${url.host}/*`);
-    } catch {
-      logger.debug("permissions", "ignored invalid image URL");
-    }
-  }
-  return [...origins];
 }
 
 /** Requests consent to send link domains to remote icon services; must be called from a user gesture. */

@@ -1,21 +1,43 @@
-import { describe, expect, it } from "bun:test";
-import { httpsOrigins } from "../src/platform/browser";
+import { afterEach, describe, expect, it } from "bun:test";
+import { DAILY_ORIGINS } from "../src/bg/daily";
+import { requestDailyAccess } from "../src/platform/browser";
 
-describe("httpsOrigins", () => {
-  it("keeps only https hosts, with duplicates and paths removed", () => {
-    expect(
-      httpsOrigins([
-        "https://images.example.com/a.png",
-        "https://images.example.com/b.png",
-        "http://insecure.example.com/c.png",
-        "file:///tmp/d.png",
-        "not a url",
-        "https://cdn.example.com:8443/e.png",
-      ]),
-    ).toEqual(["https://images.example.com/*", "https://cdn.example.com:8443/*"]);
+interface PermissionRequest {
+  origins?: string[];
+}
+
+const requests: PermissionRequest[] = [];
+
+function stubBrowser(request: (permissions: PermissionRequest) => Promise<boolean>) {
+  (globalThis as { browser?: unknown }).browser = {
+    permissions: {
+      request,
+      remove: async () => true,
+      contains: async () => true,
+      getAll: async () => ({ origins: [] }),
+    },
+  };
+}
+
+afterEach(() => {
+  delete (globalThis as { browser?: unknown }).browser;
+  requests.length = 0;
+});
+
+describe("requestDailyAccess", () => {
+  it("asks for the selected service's hosts", async () => {
+    stubBrowser(async (permissions) => {
+      requests.push(permissions);
+      return true;
+    });
+
+    expect(await requestDailyAccess("bing")).toBe(true);
+    expect(await requestDailyAccess("wikimedia")).toBe(true);
+    expect(requests).toEqual([{ origins: DAILY_ORIGINS.bing }, { origins: DAILY_ORIGINS.wikimedia }]);
   });
 
-  it("requests nothing for an empty list", () => {
-    expect(httpsOrigins([])).toEqual([]);
+  it("reports a declined prompt", async () => {
+    stubBrowser(async () => false);
+    expect(await requestDailyAccess("nasa")).toBe(false);
   });
 });

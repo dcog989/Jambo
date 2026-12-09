@@ -194,22 +194,61 @@ describe("parseSettings", () => {
     expect(parseSettings({ weather: { link: "nonsense" } }).weather.link).toBeUndefined();
   });
 
-  it("drops non-https image URLs", () => {
+  it("keeps a daily picture source and drops an unsafe cached URL", () => {
     const settings = parseSettings({
       background: {
         type: "image",
-        source: "remote",
-        imageUrls: ["https://x.test/a.png", "http://x.test/b.png", "javascript:alert(1)"],
-        periodMinutes: 30,
+        source: "wikimedia",
+        cached: { url: "http://x.test/a.jpg", credit: { text: "Someone" }, fetchedAt: 1_766_000_000_000 },
+      },
+    });
+
+    expect(settings.background).toEqual({ type: "image", source: "wikimedia" });
+  });
+
+  it("keeps a daily picture's credit and rejects a non-https link", () => {
+    const settings = parseSettings({
+      background: {
+        type: "image",
+        source: "wikimedia",
+        cached: {
+          url: "https://upload.wikimedia.org/a.jpg",
+          credit: { text: "Someone", href: "http://commons.wikimedia.org/wiki/File:A.jpg" },
+          fetchedAt: 1_766_000_000_000,
+        },
       },
     });
 
     expect(settings.background).toEqual({
       type: "image",
-      source: "remote",
-      imageUrls: ["https://x.test/a.png"],
-      periodMinutes: 30,
+      source: "wikimedia",
+      cached: {
+        url: "https://upload.wikimedia.org/a.jpg",
+        credit: { text: "Someone" },
+        fetchedAt: 1_766_000_000_000,
+      },
     });
+  });
+
+  it("treats the removed custom-URL background as an empty local one", () => {
+    const settings = parseSettings({
+      background: {
+        type: "image",
+        source: "remote",
+        imageUrls: ["https://x.test/a.png"],
+        periodMinutes: 30,
+      },
+    });
+
+    expect(settings.background).toEqual({ type: "image", source: "local", imageIds: [], periodMinutes: 0 });
+  });
+
+  it("keeps a NASA key only when it is a short token", () => {
+    const valid = parseSettings({ background: { type: "image", source: "nasa", key: "abc123" } });
+    expect(valid.background).toEqual({ type: "image", source: "nasa", key: "abc123" });
+
+    const invalid = parseSettings({ background: { type: "image", source: "nasa", key: "bad key!" } });
+    expect(invalid.background).toEqual({ type: "image", source: "nasa" });
   });
 
   it("keeps the diorama and logo backgrounds", () => {
@@ -219,12 +258,12 @@ describe("parseSettings", () => {
 
   it("raises short rotation periods to five minutes", () => {
     const settings = parseSettings({
-      background: { type: "image", source: "remote", imageUrls: [], periodMinutes: 2 },
+      background: { type: "image", source: "local", imageIds: [], periodMinutes: 2 },
     });
     expect(settings.background).toMatchObject({ periodMinutes: 5 });
   });
 
-  it("deduplicates local image ids and remote image urls", () => {
+  it("deduplicates local image ids", () => {
     const settings = parseSettings({
       background: {
         type: "image",
@@ -234,11 +273,6 @@ describe("parseSettings", () => {
       },
     });
     expect(settings.background).toMatchObject({ imageIds: ["one", "two"] });
-
-    const remote = parseSettings({
-      background: { type: "image", source: "remote", imageUrls: ["https://x.test/a.png", "https://x.test/a.png"] },
-    });
-    expect(remote.background).toMatchObject({ imageUrls: ["https://x.test/a.png"] });
   });
 
   it("keeps every quote source", () => {
