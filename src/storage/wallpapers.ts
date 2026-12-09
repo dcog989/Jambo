@@ -125,26 +125,35 @@ const SAMPLE_KEY = "jambo.wallpaperSamples";
 
 type SampleCache = Record<string, Record<string, string>>;
 
+/** Parsed samples held for the session; every write goes through these helpers. */
+let sampleCache: SampleCache | undefined;
+
+function samples(): SampleCache {
+  sampleCache ??= readSamples();
+  return sampleCache;
+}
+
 export function cachedWallpaperSample(id: string, region: string): string | undefined {
-  return readSamples()[id]?.[region];
+  return samples()[id]?.[region];
 }
 
 export function rememberWallpaperSample(id: string, region: string, colour: string): void {
-  const samples = readSamples();
-  const colours = samples[id] ?? {};
+  const stored = samples();
+  const colours = stored[id] ?? {};
   colours[region] = colour;
-  samples[id] = colours;
-  writeSamples(samples);
+  stored[id] = colours;
+  writeSamples(stored);
 }
 
 export function forgetWallpaperSample(id: string): void {
-  const samples = readSamples();
-  if (!(id in samples)) return;
-  delete samples[id];
-  writeSamples(samples);
+  const stored = samples();
+  if (!(id in stored)) return;
+  delete stored[id];
+  writeSamples(stored);
 }
 
 function clearWallpaperSamples(): void {
+  sampleCache = undefined;
   try {
     globalThis.localStorage?.removeItem(SAMPLE_KEY);
   } catch {
