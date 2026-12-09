@@ -4,9 +4,6 @@ import { t } from "../i18n";
 import type { ImportFolder } from "../import/bookmarks";
 import { type Backup, PROFILE_IDS, type ProfileId, type Profiles, type Settings } from "../model/types";
 import { loadEngines, type SearchEngine } from "../search/engines";
-import ContentTab from "./settings/ContentTab.svelte";
-import DataTab from "./settings/DataTab.svelte";
-import VisualsTab from "./settings/VisualsTab.svelte";
 import "./settings.css";
 
 const TABS = [
@@ -48,10 +45,13 @@ let engines = $state<SearchEngine[]>([]);
 let activeTab = $state<TabId>("visuals");
 /** Bumped on open so the active tab remounts and clears messages from the last visit. */
 let openCount = $state(0);
+/** Built on first open: a closed dialog would otherwise mount every control on every new tab. */
+let mounted = $state(false);
 
 function open() {
   previewDate = new Date();
   openCount += 1;
+  mounted = true;
   void loadEngines().then((list) => {
     engines = list;
   });
@@ -137,52 +137,60 @@ function onTabKeydown(event: KeyboardEvent) {
   onpointerdown={closeOnBackdrop}
   onclose={onDialogClose}
 >
-  <div class="panel">
-    <header>
-      <div class="title">
-        <img src="./icons/icon.svg" alt="" width="24" height="24">
-        <h2 id="settings-title">{t("settings")}</h2>
+  {#if mounted}
+    <div class="panel">
+      <header>
+        <div class="title">
+          <img src="./icons/icon.svg" alt="" width="24" height="24">
+          <h2 id="settings-title">{t("settings")}</h2>
+        </div>
+        <button type="button" class="icon-button" aria-label={t("closeSettings")} onclick={close}>×</button>
+      </header>
+
+      <div class="tabs" role="tablist" aria-label={t("settings")}>
+        {#each TABS as tab (tab.id)}
+          <button
+            type="button"
+            role="tab"
+            id={`settings-tab-${tab.id}`}
+            aria-selected={activeTab === tab.id}
+            aria-controls={`settings-panel-${tab.id}`}
+            tabindex={activeTab === tab.id ? 0 : -1}
+            onclick={() => (activeTab = tab.id)}
+            onkeydown={onTabKeydown}
+          >
+            {t(tab.label)}
+          </button>
+        {/each}
       </div>
-      <button type="button" class="icon-button" aria-label={t("closeSettings")} onclick={close}>×</button>
-    </header>
 
-    <div class="tabs" role="tablist" aria-label={t("settings")}>
-      {#each TABS as tab (tab.id)}
-        <button
-          type="button"
-          role="tab"
-          id={`settings-tab-${tab.id}`}
-          aria-selected={activeTab === tab.id}
-          aria-controls={`settings-panel-${tab.id}`}
-          tabindex={activeTab === tab.id ? 0 : -1}
-          onclick={() => (activeTab = tab.id)}
-          onkeydown={onTabKeydown}
-        >
-          {t(tab.label)}
-        </button>
-      {/each}
+      {#key openCount}
+        {#if activeTab === "visuals"}
+          {#await import("./settings/VisualsTab.svelte") then { default: VisualsTab }}
+            <div class="tab-panel" role="tabpanel" id="settings-panel-visuals" aria-labelledby="settings-tab-visuals">
+              <VisualsTab {settings} {onchange} />
+            </div>
+          {/await}
+        {:else if activeTab === "content"}
+          {#await import("./settings/ContentTab.svelte") then { default: ContentTab }}
+            <div class="tab-panel" role="tabpanel" id="settings-panel-content" aria-labelledby="settings-tab-content">
+              <ContentTab {settings} {onchange} {previewDate} {engines} />
+            </div>
+          {/await}
+        {:else}
+          {#await import("./settings/DataTab.svelte") then { default: DataTab }}
+            <div class="tab-panel" role="tabpanel" id="settings-panel-data" aria-labelledby="settings-tab-data">
+              <DataTab {settings} {current} {onchange} {onsaveprofile} {onimport} {onexport} {onrestore} {onreset} />
+            </div>
+          {/await}
+        {/if}
+      {/key}
+
+      <footer>
+        <button type="button" onclick={close}>{t("done")}</button>
+      </footer>
     </div>
-
-    {#key openCount}
-      {#if activeTab === "visuals"}
-        <div class="tab-panel" role="tabpanel" id="settings-panel-visuals" aria-labelledby="settings-tab-visuals">
-          <VisualsTab {settings} {onchange} />
-        </div>
-      {:else if activeTab === "content"}
-        <div class="tab-panel" role="tabpanel" id="settings-panel-content" aria-labelledby="settings-tab-content">
-          <ContentTab {settings} {onchange} {previewDate} {engines} />
-        </div>
-      {:else}
-        <div class="tab-panel" role="tabpanel" id="settings-panel-data" aria-labelledby="settings-tab-data">
-          <DataTab {settings} {current} {onchange} {onsaveprofile} {onimport} {onexport} {onrestore} {onreset} />
-        </div>
-      {/if}
-    {/key}
-
-    <footer>
-      <button type="button" onclick={close}>{t("done")}</button>
-    </footer>
-  </div>
+  {/if}
 </dialog>
 
 <style>
