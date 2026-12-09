@@ -336,11 +336,20 @@ function boardIconUrls(next: Board): Set<string> {
   return urls;
 }
 
+/** Icon URLs depend only on the links' hrefs, so a rename or reorder can skip the whole scan. */
+let prunedHrefs: string | null = null;
+
 /** Drops cached icons for links that no longer exist; failures expire on the next load. */
 async function pruneBoardIcons(next: Board): Promise<void> {
+  const hrefs = [...new Set(next.groups.flatMap((group) => group.links.map((link) => link.href)))].sort().join("\n");
+  if (hrefs === prunedHrefs) return;
+
+  prunedHrefs = hrefs;
   try {
     await pruneIcons(boardIconUrls(next));
   } catch (error) {
+    // Retry the scan on the next board change rather than trusting a failed prune.
+    prunedHrefs = null;
     logger.debug("icon", "could not prune the icon cache", error);
   }
 }

@@ -15,15 +15,17 @@ export interface LinkIcon {
 /** Local fallback for a link: a title initial, or a file extension for local files. */
 export function linkIcon(title: string, href: string): LinkIcon {
   const url = parseHref(href);
-  const host =
-    url && (url.protocol === "http:" || url.protocol === "https:") ? url.hostname.replace(/^www\./, "") : undefined;
-
+  const host = hostFrom(url);
   return { label: labelFrom(title, url, host), colour: colourFrom(host ?? title), host };
 }
 
 /** Remote favicon URL; Google products get their own icons instead of the Google "G". */
 export function googleIconUrl(host: string, href: string): string {
-  const section = parseHref(href)?.pathname.split("/").filter(Boolean)[0];
+  return googleIconUrlFor(host, parseHref(href));
+}
+
+function googleIconUrlFor(host: string, url: URL | undefined): string {
+  const section = url?.pathname.split("/").filter(Boolean)[0];
   const target = section && GOOGLE_EDITOR_SECTIONS.has(section) ? `https://${host}/${section}/` : `https://${host}`;
   return `https://www.google.com/s2/favicons?sz=256&domain_url=${encodeURIComponent(target)}`;
 }
@@ -46,9 +48,11 @@ export function isGitHubHost(host: string): boolean {
  * white variant. The link's origin is kept, so local and plain-HTTP links keep their port.
  */
 export function siteIconUrls(host: string, href: string): string[] {
-  if (isGitHubHost(host)) return [GITHUB_ICON];
+  return siteIconUrlsFor(host, parseHref(href));
+}
 
-  const url = parseHref(href);
+function siteIconUrlsFor(host: string, url: URL | undefined): string[] {
+  if (isGitHubHost(host)) return [GITHUB_ICON];
   if (!url) return [];
 
   const directory = url.pathname.replace(/[^/]*$/, "");
@@ -59,23 +63,30 @@ export function siteIconUrls(host: string, href: string): string[] {
 
 /** Remote icon URLs a link can try, in fetch order; the page and cache pruning share this list. */
 export function possibleIconUrls(href: string): string[] {
-  const host = linkIcon("", href).host;
+  const url = parseHref(href);
+  const host = hostFrom(url);
   if (!host) return [];
 
   const urls = new Set<string>();
   if (isGitHubHost(host)) {
-    for (const url of siteIconUrls(host, href)) urls.add(url);
+    for (const icon of siteIconUrlsFor(host, url)) urls.add(icon);
     return [...urls];
   }
   if (isGoogleHost(host)) {
-    urls.add(googleIconUrl(host, href));
+    urls.add(googleIconUrlFor(host, url));
     urls.add(duckDuckGoIconUrl(host));
   } else {
     urls.add(duckDuckGoIconUrl(host));
-    urls.add(googleIconUrl(host, href));
+    urls.add(googleIconUrlFor(host, url));
   }
-  for (const url of siteIconUrls(host, href)) urls.add(url);
+  for (const icon of siteIconUrlsFor(host, url)) urls.add(icon);
   return [...urls];
+}
+
+function hostFrom(url: URL | undefined): string | undefined {
+  return url && (url.protocol === "http:" || url.protocol === "https:")
+    ? url.hostname.replace(/^www\./, "")
+    : undefined;
 }
 
 function parseHref(href: string): URL | undefined {
