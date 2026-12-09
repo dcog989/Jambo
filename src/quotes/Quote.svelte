@@ -96,8 +96,8 @@ function move(step: number) {
   z-index: var(--layer-widget);
   box-sizing: border-box;
   /* Prose keeps the reading column; verse grows to its longest line without breaking it. */
-  --quote-min: min(26rem, calc(100vw - 6rem));
-  --quote-max: min(34rem, calc(100vw - 6rem));
+  --quote-min: min(30rem, calc(100vw - 6rem));
+  --quote-max: min(40rem, calc(100vw - 6rem));
   width: var(--quote-min);
   padding: 0.75rem;
   border: 1px solid var(--border);
@@ -182,8 +182,8 @@ blockquote {
     position: static;
     inset: auto;
     flex: 0 0 auto;
-    --quote-min: min(26rem, 100%);
-    --quote-max: min(34rem, 100%);
+    --quote-min: min(30rem, 100%);
+    --quote-max: min(40rem, 100%);
     transform-origin: left bottom;
     pointer-events: auto;
   }
