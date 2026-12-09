@@ -1,5 +1,5 @@
 <script lang="ts">
-import { t } from "../../i18n";
+import { t, uiLocale } from "../../i18n";
 import {
   type Background,
   DAILY_SOURCES,
@@ -21,6 +21,11 @@ let periodMinutes = $state(0);
 let nasaKey = $state("");
 let imageError = $state<string | null>(null);
 let syncedBackgroundKey = "";
+
+/** Service options by their visible names, so the dropdown reads alphabetically. */
+const IMAGE_SOURCES = DAILY_SOURCES.map((source) => ({ source, label: t("dailyLabel", [t(source)]) })).sort(
+  (left, right) => left.label.localeCompare(right.label, uiLocale(), { sensitivity: "base" }),
+);
 
 /** The dropdown value: a background kind, or the image source when the kind is an image. */
 const imageType = $derived(backgroundKind(settings.background));
@@ -186,8 +191,8 @@ function setEffect(event: Event) {
       <option value="diorama">{t("diorama")}</option>
       <option value="logo">{t("jambo")}</option>
       <option value="local">{t("localImages")}</option>
-      {#each DAILY_SOURCES as source (source)}
-        <option value={source}>{t(source)}</option>
+      {#each IMAGE_SOURCES as { source, label } (source)}
+        <option value={source}>{label}</option>
       {/each}
     </select>
   </label>
