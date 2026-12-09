@@ -148,6 +148,13 @@ const searchMode = $derived(!settings.search.enabled ? "none" : (settings.search
         checked={settings.clock.face === "neon"}
         change={setClockFace}
       />
+      <Radio
+        name="clock-face"
+        value="text"
+        label={t("text")}
+        checked={settings.clock.face === "text"}
+        change={setClockFace}
+      />
     </span>
   </div>
   <div class="row">
@@ -172,7 +179,7 @@ const searchMode = $derived(!settings.search.enabled ? "none" : (settings.search
         label={t("none")}
         checked={settings.clock.seconds === "none"}
         change={setClockSeconds}
-        disabled={settings.clock.face === "none"}
+        disabled={settings.clock.face === "none" || settings.clock.face === "text"}
       />
       <Radio
         name="clock-seconds"
@@ -180,7 +187,7 @@ const searchMode = $derived(!settings.search.enabled ? "none" : (settings.search
         label={t("tick")}
         checked={settings.clock.seconds === "tick"}
         change={setClockSeconds}
-        disabled={settings.clock.face === "none"}
+        disabled={settings.clock.face === "none" || settings.clock.face === "text"}
       />
       <Radio
         name="clock-seconds"
@@ -188,7 +195,7 @@ const searchMode = $derived(!settings.search.enabled ? "none" : (settings.search
         label={t("sweep")}
         checked={settings.clock.seconds === "sweep"}
         change={setClockSeconds}
-        disabled={settings.clock.face === "none"}
+        disabled={settings.clock.face === "none" || settings.clock.face === "text"}
       />
     </span>
   </div>

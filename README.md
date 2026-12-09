@@ -22,7 +22,7 @@ A feature-packed new tab page for Firefox - choose links, groups, clocks, weathe
 
 ### Clock and weather
 
-- Analog or digital clock, or none, with adjustable size.
+- Analog, digital or spoken-text clock, or none, with adjustable size.
 - 12/24-hour time, various date formats, ticking or sweeping seconds.
 - Current weather with conditions and wind, sunrise and sunset, in °C, °F or K.
 

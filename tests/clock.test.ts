@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { defaultSettings } from "../src/model/types";
-import { clockAngles, formatDate, formatTime } from "../src/widgets/format";
+import { clockAngles, formatDate, formatTextTime, formatTime } from "../src/widgets/format";
 
 const date = new Date(2026, 11, 5, 14, 3, 9);
 
@@ -54,6 +54,44 @@ describe("formatDate", () => {
     const german = formatDate(date, "dmy", "de-DE");
     expect(german).toMatch(/^5 .+ 2026$/);
     expect(german).not.toContain("Dec");
+  });
+});
+
+describe("formatTextTime", () => {
+  const textTime = (hour: number, minute: number) => {
+    const { head, tail } = formatTextTime(new Date(2026, 11, 5, hour, minute));
+    return `${head} ${tail}`;
+  };
+
+  it("puts the minutes and the hour on separate lines", () => {
+    expect(formatTextTime(new Date(2026, 11, 5, 16, 35))).toEqual({
+      head: "twenty-five",
+      tail: "to five",
+    });
+    expect(formatTextTime(new Date(2026, 11, 5, 14, 5))).toEqual({ head: "five", tail: "past two" });
+    expect(formatTextTime(new Date(2026, 11, 5, 14, 0))).toEqual({ head: "two", tail: "o'clock" });
+  });
+
+  it("spells the time in words", () => {
+    expect(textTime(14, 5)).toBe("five past two");
+    expect(textTime(14, 0)).toBe("two o'clock");
+    expect(textTime(14, 30)).toBe("half past two");
+    expect(textTime(14, 45)).toBe("quarter to three");
+  });
+
+  it("rounds to the nearest five minutes", () => {
+    expect(textTime(14, 2)).toBe("two o'clock");
+    expect(textTime(14, 3)).toBe("five past two");
+    expect(textTime(14, 58)).toBe("three o'clock");
+  });
+
+  it("crosses midnight and noon", () => {
+    expect(textTime(23, 50)).toBe("ten to twelve");
+    expect(textTime(23, 59)).toBe("midnight");
+    expect(textTime(0, 0)).toBe("midnight");
+    expect(textTime(12, 0)).toBe("midday");
+    expect(textTime(7, 10)).toBe("ten past seven");
+    expect(textTime(18, 20)).toBe("twenty past six");
   });
 });
 

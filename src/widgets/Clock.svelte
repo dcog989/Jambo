@@ -3,7 +3,7 @@ import { parseHex, widgetStyle } from "../contrast/apca";
 import { t } from "../i18n";
 import type { ClockSettings } from "../model/types";
 import { onVisibilityChange } from "../platform/visibility";
-import { clockAngles, formatDate, formatTime } from "./format";
+import { clockAngles, formatDate, formatTextTime, formatTime } from "./format";
 
 let { settings, background }: { settings: ClockSettings; background: string } = $props();
 
@@ -18,11 +18,14 @@ const SMOOTH_FRAME_MS = 1000 / 60;
 const sweep = $derived(settings.seconds === "sweep" && settings.face === "analog");
 const visible = $derived(settings.face !== "none" || settings.date !== "none");
 /** Sweeping hands repaint every frame; a ticking clock only needs the next second or minute boundary. */
-const period = $derived(settings.face !== "none" && settings.seconds !== "none" ? 1000 : 60000);
+const period = $derived(
+  settings.face !== "none" && settings.face !== "text" && settings.seconds !== "none" ? 1000 : 60000,
+);
 const angles = $derived(clockAngles(now, sweep));
 /** Sweeping hands repaint per frame; the text only needs the whole second. */
 const tick = $derived(new Date(Math.floor(now.getTime() / 1000) * 1000));
 const time = $derived(formatTime(tick, settings));
+const words = $derived(formatTextTime(tick));
 const date = $derived(settings.date !== "none" ? formatDate(tick, settings.date) : "");
 const style = $derived(`--flicker-duration: ${NEON_FLICKER_MS}ms; ${widgetStyle(parseHex(background), 60)}`);
 
@@ -179,6 +182,11 @@ $effect(() => {
   <aside class="widget clock" class:neon-face={settings.face === "neon"} aria-label={t("clock")} {style} tabindex="0">
     {#if settings.face === "digital"}
       <div class="time">{time}</div>
+    {:else if settings.face === "text"}
+      <div class="time words">
+        <span>{words.head}</span>
+        <span>{words.tail}</span>
+      </div>
     {:else if settings.face === "neon"}
       <div class="time neon" class:flicker role="img" aria-label={time}>
         <span>{@render neonDigits(neon.hour)}</span>
@@ -267,6 +275,16 @@ $effect(() => {
   font-weight: 300;
   letter-spacing: 0.02em;
   line-height: 1.1;
+}
+
+.words {
+  font-size: 1.9em;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+.words span {
+  display: block;
 }
 
 .neon {

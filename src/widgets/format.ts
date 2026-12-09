@@ -122,6 +122,75 @@ export function formatDate(date: Date, format: DateFormat, locale = uiLocale()):
   return `${weekday} ${day}`;
 }
 
+const HOUR_WORDS = [
+  "twelve",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+  "eleven",
+] as const;
+
+const MINUTE_STEP = 5;
+
+export interface TextTime {
+  /** The first line: the minute words, or the hour for o'clock. */
+  head: string;
+  /** The second line: "past four", "to five" or "o'clock". */
+  tail: string;
+}
+
+/** Spoken clock rounds to the nearest five minutes, so "five past two" covers 2:03 to 2:07. */
+export function formatTextTime(date: Date): TextTime {
+  let hour = date.getHours();
+  let minutes = Math.round(date.getMinutes() / MINUTE_STEP) * MINUTE_STEP;
+  if (minutes === 60) {
+    minutes = 0;
+    hour = (hour + 1) % 24;
+  }
+
+  const current = HOUR_WORDS[hour % 12];
+  const next = HOUR_WORDS[(hour + 1) % 12];
+  return spokenTime(hour, minutes, current, next);
+}
+
+function spokenTime(hour: number, minutes: number, current: string, next: string): TextTime {
+  switch (minutes) {
+    case 0:
+      if (hour === 12) return { head: "midday", tail: "" };
+      if (hour === 0) return { head: "midnight", tail: "" };
+      return { head: current, tail: "o'clock" };
+    case 5:
+      return { head: "five", tail: `past ${current}` };
+    case 10:
+      return { head: "ten", tail: `past ${current}` };
+    case 15:
+      return { head: "quarter", tail: `past ${current}` };
+    case 20:
+      return { head: "twenty", tail: `past ${current}` };
+    case 25:
+      return { head: "twenty-five", tail: `past ${current}` };
+    case 30:
+      return { head: "half", tail: `past ${current}` };
+    case 35:
+      return { head: "twenty-five", tail: `to ${next}` };
+    case 40:
+      return { head: "twenty", tail: `to ${next}` };
+    case 45:
+      return { head: "quarter", tail: `to ${next}` };
+    case 50:
+      return { head: "ten", tail: `to ${next}` };
+    default:
+      return { head: "five", tail: `to ${next}` };
+  }
+}
+
 export function clockAngles(date: Date, sweep = false): ClockAngles {
   const second = date.getSeconds() + (sweep ? date.getMilliseconds() / 1000 : 0);
   const minute = date.getMinutes() + second / 60;
