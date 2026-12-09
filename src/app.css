@@ -25,6 +25,8 @@
   --button-min-width: 7rem;
   --shadow-large: 0 6px 18px rgba(0, 0, 0, 0.35);
   --fade-duration: 300ms;
+  /* Content fades in once the first storage read lands, so it can be quicker than an icon cross-fade. */
+  --fade-in-duration: 100ms;
   --hover-duration: 150ms;
   /* Firefox's menu text size, shared by the settings panel, its menus and dialogs. */
   --font-small: 0.8125rem;
@@ -56,7 +58,7 @@ body {
 }
 
 .fade-in {
-  animation: fade-in var(--fade-duration) ease;
+  animation: fade-in var(--fade-in-duration) ease;
 }
 
 button,
