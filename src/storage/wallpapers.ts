@@ -108,12 +108,78 @@ export function getWallpaper(id: string): Promise<WallpaperRecord | undefined> {
   return run(WALLPAPER_STORE, "readonly", (store) => store.get(id)) as Promise<WallpaperRecord | undefined>;
 }
 
-export function deleteWallpaper(id: string): Promise<undefined> {
-  return run(WALLPAPER_STORE, "readwrite", (store) => store.delete(id)) as Promise<undefined>;
+export async function deleteWallpaper(id: string): Promise<undefined> {
+  const deleted = (await run(WALLPAPER_STORE, "readwrite", (store) => store.delete(id))) as undefined;
+  forgetWallpaperSample(id);
+  return deleted;
 }
 
-export function clearWallpapers(): Promise<undefined> {
-  return run(WALLPAPER_STORE, "readwrite", (store) => store.clear()) as Promise<undefined>;
+export async function clearWallpapers(): Promise<undefined> {
+  const cleared = (await run(WALLPAPER_STORE, "readwrite", (store) => store.clear())) as undefined;
+  clearWallpaperSamples();
+  return cleared;
+}
+
+/** Sampled widget colours by wallpaper id then region; synchronous so the first frame can use them. */
+const SAMPLE_KEY = "jambo.wallpaperSamples";
+
+type SampleCache = Record<string, Record<string, string>>;
+
+export function cachedWallpaperSample(id: string, region: string): string | undefined {
+  return readSamples()[id]?.[region];
+}
+
+export function rememberWallpaperSample(id: string, region: string, colour: string): void {
+  const samples = readSamples();
+  const colours = samples[id] ?? {};
+  colours[region] = colour;
+  samples[id] = colours;
+  writeSamples(samples);
+}
+
+export function forgetWallpaperSample(id: string): void {
+  const samples = readSamples();
+  if (!(id in samples)) return;
+  delete samples[id];
+  writeSamples(samples);
+}
+
+function clearWallpaperSamples(): void {
+  try {
+    globalThis.localStorage?.removeItem(SAMPLE_KEY);
+  } catch {
+    // Best effort: the next sample simply decodes again.
+  }
+}
+
+function readSamples(): SampleCache {
+  try {
+    const raw = globalThis.localStorage?.getItem(SAMPLE_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed)) return {};
+
+    const samples: SampleCache = {};
+    for (const [id, regions] of Object.entries(parsed)) {
+      if (!isRecord(regions)) continue;
+      const colours: Record<string, string> = {};
+      for (const [region, colour] of Object.entries(regions)) {
+        if (typeof colour === "string") colours[region] = colour;
+      }
+      if (Object.keys(colours).length > 0) samples[id] = colours;
+    }
+    return samples;
+  } catch {
+    return {};
+  }
+}
+
+function writeSamples(samples: SampleCache): void {
+  try {
+    globalThis.localStorage?.setItem(SAMPLE_KEY, JSON.stringify(samples));
+  } catch {
+    // Best effort: a missing sample only costs one extra decode.
+  }
 }
 
 export async function putIcon(record: IconRecord): Promise<IDBValidKey> {
@@ -173,4 +239,8 @@ export async function newestCached(urls: string[]): Promise<WallpaperRecord | nu
     if (record && (!newest || record.fetchedAt > newest.fetchedAt)) newest = record;
   }
   return newest;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

@@ -1,11 +1,16 @@
 <script lang="ts">
 import { onDestroy } from "svelte";
-import type { SampleRegion, WallpaperSample } from "../contrast/sample";
-import { sampleWallpaper } from "../contrast/sample";
+import { regionKey, type SampleRegion, sampleWallpaper, type WallpaperSample } from "../contrast/sample";
 import type { Background, DailyBackground } from "../model/types";
 import { logger } from "../platform/log";
 import type { WallpaperRecord } from "../storage/wallpapers";
-import { getWallpaper, newestCached, putWallpaper } from "../storage/wallpapers";
+import {
+  cachedWallpaperSample,
+  getWallpaper,
+  newestCached,
+  putWallpaper,
+  rememberWallpaperSample,
+} from "../storage/wallpapers";
 import { DAILY_REFRESH_MS, fetchDaily } from "./daily";
 import { nextRotationDelay, wallpaperIndex } from "./wallpaper";
 
@@ -122,11 +127,21 @@ async function display(record: WallpaperRecord, area: SampleRegion, cancelled: (
     shownKey = key;
   }
 
+  // A remembered colour skips the second decode of the same image on the next new tab.
+  const region = regionKey(area);
+  const remembered = cachedWallpaperSample(record.id, region);
+  if (remembered) {
+    onsample({ widgets: remembered });
+    return;
+  }
+
   const sample = await sampleWallpaper(record.blob, area).catch((error) => {
     logger.debug("background", "wallpaper sample failed", error);
     return null;
   });
-  if (!cancelled()) onsample(sample);
+  if (cancelled() || !sample) return;
+  onsample(sample);
+  rememberWallpaperSample(record.id, region, sample.widgets);
 }
 
 /** Decodes first, then stacks the image over the current one to fade in. */

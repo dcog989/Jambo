@@ -12,6 +12,11 @@ export interface SampleRegion {
   height: number;
 }
 
+/** Stable key for a region, so a cached colour can be reused for the same corner. */
+export function regionKey(region: SampleRegion): string {
+  return `${region.x},${region.y},${region.width},${region.height}`;
+}
+
 export type WidgetCorner = "bottomLeft" | "bottomRight" | "topRight";
 
 const SAMPLE_SIZE = 64;
