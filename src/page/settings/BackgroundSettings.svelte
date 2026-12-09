@@ -188,13 +188,13 @@ function setEffect(event: Event) {
   </div>
   <label class="row">
     <span>{t("ambientEffect")}</span>
-    <select disabled={settings.background.type === "diorama"} onchange={setEffect}>
-      <option value="none" selected={settings.effect === "none"}>{t("none")}</option>
-      <option value="matrix" selected={settings.effect === "matrix"}>{t("matrix")}</option>
-      <option value="dust" selected={settings.effect === "dust"}>{t("dust")}</option>
-      <option value="rain" selected={settings.effect === "rain"}>{t("rain")}</option>
-      <option value="snow" selected={settings.effect === "snow"}>{t("snow")}</option>
-      <option value="spotlights" selected={settings.effect === "spotlights"}>{t("spotlights")}</option>
+    <select value={settings.effect} disabled={settings.background.type === "diorama"} onchange={setEffect}>
+      <option value="none">{t("none")}</option>
+      <option value="matrix">{t("matrix")}</option>
+      <option value="dust">{t("dust")}</option>
+      <option value="rain">{t("rain")}</option>
+      <option value="snow">{t("snow")}</option>
+      <option value="spotlights">{t("spotlights")}</option>
     </select>
   </label>
   {#if settings.background.type === "diorama"}
@@ -210,7 +210,7 @@ function setEffect(event: Event) {
       </span>
       <label class="file-action">
         {t("addImages")}
-        <input class="file" type="file" accept="image/*" multiple onchange={useLocalFiles}>
+        <input type="file" accept="image/*" multiple onchange={useLocalFiles}>
       </label>
     </div>
     <label class="row">

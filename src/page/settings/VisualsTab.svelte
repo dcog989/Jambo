@@ -179,9 +179,9 @@ function revealSteps(value: number): number[] {
   </div>
   <label class="row">
     <span>{t("sortLinks")}</span>
-    <select onchange={setSort}>
+    <select value={settings.sort} onchange={setSort}>
       {#each SORT_OPTIONS as option (option.mode)}
-        <option value={option.mode} selected={settings.sort === option.mode}>{t(option.label)}</option>
+        <option value={option.mode}>{t(option.label)}</option>
       {/each}
     </select>
   </label>
@@ -264,9 +264,9 @@ function revealSteps(value: number): number[] {
   {#each SORTED_REVEAL_ROWS as row (row.key)}
     <label class="row">
       <span>{t(row.label)}</span>
-      <select onchange={(event) => setReveal(row.key, event)}>
+      <select value={settings.reveal[row.key]} onchange={(event) => setReveal(row.key, event)}>
         {#each revealSteps(settings.reveal[row.key]) as step}
-          <option value={step} selected={settings.reveal[row.key] === step}>{Math.round(step * 100)}%</option>
+          <option value={step}>{Math.round(step * 100)}%</option>
         {/each}
       </select>
     </label>

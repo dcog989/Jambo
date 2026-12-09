@@ -100,6 +100,13 @@ function setSearchSize(event: Event) {
   const size = Number((event.currentTarget as HTMLInputElement).value);
   onchange({ ...settings, search: { ...settings.search, size } }, false);
 }
+
+/** Saves the value a slider moved to on release; dragging only updates the preview. */
+function commit() {
+  onchange({ ...settings });
+}
+
+const searchMode = $derived(!settings.search.enabled ? "none" : (settings.search.engine ?? "default"));
 </script>
 
 <fieldset>
@@ -188,10 +195,10 @@ function setSearchSize(event: Event) {
   </div>
   <label class="row">
     <span>{t("date")}</span>
-    <select onchange={setDateFormat}>
-      <option value="none" selected={settings.clock.date === "none"}>{t("none")}</option>
+    <select value={settings.clock.date} onchange={setDateFormat}>
+      <option value="none">{t("none")}</option>
       {#each DATE_FORMATS as format (format)}
-        <option value={format} selected={settings.clock.date === format}>{dateFormatLabel(format)}</option>
+        <option value={format}>{dateFormatLabel(format)}</option>
       {/each}
     </select>
   </label>
@@ -206,7 +213,7 @@ function setSearchSize(event: Event) {
       value={settings.clock.size}
       aria-label={t("size")}
       oninput={(event) => setClock("size", Number((event.currentTarget as HTMLInputElement).value), false)}
-      onchange={() => onchange({ ...settings })}
+      onchange={commit}
     >
     <output for="clock-size">{Math.round(settings.clock.size * 100)}%</output>
   </label>
@@ -216,20 +223,19 @@ function setSearchSize(event: Event) {
 
 <fieldset>
   <legend>{t("search")}</legend>
-  <select aria-label={t("search")} onchange={setSearchMode}>
-    <option value="none" selected={!settings.search.enabled}>{t("none")}</option>
-    <option value="default" selected={settings.search.enabled && !settings.search.engine}>
-      {t("defaultSearchEngine")}
-    </option>
-    {#if settings.search.engine && !engines.some((engine) => engine.name === settings.search.engine)}
-      <option value={settings.search.engine} selected>{settings.search.engine}</option>
-    {/if}
-    {#each engines as engine (engine.name)}
-      <option value={engine.name} selected={settings.search.enabled && settings.search.engine === engine.name}>
-        {engine.name}
-      </option>
-    {/each}
-  </select>
+  <label class="row">
+    <span>{t("searchEngine")}</span>
+    <select value={searchMode} onchange={setSearchMode}>
+      <option value="none">{t("none")}</option>
+      <option value="default">{t("defaultSearchEngine")}</option>
+      {#if settings.search.engine && !engines.some((engine) => engine.name === settings.search.engine)}
+        <option value={settings.search.engine}>{settings.search.engine}</option>
+      {/if}
+      {#each engines as engine (engine.name)}
+        <option value={engine.name}>{engine.name}</option>
+      {/each}
+    </select>
+  </label>
   <label class="row">
     <span>{t("size")}</span>
     <input
@@ -241,7 +247,7 @@ function setSearchSize(event: Event) {
       value={settings.search.size}
       aria-label={t("size")}
       oninput={setSearchSize}
-      onchange={() => onchange({ ...settings })}
+      onchange={commit}
     >
     <output for="search-size">{Math.round(settings.search.size * 100)}%</output>
   </label>

@@ -74,6 +74,11 @@ function setOutlookDays(event: Event) {
   setWeather({ outlookDays: Number((event.currentTarget as HTMLInputElement).value) }, false);
 }
 
+/** Saves the value a slider moved to on release; dragging only updates the preview. */
+function commit() {
+  onchange({ ...settings });
+}
+
 function setWeatherLink(event: Event) {
   const input = event.currentTarget as HTMLInputElement;
   weatherError = null;
@@ -133,20 +138,20 @@ function setWeatherLink(event: Event) {
   </div>
   <label class="row">
     <span>{t("windSpeed")}</span>
-    <select onchange={setWindDisplay}>
-      <option value="off" selected={settings.weather.wind === "off"}>{t("windOff")}</option>
-      <option value="strong" selected={settings.weather.wind === "strong"}>{t("windStrong")}</option>
-      <option value="always" selected={settings.weather.wind === "always"}>{t("windAlways")}</option>
+    <select value={settings.weather.wind} onchange={setWindDisplay}>
+      <option value="off">{t("windOff")}</option>
+      <option value="strong">{t("windStrong")}</option>
+      <option value="always">{t("windAlways")}</option>
     </select>
   </label>
   <label class="row">
     <span>{t("windUnit")}</span>
-    <select onchange={setWindUnit}>
-      <option value="auto" selected={settings.weather.windUnit === "auto"}>{t("windAuto")}</option>
-      <option value="kmh" selected={settings.weather.windUnit === "kmh"}>km/h</option>
-      <option value="mph" selected={settings.weather.windUnit === "mph"}>mph</option>
-      <option value="ms" selected={settings.weather.windUnit === "ms"}>m/s</option>
-      <option value="kn" selected={settings.weather.windUnit === "kn"}>kn</option>
+    <select value={settings.weather.windUnit} onchange={setWindUnit}>
+      <option value="auto">{t("windAuto")}</option>
+      <option value="kmh">km/h</option>
+      <option value="mph">mph</option>
+      <option value="ms">m/s</option>
+      <option value="kn">kn</option>
     </select>
   </label>
   <label class="row">
@@ -168,7 +173,7 @@ function setWeatherLink(event: Event) {
       value={settings.weather.outlookDays}
       aria-label={t("outlookDays")}
       oninput={setOutlookDays}
-      onchange={() => onchange({ ...settings })}
+      onchange={commit}
     >
     <output for="weather-outlook">{settings.weather.outlookDays || t("none")}</output>
   </label>
@@ -216,7 +221,7 @@ function setWeatherLink(event: Event) {
       value={settings.weather.size}
       aria-label={t("size")}
       oninput={(event) => setWeather({ size: Number((event.currentTarget as HTMLInputElement).value) }, false)}
-      onchange={() => onchange({ ...settings })}
+      onchange={commit}
     >
     <output for="weather-size">{Math.round(settings.weather.size * 100)}%</output>
   </label>
