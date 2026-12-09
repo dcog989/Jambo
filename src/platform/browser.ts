@@ -2,6 +2,7 @@ import { DAILY_ORIGINS } from "../bg/daily";
 import type { BookmarkNode } from "../import/bookmarks";
 import type { Background, DailySource, Profiles, Settings } from "../model/types";
 import type { StorageArea } from "../storage/area";
+import { browserApi } from "./browser-api";
 import { logger } from "./log";
 import { MemoryStorage } from "./memory";
 
@@ -42,13 +43,13 @@ const ICON_DATA = "browsingActivity";
 
 /** Firefox exposes `browser` in extension pages; `vite dev` has no extension API. */
 export function pageStorage(): StorageArea {
-  const api = (globalThis as { browser?: BrowserApi }).browser;
+  const api = browserApi<BrowserApi>();
   return api?.storage?.local ?? new MemoryStorage();
 }
 
 /** Calls `listener` when another tab changes extension storage. Returns an unsubscribe function. */
 export function onStorageChanged(listener: (changes: Record<string, StorageChange>) => void): () => void {
-  const onChanged = (globalThis as { browser?: BrowserApi }).browser?.storage?.onChanged;
+  const onChanged = browserApi<BrowserApi>()?.storage?.onChanged;
   if (!onChanged) return () => {};
 
   const wrapped = (changes: Record<string, StorageChange>, areaName: string) => {
@@ -60,7 +61,7 @@ export function onStorageChanged(listener: (changes: Record<string, StorageChang
 
 /** Must be called from a user gesture; returns false when the user declines. */
 export async function requestWeatherAccess(): Promise<boolean> {
-  const api = (globalThis as { browser?: BrowserApi }).browser;
+  const api = browserApi<BrowserApi>();
   if (!api?.permissions) return true;
 
   try {
@@ -73,7 +74,7 @@ export async function requestWeatherAccess(): Promise<boolean> {
 
 /** Requests access to a daily picture service, from the settings change that selects it. */
 export async function requestDailyAccess(source: DailySource): Promise<boolean> {
-  const api = (globalThis as { browser?: BrowserApi }).browser;
+  const api = browserApi<BrowserApi>();
   if (!api?.permissions) return true;
 
   try {
@@ -113,7 +114,7 @@ function backgroundOrigins(background: Background): string[] {
 
 /** Releases hosts the new settings and no saved profile still use. */
 export async function releaseUnusedAccess(previous: Settings, next: Settings, profiles: Profiles = {}): Promise<void> {
-  const api = (globalThis as { browser?: BrowserApi }).browser;
+  const api = browserApi<BrowserApi>();
   if (!api?.permissions) return;
 
   const keep = new Set(settingsOrigins(next));
@@ -133,7 +134,7 @@ export async function releaseUnusedAccess(previous: Settings, next: Settings, pr
 
 /** Revokes optional hosts and icon consent; used by Reset, which keeps no settings. */
 export async function releaseAllAccess(): Promise<void> {
-  const api = (globalThis as { browser?: BrowserApi }).browser;
+  const api = browserApi<BrowserApi>();
   if (!api?.permissions) return;
 
   try {
@@ -146,7 +147,7 @@ export async function releaseAllAccess(): Promise<void> {
 
 /** Requests consent to send link domains to remote icon services; must be called from a user gesture. */
 export async function requestIconAccess(): Promise<boolean> {
-  const api = (globalThis as { browser?: BrowserApi }).browser;
+  const api = browserApi<BrowserApi>();
   if (!api?.permissions) return true;
 
   try {
@@ -158,7 +159,7 @@ export async function requestIconAccess(): Promise<boolean> {
 }
 
 export async function hasIconAccess(): Promise<boolean> {
-  const api = (globalThis as { browser?: BrowserApi }).browser;
+  const api = browserApi<BrowserApi>();
   if (!api?.permissions) return true;
 
   try {
@@ -172,7 +173,7 @@ export async function hasIconAccess(): Promise<boolean> {
 }
 
 export async function releaseIconAccess(): Promise<void> {
-  const api = (globalThis as { browser?: BrowserApi }).browser;
+  const api = browserApi<BrowserApi>();
   if (!api?.permissions) return;
 
   try {
@@ -184,7 +185,7 @@ export async function releaseIconAccess(): Promise<void> {
 
 /** Must be called from a user gesture; returns false when the user declines. */
 export async function requestBookmarkAccess(): Promise<boolean> {
-  const api = (globalThis as { browser?: BrowserApi }).browser;
+  const api = browserApi<BrowserApi>();
   if (!api?.permissions) return true;
 
   try {
@@ -196,7 +197,7 @@ export async function requestBookmarkAccess(): Promise<boolean> {
 }
 
 export async function readBookmarks(): Promise<BookmarkNode[]> {
-  const api = (globalThis as { browser?: BrowserApi }).browser;
+  const api = browserApi<BrowserApi>();
   if (!api?.bookmarks) return [];
   return api.bookmarks.getTree();
 }

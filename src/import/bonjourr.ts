@@ -1,4 +1,5 @@
-import { type ImportFolder, pathSegment } from "./bookmarks";
+import { isRecord } from "../model/value";
+import { type ImportFolder, PATH_SEPARATOR, pathSegment } from "./bookmarks";
 
 interface FolderRecord {
   parent: string;
@@ -75,7 +76,7 @@ function folderPath(id: string, folders: Map<string, FolderRecord>): string {
     current = folders.has(folder.parent) ? folder.parent : undefined;
   }
 
-  return titles.join(" / ") || id;
+  return titles.join(PATH_SEPARATOR) || id;
 }
 
 function groupNames(data: Record<string, unknown>): string[] {
@@ -86,8 +87,4 @@ function groupNames(data: Record<string, unknown>): string[] {
 
 function position(value: Record<string, unknown>): number {
   return typeof value.order === "number" && Number.isFinite(value.order) ? value.order : Number.MAX_SAFE_INTEGER;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

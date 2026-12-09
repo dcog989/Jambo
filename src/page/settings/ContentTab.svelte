@@ -15,6 +15,7 @@ import {
 } from "../../model/types";
 import type { SearchEngine } from "../../search/engines";
 import { formatDate } from "../../widgets/format";
+import { commitChange, type SettingsChange } from "./change";
 import Radio from "./Radio.svelte";
 import WeatherSettings from "./WeatherSettings.svelte";
 
@@ -40,7 +41,7 @@ let {
   engines,
 }: {
   settings: Settings;
-  onchange: (next: Settings, persist?: boolean) => void;
+  onchange: SettingsChange;
   previewDate: Date;
   engines: SearchEngine[];
 } = $props();
@@ -102,9 +103,7 @@ function setSearchSize(event: Event) {
 }
 
 /** Saves the value a slider moved to on release; dragging only updates the preview. */
-function commit() {
-  onchange({ ...settings });
-}
+const commit = () => commitChange(settings, onchange);
 
 const searchMode = $derived(!settings.search.enabled ? "none" : (settings.search.engine ?? "default"));
 </script>

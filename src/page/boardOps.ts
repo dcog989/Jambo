@@ -1,4 +1,4 @@
-import type { Board, Group } from "../model/types";
+import type { Board, Group, Link } from "../model/types";
 import { parseLink } from "../model/validate";
 
 export function addGroup(board: Board, name: string): Board {
@@ -50,32 +50,28 @@ export function addLink(board: Board, groupId: string, title: string, href: stri
   };
 }
 
-export function updateLink(board: Board, groupId: string, linkId: string, title: string, href: string): Board {
+/** Applies a patch to one link; the fields that are not patched, including any custom icon, survive. */
+function patchLink(board: Board, groupId: string, linkId: string, patch: Partial<Link>): Board {
   return {
     groups: board.groups.map((group) => {
       if (group.id !== groupId) return group;
       return {
         ...group,
-        // The existing fields, including any custom icon, survive a title or address edit.
         links: group.links.map((existing) =>
-          existing.id === linkId ? parseLink({ ...existing, title, href }) : existing,
+          existing.id === linkId ? parseLink({ ...existing, ...patch }) : existing,
         ),
       };
     }),
   };
 }
 
+export function updateLink(board: Board, groupId: string, linkId: string, title: string, href: string): Board {
+  return patchLink(board, groupId, linkId, { title, href });
+}
+
 /** Sets or clears a link's pasted SVG icon. */
 export function setLinkIcon(board: Board, groupId: string, linkId: string, icon: string | undefined): Board {
-  return {
-    groups: board.groups.map((group) => {
-      if (group.id !== groupId) return group;
-      return {
-        ...group,
-        links: group.links.map((existing) => (existing.id === linkId ? parseLink({ ...existing, icon }) : existing)),
-      };
-    }),
-  };
+  return patchLink(board, groupId, linkId, { icon });
 }
 
 export function removeLink(board: Board, groupId: string, linkId: string): Board {

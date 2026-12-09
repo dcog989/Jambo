@@ -9,7 +9,7 @@ import { parseBackup } from "../../model/validate";
 import { requestIconAccess, requestSettingsAccess } from "../../platform/browser";
 import { downloadJson } from "../../platform/download";
 import { clearLog, logFilename, logger, readLog } from "../../platform/log";
-import { clearIconCache } from "../../storage/wallpapers";
+import { clearIconCache } from "../../storage/icons";
 
 let {
   settings,

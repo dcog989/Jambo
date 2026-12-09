@@ -1,4 +1,5 @@
 import { parseHex, type Rgb } from "../contrast/apca";
+import { type Precipitation, weatherLook } from "../model/weather";
 import type { SkyPosition } from "./solar";
 
 /** Fraction of the view height where the ground meets the sky. */
@@ -39,16 +40,7 @@ export interface SceneState {
   fogColour: string;
 }
 
-export type Precipitation = "none" | "drizzle" | "rain" | "showers" | "storm";
-
-export interface WeatherLook {
-  cloud: number;
-  rain: Precipitation;
-  snow: boolean;
-  fog: number;
-}
-
-const CLEAR: WeatherLook = { cloud: 0, rain: "none", snow: false, fog: 0 };
+export type { Precipitation };
 
 /** Deep slate the puffs darken towards as the rain gets heavier. */
 const STORM_CLOUD = "#121821";
@@ -77,22 +69,6 @@ const CLOUD_EXTRA: Record<Precipitation, number> = {
 
 /** Slots the scene can draw; the weather never asks for more. */
 const CLOUD_SLOTS = 9;
-
-/** Maps Open-Meteo's WMO codes to what the diorama draws. */
-export function weatherLook(code: number | undefined): WeatherLook {
-  if (code === undefined || code === 0) return CLEAR;
-  if (code === 1) return { ...CLEAR, cloud: 0.2 };
-  if (code === 2) return { ...CLEAR, cloud: 0.45 };
-  if (code === 3) return { ...CLEAR, cloud: 0.9 };
-  if (code === 45 || code === 48) return { ...CLEAR, cloud: 0.55, fog: code === 48 ? 1 : 0.85 };
-  if (code >= 51 && code <= 57) return { ...CLEAR, cloud: 0.85, rain: "drizzle" };
-  if (code >= 61 && code <= 67) return { ...CLEAR, cloud: 0.95, rain: "rain" };
-  if (code >= 71 && code <= 77) return { ...CLEAR, cloud: 0.9, snow: true };
-  if (code >= 80 && code <= 82) return { ...CLEAR, cloud: 0.75, rain: "showers" };
-  if (code === 85 || code === 86) return { ...CLEAR, cloud: 0.8, snow: true };
-  if (code >= 95) return { ...CLEAR, cloud: 1, rain: "storm" };
-  return CLEAR;
-}
 
 interface SkyStop {
   elevation: number;

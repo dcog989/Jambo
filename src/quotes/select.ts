@@ -1,6 +1,5 @@
+import { LOCAL_KEYS, readLocal, writeLocal } from "../platform/local";
 import type { Quote } from "./corpus";
-
-const LAST_KEY = "jambo.quote.last";
 
 /** Random quote from the loaded pool, avoiding the previous one when possible. */
 export function pickQuote(pool: Quote[], lastId: string | null, random = Math.random): Quote | null {
@@ -21,17 +20,9 @@ export function stepQuote(pool: Quote[], id: string | null, step: number): Quote
 }
 
 export function readLastQuote(): string | null {
-  try {
-    return globalThis.localStorage?.getItem(LAST_KEY) ?? null;
-  } catch {
-    return null;
-  }
+  return readLocal(LOCAL_KEYS.quoteLast);
 }
 
 export function rememberQuote(id: string): void {
-  try {
-    globalThis.localStorage?.setItem(LAST_KEY, id);
-  } catch {
-    return;
-  }
+  writeLocal(LOCAL_KEYS.quoteLast, id);
 }

@@ -19,7 +19,7 @@ function rootPixels(): number {
 }
 
 /** Device pixels for an icon rendered at `rem` rem at the display's current scale. */
-export function iconPixels(rem: number): number {
+function iconPixels(rem: number): number {
   return Math.ceil(rem * 0.75 * rootPixels() * Math.min(MAX_DPR, globalThis.devicePixelRatio || 1));
 }
 

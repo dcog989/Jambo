@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { WallpaperSample } from "../contrast/sample";
+import { onVisibilityChange } from "../platform/visibility";
 import {
   BILLOWY_CLOUD,
   type CloudShape,
@@ -12,6 +13,7 @@ import {
   STRETCH_CLOUD,
   WIDE_CLOUD,
 } from "./clouds";
+import { PREVIEW_LOCATION, ScenePreviewState } from "./preview.svelte.js";
 import { HORIZON, sceneState, VIEW_HEIGHT, VIEW_WIDTH } from "./scene";
 import { clockMoon, clockPosition, moonPhase, moonPosition, solarPosition } from "./solar";
 import { crestY, GROUND_CREST, TREES } from "./trees";
@@ -20,20 +22,6 @@ const MINUTE_MS = 60_000;
 const MOON_RADIUS = 15;
 const STAR_COUNT = 54;
 const STAR_FIELD_HEIGHT = 340;
-/** Preview starts from London when no weather city is set, so a chosen date moves the sun. */
-const PREVIEW_LOCATION = { latitude: 51.5, longitude: -0.13 };
-const PREVIEW_WEATHER = [
-  { code: 0, label: "Clear" },
-  { code: 1, label: "Mainly clear" },
-  { code: 2, label: "Partly cloudy" },
-  { code: 3, label: "Overcast" },
-  { code: 45, label: "Fog" },
-  { code: 51, label: "Drizzle" },
-  { code: 61, label: "Rain" },
-  { code: 71, label: "Snow" },
-  { code: 80, label: "Showers" },
-  { code: 95, label: "Storm" },
-];
 
 interface Star {
   x: number;
@@ -111,25 +99,21 @@ let {
 
 let at = $state(new Date());
 let reduced = $state(false);
-/** Dev-only overrides; null follows the real clock and weather. */
-let previewMinutes = $state<number | null>(null);
-let previewCode = $state<number | null>(null);
-let previewWind = $state<number | null>(null);
+const preview = new ScenePreviewState();
 
 const dev = import.meta.env.DEV;
-const previewing = $derived(previewMinutes !== null);
+const previewing = $derived(preview.minutes !== null);
 const liveMinutes = $derived(at.getHours() * 60 + at.getMinutes());
-const shownMinutes = $derived(previewMinutes ?? liveMinutes);
-const shownCode = $derived(previewCode ?? code);
-const shownWind = $derived(previewWind ?? wind ?? 0);
+const shownCode = $derived(preview.code ?? code);
+const shownWind = $derived(preview.wind ?? wind ?? 0);
 /** Seconds for a cloud to cross the wrap path. */
 const cloudDuration = $derived(CLOUD_TRAVEL / cloudSpeed(shownWind));
 
 const scene = $derived.by(() => {
   const when =
-    previewMinutes === null
+    preview.minutes === null
       ? at
-      : new Date(at.getFullYear(), at.getMonth(), at.getDate(), Math.floor(previewMinutes / 60), previewMinutes % 60);
+      : new Date(at.getFullYear(), at.getMonth(), at.getDate(), Math.floor(preview.minutes / 60), preview.minutes % 60);
   const previewLatitude = previewing && dev ? PREVIEW_LOCATION.latitude : undefined;
   const previewLongitude = previewing && dev ? PREVIEW_LOCATION.longitude : undefined;
   const latitudeUsed = latitude ?? previewLatitude;
@@ -211,22 +195,26 @@ $effect(() => {
     );
   };
 
-  const onVisibility = () => {
-    if (document.visibilityState === "visible") {
-      at = new Date();
-      schedule();
-    } else if (timer !== undefined) {
-      clearTimeout(timer);
-      timer = undefined;
-    }
+  const clearTimer = () => {
+    if (timer === undefined) return;
+    clearTimeout(timer);
+    timer = undefined;
   };
 
+  const stopVisibility = onVisibilityChange((visible) => {
+    if (visible) {
+      at = new Date();
+      schedule();
+    } else {
+      clearTimer();
+    }
+  });
+
   schedule();
-  document.addEventListener("visibilitychange", onVisibility);
 
   return () => {
-    if (timer !== undefined) clearTimeout(timer);
-    document.removeEventListener("visibilitychange", onVisibility);
+    clearTimer();
+    stopVisibility();
   };
 });
 
@@ -268,10 +256,6 @@ function seededStars(count: number): Star[] {
 function sparkle(radius: number): string {
   const waist = radius * 0.22;
   return `M 0 ${-radius} L ${waist} ${-waist} L ${radius} 0 L ${waist} ${waist} L 0 ${radius} L ${-waist} ${waist} L ${-radius} 0 L ${-waist} ${-waist} Z`;
-}
-
-function clockLabel(minutes: number): string {
-  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 </script>
 
@@ -406,122 +390,14 @@ function clockLabel(minutes: number): string {
 {/if}
 
 {#if dev}
-  <details class="preview">
-    <summary>Scene preview</summary>
-    <label>
-      Time
-      <input
-        type="range"
-        min="0"
-        max="1435"
-        step="5"
-        value={shownMinutes}
-        oninput={(event) => (previewMinutes = Number((event.currentTarget as HTMLInputElement).value))}
-      >
-      <output>{clockLabel(shownMinutes)}</output>
-    </label>
-    <label>
-      Weather
-      <select
-        value={previewCode === null ? "" : String(previewCode)}
-        onchange={(event) => {
-          const value = (event.currentTarget as HTMLSelectElement).value;
-          previewCode = value === "" ? null : Number(value);
-        }}
-      >
-        <option value="">Live</option>
-        {#each PREVIEW_WEATHER as item (item.code)}
-          <option value={String(item.code)}>{item.label}</option>
-        {/each}
-      </select>
-    </label>
-    <label>
-      Wind
-      <input
-        type="range"
-        min="0"
-        max="80"
-        step="5"
-        value={shownWind}
-        oninput={(event) => (previewWind = Number((event.currentTarget as HTMLInputElement).value))}
-      >
-      <output>{shownWind} km/h</output>
-    </label>
-    <button
-      type="button"
-      onclick={() => {
-        previewMinutes = null;
-        previewCode = null;
-        previewWind = null;
-      }}
-    >
-      Live
-    </button>
-  </details>
+  {#await import("./ScenePreview.svelte") then { default: ScenePreview }}
+    <ScenePreview {preview} {liveMinutes} {wind} />
+  {/await}
 {/if}
 
 <style>
 .scene {
   display: block;
-}
-
-.preview {
-  position: fixed;
-  bottom: 1rem;
-  left: 1rem;
-  z-index: var(--layer-settings);
-  max-width: calc(100vw - var(--page-inset));
-  padding: 0.4rem 0.6rem;
-  border-radius: var(--radius-medium);
-  background: rgb(0 0 0 / 0.65);
-  color: #f2f2f2;
-  font-size: 0.75rem;
-  opacity: 0.55;
-  transition: opacity var(--hover-duration) ease;
-}
-
-.preview[open],
-.preview:hover,
-.preview:focus-within {
-  opacity: 1;
-}
-
-.preview summary {
-  cursor: pointer;
-}
-
-.preview[open] summary {
-  margin-bottom: 0.4rem;
-}
-
-.preview label {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-top: 0.35rem;
-}
-
-.preview input,
-.preview select {
-  padding: 0.1rem 0.25rem;
-  font-size: 0.75rem;
-  color-scheme: dark;
-}
-
-.preview input[type="range"] {
-  width: 8rem;
-  padding: 0;
-}
-
-.preview output {
-  min-width: 2.6em;
-  font-variant-numeric: tabular-nums;
-}
-
-.preview button {
-  margin-top: 0.45rem;
-  padding: 0.15rem 0.5rem;
-  font-size: 0.75rem;
 }
 
 .stars path {

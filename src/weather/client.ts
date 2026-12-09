@@ -1,42 +1,13 @@
-import { language, type MessageKey, t, uiLocale } from "../i18n";
+import { language, t, uiLocale } from "../i18n";
 import type { DailyForecast, TemperatureUnit, WeatherCache, WindUnit } from "../model/types";
+import { compact, isRecord } from "../model/value";
+import { WEATHER_CODES } from "../model/weather";
 
 export const REFRESH_MS = 60 * 60 * 1000;
 const FAST_REFRESH_MS = 30 * 60 * 1000;
 export const WINDY_KPH = 30;
 
 const KELVIN_OFFSET = 273.15;
-
-const CONDITIONS: Record<number, MessageKey> = {
-  0: "weatherClear",
-  1: "weatherMainlyClear",
-  2: "weatherPartlyCloudy",
-  3: "weatherOvercast",
-  45: "weatherFog",
-  48: "weatherRimeFog",
-  51: "weatherLightDrizzle",
-  53: "weatherDrizzle",
-  55: "weatherDenseDrizzle",
-  56: "weatherLightFreezingDrizzle",
-  57: "weatherFreezingDrizzle",
-  61: "weatherLightRain",
-  63: "weatherRain",
-  65: "weatherHeavyRain",
-  66: "weatherLightFreezingRain",
-  67: "weatherFreezingRain",
-  71: "weatherLightSnow",
-  73: "weatherSnow",
-  75: "weatherHeavySnow",
-  77: "weatherSnowGrains",
-  80: "weatherLightShowers",
-  81: "weatherShowers",
-  82: "weatherViolentShowers",
-  85: "weatherLightSnowShowers",
-  86: "weatherSnowShowers",
-  95: "weatherThunderstorm",
-  96: "weatherThunderstormHail",
-  99: "weatherThunderstormHeavyHail",
-};
 
 export type Fetcher = (url: URL) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
 
@@ -169,23 +140,23 @@ export async function fetchWeather(
   const precipitationChance = dailyNumber(daily, "precipitation_probability_max");
   const forecast = parseForecast(daily, Math.max(1, outlookDays));
 
-  return {
+  return compact({
     temperatureC: current.temperature_2m,
     code: current.weather_code,
-    ...(windKph !== undefined ? { windKph } : {}),
-    ...(apparentC !== undefined ? { apparentC } : {}),
-    ...(uvIndex !== undefined ? { uvIndex } : {}),
-    ...(precipitationChance !== undefined ? { precipitationChance } : {}),
-    ...(windGustKph !== undefined ? { windGustKph } : {}),
-    ...(typeof current.is_day === "number" ? { isDay: current.is_day === 1 } : {}),
-    ...(sunrise ? { sunrise } : {}),
-    ...(sunset ? { sunset } : {}),
-    ...(daylightSeconds !== undefined ? { daylightSeconds } : {}),
-    ...(moonrise ? { moonrise } : {}),
-    ...(moonset ? { moonset } : {}),
-    ...(forecast.length > 0 ? { daily: forecast } : {}),
+    windKph,
+    apparentC,
+    uvIndex,
+    precipitationChance,
+    windGustKph,
+    isDay: typeof current.is_day === "number" ? current.is_day === 1 : undefined,
+    sunrise,
+    sunset,
+    daylightSeconds,
+    moonrise,
+    moonset,
+    daily: forecast.length > 0 ? forecast : undefined,
     fetchedAt: Date.now(),
-  };
+  });
 }
 
 function parseForecast(daily: Record<string, unknown> | undefined, days: number): DailyForecast[] {
@@ -272,22 +243,13 @@ export function requestDue(lastAttempt: number, now = Date.now(), interval = REF
 }
 
 export function describeCode(code: number): string {
-  return t(CONDITIONS[code] ?? "weatherUnknown");
+  return t(WEATHER_CODES[code]?.message ?? "weatherUnknown");
 }
 
 export function weatherIcon(code: number, isDay = true): string {
-  if (code === 0) return isDay ? "☀️" : "🌙";
-  if (code === 1) return isDay ? "🌤️" : "🌙";
-  if (code === 2) return isDay ? "⛅" : "☁️";
-  if (code === 3) return "☁️";
-  if (code === 45 || code === 48) return "🌫️";
-  if (code >= 51 && code <= 57) return "🌦️";
-  if (code >= 61 && code <= 67) return "🌧️";
-  if (code >= 71 && code <= 77) return "🌨️";
-  if (code >= 80 && code <= 82) return "🌧️";
-  if (code === 85 || code === 86) return "🌨️";
-  if (code >= 95) return "⛈️";
-  return "❔";
+  const entry = WEATHER_CODES[code];
+  if (!entry) return "❔";
+  return isDay ? entry.icon : (entry.nightIcon ?? entry.icon);
 }
 
 export function isWindy(kph: number | undefined): kph is number {
@@ -372,8 +334,4 @@ function toTemperature(celsius: number, unit: TemperatureUnit): number {
 
 function formatNumber(value: number, locale: string, maximumFractionDigits = 0): string {
   return new Intl.NumberFormat(locale, { maximumFractionDigits }).format(value);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

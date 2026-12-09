@@ -1,5 +1,5 @@
 <script lang="ts">
-import { runCanvasLoop } from "./loop";
+import { runCanvasEffect } from "./canvas";
 import { createRain, MAX_RAIN, type Raindrop, rainCount, stepRain, WIND } from "./rain";
 
 const STREAK_WIDTH = 4;
@@ -21,15 +21,12 @@ let canvas: HTMLCanvasElement | undefined = $state();
 $effect(() => {
   if (!canvas) return;
   const element = canvas;
-  const context = element.getContext("2d");
-  if (!context) return;
   // Read the props here so a change restarts the loop with the new count and tone.
   const amount = density;
   const pale = light;
   const ground = floor;
 
   let width = 0;
-  let height = 0;
   let skyHeight = 0;
   let drops: Raindrop[] = [];
   /** Lean of each drop's streak; its speed never changes, so the trig is done once. */
@@ -60,13 +57,12 @@ $effect(() => {
     return sprite;
   }
 
-  return runCanvasLoop(element, {
+  return runCanvasEffect(element, {
     init() {
       streak = createStreak();
     },
-    resize(nextWidth, nextHeight) {
+    resize(_context, nextWidth, nextHeight) {
       width = nextWidth;
-      height = nextHeight;
       skyHeight = Math.max(1, Math.round(ground ? ground(nextWidth, nextHeight) : nextHeight));
       const count = Math.min(MAX_RAIN, Math.max(1, Math.round(rainCount(width, skyHeight) * amount)));
       drops = createRain(count, width, skyHeight);
@@ -76,8 +72,7 @@ $effect(() => {
         return { cos: Math.cos(slant), sin: Math.sin(slant) };
       });
     },
-    draw(dt) {
-      context.clearRect(0, 0, width, height);
+    draw(context, dt) {
       stepRain(drops, dt, width, skyHeight);
       if (!streak) return;
 
@@ -89,8 +84,6 @@ $effect(() => {
         context.setTransform(tilt.cos, tilt.sin, -tilt.sin, tilt.cos, drop.x, drop.y);
         context.drawImage(streak, -drop.width / 2, -drop.length, drop.width, drop.length);
       }
-      context.setTransform(1, 0, 0, 1, 0, 0);
-      context.globalAlpha = 1;
     },
   });
 });

@@ -55,7 +55,7 @@ function move(step: number) {
 </script>
 
 {#if quote}
-  <aside class="quote fade-in" class:verse={quote.text.includes("\n")}>
+  <aside class="quote fade-in reveal" class:verse={quote.text.includes("\n")}>
     <header>
       <cite>{quote.attribution}</cite>
       {#if quote.note}
@@ -103,7 +103,7 @@ function move(step: number) {
   border: 1px solid var(--border);
   border-radius: var(--radius-large);
   background: var(--surface);
-  opacity: var(--reveal-quote, 1);
+  --reveal: var(--reveal-quote, 1);
   transform-origin: var(--quote-origin, left bottom);
   transition:
     opacity var(--fade-duration) ease,
@@ -112,7 +112,6 @@ function move(step: number) {
 
 .quote:hover,
 .quote:focus-within {
-  opacity: max(0.9, var(--reveal-quote, 1));
   transform: scale(1.15);
 }
 

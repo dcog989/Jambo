@@ -4,8 +4,8 @@ export interface Rgb {
   b: number;
 }
 
-export const BLACK: Rgb = { r: 0, g: 0, b: 0 };
-export const WHITE: Rgb = { r: 255, g: 255, b: 255 };
+const BLACK: Rgb = { r: 0, g: 0, b: 0 };
+const WHITE: Rgb = { r: 255, g: 255, b: 255 };
 export const NEAR_BLACK: Rgb = { r: 17, g: 17, b: 17 };
 export const NEAR_WHITE: Rgb = { r: 245, g: 245, b: 245 };
 
@@ -100,7 +100,7 @@ export function readableAccent(accent: Rgb, background: Rgb, target = 60): Rgb {
 }
 
 /** Scrim declaration for text over a sampled background; empty when no scrim is needed. */
-export function scrimBackground(readable: ReadableForeground): string {
+function scrimBackground(readable: ReadableForeground): string {
   return readable.scrim > 0 ? `background-color: ${rgbaCss(readable.scrimColor, readable.scrim)};` : "";
 }
 

@@ -4,7 +4,7 @@ import { linkIcon, possibleIconUrls } from "../model/icon";
 import { type IconImage, iconPixelSize, iconTargetPixels, optimiseIcon } from "../model/iconImage";
 import type { IconSource, Link } from "../model/types";
 import { logger } from "../platform/log";
-import { cachedIcon, getIcon, type IconRecord, putIcon, putIconFailure } from "../storage/wallpapers";
+import { cachedIcon, getIcon, type IconRecord, putIcon, putIconFailure } from "../storage/icons";
 
 let { link, source, size }: { link: Link; source: IconSource; size: number } = $props();
 
@@ -108,7 +108,7 @@ async function load(url: string): Promise<LoadResult> {
   try {
     const image = await optimiseIcon(await response.blob());
     if (image.pixels <= 0) return rememberFailure(url, attempts);
-    void putIcon({ url, blob: image.blob, pixels: image.pixels, fetchedAt: Date.now() }).catch((error) => {
+    void putIcon({ url, blob: image.blob, pixels: image.pixels }).catch((error) => {
       logger.debug("icon", "could not cache the remote icon", error);
     });
     return { image };

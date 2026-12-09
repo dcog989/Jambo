@@ -2,7 +2,9 @@
 import { parseHex, widgetStyle } from "../contrast/apca";
 import { t } from "../i18n";
 import { OUTLOOK_DAYS_MAX, type WeatherSettings } from "../model/types";
+import { LOCAL_KEYS, readLocal, writeLocal } from "../platform/local";
 import { logger } from "../platform/log";
+import { onVisibilityChange } from "../platform/visibility";
 import { sunAngles } from "../scene/solar";
 import {
   describeCode,
@@ -22,7 +24,7 @@ import {
   weatherIcon,
 } from "../weather/client";
 
-const LAST_ATTEMPT_KEY = "jambo.weather.lastAttempt";
+const LAST_ATTEMPT_KEY = LOCAL_KEYS.weatherLastAttempt;
 /** Settles a slider drag into a single catch-up request. */
 const OUTLOOK_CATCH_UP_MS = 400;
 const MINUTE_MS = 60_000;
@@ -94,24 +96,16 @@ function outlookLabel(date: string, index: number): string {
 }
 
 function readLastAttempt(latitude: number, longitude: number): number {
-  try {
-    const raw = globalThis.localStorage?.getItem(LAST_ATTEMPT_KEY);
-    if (!raw) return 0;
-    const separator = raw.lastIndexOf("|");
-    if (separator < 0 || raw.slice(0, separator) !== `${latitude},${longitude}`) return 0;
-    const value = Number(raw.slice(separator + 1));
-    return Number.isFinite(value) ? value : 0;
-  } catch {
-    return 0;
-  }
+  const raw = readLocal(LAST_ATTEMPT_KEY);
+  if (!raw) return 0;
+  const separator = raw.lastIndexOf("|");
+  if (separator < 0 || raw.slice(0, separator) !== `${latitude},${longitude}`) return 0;
+  const value = Number(raw.slice(separator + 1));
+  return Number.isFinite(value) ? value : 0;
 }
 
 function rememberAttempt(latitude: number, longitude: number): void {
-  try {
-    globalThis.localStorage?.setItem(LAST_ATTEMPT_KEY, `${latitude},${longitude}|${Date.now()}`);
-  } catch {
-    return;
-  }
+  writeLocal(LAST_ATTEMPT_KEY, `${latitude},${longitude}|${Date.now()}`);
 }
 
 async function refresh(force = false) {
@@ -169,24 +163,23 @@ $effect(() => {
       refresh();
     }
   };
-  const onVisibility = () => {
-    if (document.visibilityState === "visible") {
+  const stopVisibility = onVisibilityChange((visible) => {
+    if (visible) {
       refreshIfMissing();
       start();
     } else {
       stop();
     }
-  };
+  });
 
   if (document.visibilityState === "visible") {
     refreshIfMissing();
     start();
   }
-  document.addEventListener("visibilitychange", onVisibility);
 
   return () => {
     stop();
-    document.removeEventListener("visibilitychange", onVisibility);
+    stopVisibility();
   };
 });
 
@@ -208,14 +201,13 @@ $effect(() => {
   const update = () => (now = new Date());
   update();
   const timer = setInterval(update, MINUTE_MS);
-  const onVisibility = () => {
-    if (document.visibilityState === "visible") update();
-  };
-  document.addEventListener("visibilitychange", onVisibility);
+  const stopVisibility = onVisibilityChange((visible) => {
+    if (visible) update();
+  });
 
   return () => {
     clearInterval(timer);
-    document.removeEventListener("visibilitychange", onVisibility);
+    stopVisibility();
   };
 });
 </script>

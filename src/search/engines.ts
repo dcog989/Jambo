@@ -1,3 +1,4 @@
+import { browserApi } from "../platform/browser-api";
 import { logger } from "../platform/log";
 
 export interface SearchEngine {
@@ -14,7 +15,7 @@ interface SearchApi {
 
 /** Firefox exposes `browser.search` in extension pages; `vite dev` has no extension API. */
 function searchApi(): SearchApi | undefined {
-  return (globalThis as { browser?: { search?: SearchApi } }).browser?.search;
+  return browserApi<{ search?: SearchApi }>()?.search;
 }
 
 /** Opens results in the current tab from an http(s) preview-only page. */

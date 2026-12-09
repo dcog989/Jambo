@@ -45,7 +45,7 @@ async function flush(): Promise<void> {
   await Promise.resolve();
 }
 
-const record = { id: "wallpaper", source: "local" as const, blob: new Blob(["image"]), fetchedAt: 1 };
+const record = { id: "wallpaper", blob: new Blob(["image"]), fetchedAt: 1 };
 
 describe("wallpaper storage", () => {
   it("retries a blocked open and resolves on the transaction, not the request", async () => {

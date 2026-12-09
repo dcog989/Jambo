@@ -1,6 +1,5 @@
 import { t } from "../i18n";
-import { type Board, defaultSettings, type Group, type Settings } from "./types";
-import { parseLink } from "./validate";
+import { type Board, defaultSettings, type Group, type Link, type Settings } from "./types";
 
 const DESTINATIONS: readonly (readonly [string, string])[] = [
   ["Bluesky", "https://bsky.app/"],
@@ -14,7 +13,7 @@ export function starterBoard(): Board {
   const group: Group = {
     id: crypto.randomUUID(),
     name: t("starterGroupName"),
-    links: DESTINATIONS.map(([title, href]) => parseLink({ title, href })),
+    links: DESTINATIONS.map(([title, href]): Link => ({ id: crypto.randomUUID(), title, href })),
   };
   return { groups: [group] };
 }

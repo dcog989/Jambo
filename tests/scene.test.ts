@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { mixHex, sceneState, weatherLook } from "../src/scene/scene";
+import { weatherLook } from "../src/model/weather";
+import { mixHex, sceneState } from "../src/scene/scene";
 import { moonPosition, solarPosition } from "../src/scene/solar";
 
 const LONDON = { latitude: 51.5074, longitude: -0.1278 };

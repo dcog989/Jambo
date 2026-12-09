@@ -17,6 +17,7 @@ import {
 } from "../../model/types";
 import { releaseIconAccess, requestIconAccess } from "../../platform/browser";
 import BackgroundSettings from "./BackgroundSettings.svelte";
+import { commitChange, type SettingsChange } from "./change";
 import Radio from "./Radio.svelte";
 
 const REVEAL_STEPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
@@ -49,7 +50,7 @@ const SORT_OPTIONS = [
   { mode: "recent", label: "recentlyUsedSort" },
 ] as const;
 
-let { settings, onchange }: { settings: Settings; onchange: (next: Settings, persist?: boolean) => void } = $props();
+let { settings, onchange }: { settings: Settings; onchange: SettingsChange } = $props();
 
 let iconError = $state<string | null>(null);
 /** Pending choice while a permission request runs; the saved setting is used once it settles. */
@@ -83,9 +84,7 @@ function setGroupWidth(event: Event) {
 }
 
 /** Saves the value a slider moved to on release; dragging only updates the preview. */
-function commitSettings() {
-  onchange({ ...settings });
-}
+const commit = () => commitChange(settings, onchange);
 
 function setSort(event: Event) {
   onchange({ ...settings, sort: (event.currentTarget as HTMLSelectElement).value as SortMode });
@@ -197,7 +196,7 @@ function revealSteps(value: number): number[] {
         value={settings.iconColumns}
         aria-label={t("maxIconColumns")}
         oninput={setIconColumns}
-        onchange={commitSettings}
+        onchange={commit}
       >
       <output for="icon-columns">{settings.iconColumns}</output>
     {:else}
@@ -210,7 +209,7 @@ function revealSteps(value: number): number[] {
         value={settings.groupWidth}
         aria-label={t("maxGroupWidth")}
         oninput={setGroupWidth}
-        onchange={commitSettings}
+        onchange={commit}
       >
       <output for="group-width">{settings.groupWidth}rem</output>
     {/if}
@@ -248,7 +247,7 @@ function revealSteps(value: number): number[] {
       aria-label={t("iconSize")}
       disabled={!settings.showIcons}
       oninput={setIconSize}
-      onchange={commitSettings}
+      onchange={commit}
     >
     <output for="icon-size">{settings.iconSize}rem</output>
   </label>

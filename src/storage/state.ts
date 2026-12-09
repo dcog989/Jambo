@@ -1,6 +1,7 @@
 import { t } from "../i18n";
 import { type Board, defaultSettings, type Profiles, SCHEMA_VERSION, type Settings } from "../model/types";
 import { parseBoard, parseProfiles, parseSettings } from "../model/validate";
+import { isRecord } from "../model/value";
 import type { StorageArea } from "./area";
 
 export const STORAGE_KEYS = {
@@ -173,8 +174,4 @@ const READ_ERRORS = {
 function describe(error: unknown, part: keyof typeof READ_ERRORS): string {
   const [read, unreadable] = READ_ERRORS[part];
   return error instanceof Error ? t(read, [error.message]) : t(unreadable);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

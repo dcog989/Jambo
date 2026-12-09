@@ -84,15 +84,6 @@ export const WIDGET_SIZE_MIN = 0.5;
 export const WIDGET_SIZE_MAX = 3;
 export const WIDGET_SIZE_STEP = 0.1;
 
-export const MIN_PERIOD_MINUTES = 5;
-export const MAX_PERIOD_MINUTES = 1440;
-
-/** 0 means a fixed image; short periods are raised to the minimum for fairness to image hosts. */
-export function normalisePeriodMinutes(value: number): number {
-  const raw = Math.min(MAX_PERIOD_MINUTES, Math.max(0, Math.trunc(value)));
-  return raw > 0 && raw < MIN_PERIOD_MINUTES ? MIN_PERIOD_MINUTES : raw;
-}
-
 /** Services whose picture changes on its own. */
 export const DAILY_SOURCES = ["bing", "nasa", "earth", "epic", "wikimedia", "hubble"] as const;
 export type DailySource = (typeof DAILY_SOURCES)[number];

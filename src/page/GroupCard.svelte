@@ -1,60 +1,25 @@
 <script lang="ts">
 import { tick } from "svelte";
 import { plural, t } from "../i18n";
-import type { ImportFolder } from "../import/bookmarks";
 import { visibleLinks } from "../model/sort";
-import type { Group, IconSource, SortMode } from "../model/types";
+import type { Group } from "../model/types";
 import { usage } from "../model/usage.svelte.js";
+import type { BoardActions, LinkView } from "./actions";
 import BookmarkImport from "./BookmarkImport.svelte";
-import type { DragItem } from "./drag";
+import { createDrag, type DragImage } from "./drag.svelte.js";
+import { focusOnMount } from "./focus";
 import LinkItem from "./LinkItem.svelte";
 
 let {
   group,
   groups,
-  maxIconColumns,
-  showIcons,
-  sort,
-  iconSource,
-  iconSize,
-  dragging,
-  ondragstart,
-  ondragend,
-  ondropgroup,
-  ondroplink,
-  onrename,
-  onremove,
-  onmovegroup,
-  onaddlink,
-  onupdatelink,
-  onremovelink,
-  onimport,
+  view,
+  actions,
 }: {
   group: Group;
   groups: Group[];
-  maxIconColumns: number;
-  showIcons: boolean;
-  sort: SortMode;
-  iconSource: IconSource;
-  iconSize: number;
-  dragging: DragItem | null;
-  ondragstart: (item: DragItem) => void;
-  ondragend: () => void;
-  ondropgroup: (groupId: string, after: boolean) => void;
-  ondroplink: (groupId: string, linkId: string) => void;
-  onrename: (name: string) => void;
-  onremove: () => void;
-  onmovegroup: (delta: number) => void;
-  onaddlink: (title: string, href: string) => string | null;
-  onupdatelink: (
-    linkId: string,
-    title: string,
-    href: string,
-    groupId: string,
-    icon: string | undefined,
-  ) => string | null;
-  onremovelink: (linkId: string) => void;
-  onimport: (folders: ImportFolder[]) => Promise<string>;
+  view: LinkView;
+  actions: BoardActions;
 } = $props();
 
 let renaming = $state(false);
@@ -78,17 +43,13 @@ $effect(() => {
   return () => document.removeEventListener("pointerdown", closeOnPointerDown);
 });
 
-const links = $derived(visibleLinks(group, sort, usage));
-const movable = $derived(sort === "manual");
-/** Squarest icon block; the last row may be shorter, and the setting caps its width. */
+const links = $derived(visibleLinks(group, view.sort, usage));
 const iconColumns = $derived(
-  Math.min(maxIconColumns, Math.max(1, Math.ceil(Math.sqrt(links.length + (showIcons && !addingLink ? 1 : 0))))),
+  Math.min(
+    view.maxIconColumns,
+    Math.max(1, Math.ceil(Math.sqrt(links.length + (view.showIcons && !addingLink ? 1 : 0)))),
+  ),
 );
-
-function focusOnMount(node: HTMLInputElement) {
-  node.focus();
-  node.select();
-}
 
 function startRename() {
   draftName = group.name;
@@ -98,7 +59,7 @@ function startRename() {
 function submitRename(event?: SubmitEvent) {
   event?.preventDefault();
   if (!renaming) return;
-  if (draftName.trim()) onrename(draftName);
+  if (draftName.trim()) actions.renameGroup(group.id, draftName);
   renaming = false;
   // Enter came from the keyboard and needs focus back; a blur from a click elsewhere already has it.
   if (event) void focusName();
@@ -115,28 +76,31 @@ async function focusName() {
 }
 
 let section: HTMLElement | undefined = $state();
-let dragged = $state(false);
-let over = $state(false);
 let ghost: HTMLElement | null = null;
 
+const drag = createDrag({
+  start: (item) => actions.dragStart(item),
+  end: () => {
+    ghost?.remove();
+    ghost = null;
+    actions.dragEnd();
+  },
+});
+
 function startDrag(event: DragEvent) {
-  event.dataTransfer?.setData("text/plain", group.id);
-  if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
-  showGhost(event);
-  dragged = true;
-  ondragstart({ type: "group", id: group.id });
+  drag.start(event, { type: "group", id: group.id }, showGhost(event));
 }
 
 /**
  * A header-sized copy on a solid surface. It stays in the document until the drag
  * ends; Firefox paints the image after the tick, so removing it early loses it.
  */
-function showGhost(event: DragEvent) {
+function showGhost(event: DragEvent): DragImage | null {
   ghost?.remove();
   ghost = null;
 
   const header = section?.querySelector("header");
-  if (!(header instanceof HTMLElement) || !event.dataTransfer) return;
+  if (!(header instanceof HTMLElement) || !event.dataTransfer) return null;
 
   const rect = header.getBoundingClientRect();
   const clone = header.cloneNode(true) as HTMLElement;
@@ -144,34 +108,12 @@ function showGhost(event: DragEvent) {
   clone.style.width = `${rect.width}px`;
   document.body.append(clone);
   ghost = clone;
-  event.dataTransfer.setDragImage(clone, event.clientX - rect.left, event.clientY - rect.top);
-}
-
-function endDrag() {
-  dragged = false;
-  over = false;
-  ghost?.remove();
-  ghost = null;
-  ondragend();
-}
-
-function dragOver(event: DragEvent) {
-  event.preventDefault();
-  if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-  over = true;
-}
-
-function dragLeave(event: DragEvent) {
-  if (event.relatedTarget instanceof Node && section?.contains(event.relatedTarget)) return;
-  over = false;
+  return { image: clone, offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top };
 }
 
 function drop(event: DragEvent) {
-  event.preventDefault();
   event.stopPropagation();
-  over = false;
-  const rect = section?.getBoundingClientRect();
-  ondropgroup(group.id, rect ? event.clientX > rect.left + rect.width / 2 : false);
+  drag.drop(event, () => actions.dropGroup(event.clientX, event.clientY));
 }
 
 function startAddLink() {
@@ -197,7 +139,7 @@ function cancelAddOnEscape(event: KeyboardEvent) {
 
 function addLinkFromForm(event: SubmitEvent) {
   event.preventDefault();
-  addError = onaddlink(newTitle, newHref);
+  addError = actions.addLink(group.id, newTitle, newHref);
   if (!addError) {
     newTitle = "";
     newHref = "";
@@ -207,7 +149,7 @@ function addLinkFromForm(event: SubmitEvent) {
 function confirmRemove() {
   const linksLabel = plural("linkCount", group.links.length);
   if (confirm(t("deleteGroupConfirm", [group.name, linksLabel]))) {
-    onremove();
+    actions.removeGroup(group.id);
   }
 }
 </script>
@@ -215,7 +157,7 @@ function confirmRemove() {
 {#snippet addToggle()}
   <button
     class="add-link-toggle"
-    class:icon={showIcons}
+    class:icon={view.showIcons}
     type="button"
     aria-label={t("addLinkTo", [group.name])}
     title={t("addLink")}
@@ -227,22 +169,24 @@ function confirmRemove() {
 
 <section
   class="group"
-  class:icons={showIcons}
-  class:dragging={dragged}
-  class:drop-target={over && dragging !== null && !(dragging.type === "group" && dragging.id === group.id)}
+  class:icons={view.showIcons}
+  class:dragging={drag.dragged}
+  class:drop-target={drag.over &&
+    actions.dragging !== null &&
+    !(actions.dragging.type === "group" && actions.dragging.id === group.id)}
   aria-label={group.name}
   style="--card-cols: {iconColumns};"
   bind:this={section}
-  ondragenter={dragOver}
-  ondragover={dragOver}
-  ondragleave={dragLeave}
+  ondragenter={drag.accept}
+  ondragover={drag.accept}
+  ondragleave={(event) => drag.leave(event, section)}
   ondrop={drop}
 >
   <header>
     {#if renaming}
       <form class="rename" onsubmit={submitRename}>
         <input
-          use:focusOnMount
+          use:focusOnMount={{ select: true }}
           bind:value={draftName}
           aria-label={t("groupNameLabel")}
           onblur={() => submitRename()}
@@ -258,7 +202,7 @@ function confirmRemove() {
         draggable="true"
         bind:this={nameButton}
         ondragstart={startDrag}
-        ondragend={endDrag}
+        ondragend={() => drag.end()}
         onclick={startRename}
         title={t("renameGroup")}
       >
@@ -282,7 +226,7 @@ function confirmRemove() {
           type="button"
           popovertarget="group-menu-{group.id}"
           popovertargetaction="hide"
-          onclick={() => onmovegroup(-1)}
+          onclick={() => actions.moveGroup(group.id, -1)}
         >
           {t("moveBefore")}
         </button>
@@ -290,7 +234,7 @@ function confirmRemove() {
           type="button"
           popovertarget="group-menu-{group.id}"
           popovertargetaction="hide"
-          onclick={() => onmovegroup(1)}
+          onclick={() => actions.moveGroup(group.id, 1)}
         >
           {t("moveAfter")}
         </button>
@@ -301,25 +245,11 @@ function confirmRemove() {
     </div>
   </header>
 
-  <ul class="links" class:icons={showIcons}>
+  <ul class="links" class:icons={view.showIcons}>
     {#each links as link (link.id)}
-      <LinkItem
-        {link}
-        groupId={group.id}
-        {groups}
-        {movable}
-        {showIcons}
-        {iconSource}
-        {iconSize}
-        {dragging}
-        {ondragstart}
-        {ondragend}
-        ondrop={(linkId) => ondroplink(group.id, linkId)}
-        onupdate={(linkId, title, href, targetGroupId, icon) => onupdatelink(linkId, title, href, targetGroupId, icon)}
-        onremove={() => onremovelink(link.id)}
-      />
+      <LinkItem {link} groupId={group.id} {groups} {view} {actions} />
     {/each}
-    {#if showIcons && !addingLink}
+    {#if view.showIcons && !addingLink}
       <li class="icon-slot">{@render addToggle()}</li>
     {/if}
   </ul>
@@ -328,7 +258,7 @@ function confirmRemove() {
     <div class="add-link-panel" bind:this={addLinkPanel}>
       <form class="add-link" onsubmit={addLinkFromForm}>
         <input
-          use:focusOnMount
+          use:focusOnMount={{ select: true }}
           bind:value={newTitle}
           placeholder={t("titleLabel")}
           aria-label={t("linkTitleLabel")}
@@ -351,10 +281,10 @@ function confirmRemove() {
       </form>
       <div class="add-link-import">
         <p class="import-title">{t("importBookmarks")}</p>
-        <BookmarkImport {onimport} />
+        <BookmarkImport onimport={actions.importFolders} />
       </div>
     </div>
-  {:else if !showIcons}
+  {:else if !view.showIcons}
     {@render addToggle()}
   {/if}
 </section>

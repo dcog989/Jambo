@@ -3,14 +3,10 @@ import { onDestroy } from "svelte";
 import { regionKey, type SampleRegion, sampleWallpaper, type WallpaperSample } from "../contrast/sample";
 import type { Background, DailyBackground } from "../model/types";
 import { logger } from "../platform/log";
+import { onVisibilityChange } from "../platform/visibility";
+import { cachedWallpaperSample, rememberWallpaperSample } from "../storage/samples";
 import type { WallpaperRecord } from "../storage/wallpapers";
-import {
-  cachedWallpaperSample,
-  getWallpaper,
-  newestCached,
-  putWallpaper,
-  rememberWallpaperSample,
-} from "../storage/wallpapers";
+import { getWallpaper, newestCached, putWallpaper } from "../storage/wallpapers";
 import { DAILY_REFRESH_MS, fetchDaily } from "./daily";
 import { nextRotationDelay, wallpaperIndex } from "./wallpaper";
 
@@ -100,22 +96,21 @@ $effect(() => {
     timer = setTimeout(() => (now = Date.now()), delay);
   };
 
-  const onVisibility = () => {
-    if (document.visibilityState === "visible") {
+  const stopVisibility = onVisibilityChange((visible) => {
+    if (visible) {
       now = Date.now();
       schedule();
     } else {
       clear();
     }
-  };
+  });
 
   schedule();
-  document.addEventListener("visibilitychange", onVisibility);
 
   return () => {
     cancelled = true;
     clear();
-    document.removeEventListener("visibilitychange", onVisibility);
+    stopVisibility();
   };
 });
 
@@ -276,7 +271,7 @@ async function download(target: string): Promise<WallpaperRecord> {
   // Revalidate with the server's cached copy so a changed image is picked up without a custom header.
   const response = await fetch(target, { cache: "no-cache" });
   if (!response.ok) throw new Error("Image request failed.");
-  return { id: target, source: "remote", blob: await response.blob(), fetchedAt: Date.now() };
+  return { id: target, blob: await response.blob(), fetchedAt: Date.now() };
 }
 </script>
 

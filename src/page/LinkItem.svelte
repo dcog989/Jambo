@@ -2,40 +2,25 @@
 import { tick } from "svelte";
 import { t } from "../i18n";
 import { isSvgMarkup } from "../model/iconImage";
-import { type Group, ICON_SVG_MAX_BYTES, type IconSource, type Link } from "../model/types";
+import { type Group, ICON_SVG_MAX_BYTES, type Link } from "../model/types";
 import { safeHref } from "../model/url";
 import { recordUse } from "../model/usage.svelte.js";
-import type { DragItem } from "./drag";
+import type { BoardActions, LinkView } from "./actions";
+import { createDrag } from "./drag.svelte.js";
 import LinkIcon from "./LinkIcon.svelte";
 
 let {
   link,
   groupId,
   groups,
-  movable,
-  showIcons,
-  iconSource,
-  iconSize,
-  dragging,
-  ondragstart,
-  ondragend,
-  ondrop,
-  onupdate,
-  onremove,
+  view,
+  actions,
 }: {
   link: Link;
   groupId: string;
   groups: Group[];
-  movable: boolean;
-  showIcons: boolean;
-  iconSource: IconSource;
-  iconSize: number;
-  dragging: DragItem | null;
-  ondragstart: (item: DragItem) => void;
-  ondragend: () => void;
-  ondrop: (linkId: string) => void;
-  onupdate: (linkId: string, title: string, href: string, groupId: string, icon: string | undefined) => string | null;
-  onremove: () => void;
+  view: LinkView;
+  actions: BoardActions;
 } = $props();
 
 let editing = $state(false);
@@ -49,6 +34,7 @@ let editDialog: HTMLDialogElement | undefined = $state();
 let titleInput: HTMLInputElement | undefined = $state();
 let editButton: HTMLButtonElement | undefined = $state();
 
+const movable = $derived(view.sort === "manual");
 const iconLimitKb = String(ICON_SVG_MAX_BYTES / 1024);
 /** Live check while pasting, so the message shows before Save. */
 const iconError = $derived(iconProblem(iconDraft.trim()));
@@ -71,7 +57,7 @@ function save(event: SubmitEvent) {
   if (iconError) return;
 
   const svg = iconDraft.trim();
-  error = onupdate(link.id, draftTitle, draftHref, draftGroup, svg || undefined);
+  error = actions.updateLink(groupId, link.id, draftTitle, draftHref, draftGroup, svg || undefined);
   if (!error) editDialog?.close();
 }
 
@@ -96,12 +82,11 @@ async function finishEdit() {
 
 function confirmRemove() {
   if (!confirm(t("deleteLinkConfirm", [link.title]))) return;
-  onremove();
+  actions.removeLink(groupId, link.id);
 }
 
 let row: HTMLLIElement | undefined = $state();
-let dragged = $state(false);
-let over = $state(false);
+const drag = createDrag({ start: (item) => actions.dragStart(item), end: () => actions.dragEnd() });
 
 function startDrag(event: DragEvent) {
   // Sorted views are read-only; the anchor stays natively draggable even when the row is not.
@@ -114,41 +99,20 @@ function startDrag(event: DragEvent) {
     event.preventDefault();
     return;
   }
-  event.dataTransfer?.setData("text/plain", link.id);
-  if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
-  if (row && event.target !== row) {
-    // Ghost of the whole row so the drag shows a link, not the anchor's URL chip.
-    const rect = row.getBoundingClientRect();
-    event.dataTransfer?.setDragImage(row, event.clientX - rect.left, event.clientY - rect.top);
-  }
-  dragged = true;
-  ondragstart({ type: "link", id: link.id, groupId });
-}
-
-function endDrag() {
-  dragged = false;
-  over = false;
-  ondragend();
-}
-
-function dragOver(event: DragEvent) {
-  event.preventDefault();
-  if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-  over = true;
-}
-
-function dragLeave(event: DragEvent) {
-  if (event.relatedTarget instanceof Node && row?.contains(event.relatedTarget)) return;
-  over = false;
+  // Ghost of the whole row so the drag shows a link, not the anchor's URL chip.
+  const rect = row && event.target !== row ? row.getBoundingClientRect() : undefined;
+  drag.start(
+    event,
+    { type: "link", id: link.id, groupId },
+    row && rect ? { image: row, offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top } : null,
+  );
 }
 
 function drop(event: DragEvent) {
-  event.preventDefault();
-  over = false;
   // A group drop is placed by the card's half, so let it bubble to the card.
-  if (dragging?.type === "group") return;
+  if (actions.dragging?.type === "group") return;
   event.stopPropagation();
-  ondrop(link.id);
+  drag.drop(event, () => actions.dropOnLink(groupId, link.id));
 }
 
 function markUsed(event: MouseEvent) {
@@ -158,19 +122,22 @@ function markUsed(event: MouseEvent) {
 </script>
 
 <li
-  class="link"
-  class:icons={showIcons}
-  class:dragging={dragged}
-  class:drop-target={over && dragging !== null && dragging.type === "link" && dragging.id !== link.id}
+  class="link reveal"
+  class:icons={view.showIcons}
+  class:dragging={drag.dragged}
+  class:drop-target={drag.over &&
+    actions.dragging !== null &&
+    actions.dragging.type === "link" &&
+    actions.dragging.id !== link.id}
   draggable={movable && !editing}
   bind:this={row}
   ondragstart={startDrag}
-  ondragend={endDrag}
-  ondragover={dragOver}
-  ondragleave={dragLeave}
+  ondragend={() => drag.end()}
+  ondragover={drag.accept}
+  ondragleave={(event) => drag.leave(event, row)}
   ondrop={drop}
 >
-  {#if showIcons}
+  {#if view.showIcons}
     {#if href}
       <a
         class="icon-link"
@@ -181,11 +148,11 @@ function markUsed(event: MouseEvent) {
         onclick={markUsed}
         onauxclick={markUsed}
       >
-        <LinkIcon {link} source={iconSource} size={iconSize} />
+        <LinkIcon {link} source={view.iconSource} size={view.iconSize} />
       </a>
     {:else}
       <span class="icon-link invalid" title={t("unsupportedAddress")} role="img" aria-label={link.title}>
-        <LinkIcon {link} source={iconSource} size={iconSize} />
+        <LinkIcon {link} source={view.iconSource} size={view.iconSize} />
       </span>
     {/if}
   {:else}
@@ -244,14 +211,12 @@ function markUsed(event: MouseEvent) {
   gap: 0.5rem;
   padding: 0.25rem;
   border-radius: var(--radius-small);
-  opacity: var(--group-opacity, var(--reveal-groups, 1));
-  transition: opacity var(--fade-duration) ease;
+  --reveal: var(--group-opacity, var(--reveal-groups, 1));
 }
 
 .link:hover,
 .link:focus-within {
   background: var(--overlay);
-  opacity: max(0.9, var(--reveal-groups, 1));
 }
 
 .link.dragging {

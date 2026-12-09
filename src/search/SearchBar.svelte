@@ -1,6 +1,7 @@
 <script lang="ts">
 import { t } from "../i18n";
 import type { SearchSettings } from "../model/types";
+import { focusOnMount } from "../page/focus";
 import { loadEngines, runSearch, type SearchEngine } from "../search/engines";
 
 let {
@@ -29,12 +30,6 @@ $effect(() => {
   };
 });
 
-function focusOnMount(node: HTMLInputElement) {
-  // Enabling the bar from the modal settings panel must not pull focus out of the dialog.
-  if (document.querySelector("dialog[open]")) return;
-  node.focus();
-}
-
 function chooseEngine(event: Event) {
   const engine = (event.currentTarget as HTMLSelectElement).value;
   const next = { ...settings };
@@ -58,7 +53,7 @@ async function submit(event: SubmitEvent) {
 }
 </script>
 
-<div class="search-bar fade-in">
+<div class="search-bar fade-in reveal">
   <form role="search" aria-label={t("searchBar")} onsubmit={submit}>
     {#if engines.length > 0}
       <select class="engine" aria-label={t("searchEngine")} value={selected} onchange={chooseEngine}>
@@ -79,7 +74,7 @@ async function submit(event: SubmitEvent) {
       aria-label={t("search")}
       autocomplete="off"
       spellcheck="false"
-      use:focusOnMount
+      use:focusOnMount={{ skipInDialog: true }}
     >
     <button type="submit" disabled={busy} aria-label={t("search")} title={t("search")}>
       <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -104,14 +99,8 @@ async function submit(event: SubmitEvent) {
   box-sizing: border-box;
   width: min(36rem, calc(100vw - 4rem));
   font-size: calc(1rem * var(--search-size, 1));
-  opacity: var(--reveal-search, 1);
+  --reveal: var(--reveal-search, 1);
   transform: var(--search-shift, translateX(-50%));
-  transition: opacity var(--fade-duration) ease;
-}
-
-.search-bar:hover,
-.search-bar:focus-within {
-  opacity: max(0.9, var(--reveal-search, 1));
 }
 
 form {

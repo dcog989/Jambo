@@ -1,5 +1,5 @@
 <script lang="ts">
-import { runCanvasLoop } from "./loop";
+import { runCanvasEffect } from "./canvas";
 import { columnCount, createColumns, stepColumns } from "./matrix";
 
 const CELL = 28;
@@ -15,22 +15,20 @@ let canvas: HTMLCanvasElement | undefined = $state();
 $effect(() => {
   if (!canvas) return;
   const element = canvas;
-  const context = element.getContext("2d");
-  if (!context) return;
 
   let width = 0;
   let height = 0;
   let rows = 0;
   let columns = createColumns(1, 1);
 
-  return runCanvasLoop(element, {
-    resize(nextWidth, nextHeight) {
+  return runCanvasEffect(element, {
+    resize(_context, nextWidth, nextHeight) {
       width = nextWidth;
       height = nextHeight;
       rows = Math.max(1, Math.ceil(height / CELL));
       columns = createColumns(columnCount(width, CELL), rows);
     },
-    draw(dt) {
+    draw(context, dt) {
       // Fade what is there towards transparent, leaving the wallpaper visible behind it.
       context.globalCompositeOperation = "destination-out";
       context.fillStyle = `rgb(0 0 0 / ${FADE})`;

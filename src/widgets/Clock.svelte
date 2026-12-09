@@ -2,6 +2,7 @@
 import { parseHex, widgetStyle } from "../contrast/apca";
 import { t } from "../i18n";
 import type { ClockSettings } from "../model/types";
+import { onVisibilityChange } from "../platform/visibility";
 import { clockAngles, formatDate, formatTime } from "./format";
 
 let { settings, background }: { settings: ClockSettings; background: string } = $props();
@@ -138,22 +139,21 @@ $effect(() => {
     }
   };
 
-  const onVisibility = () => {
-    if (document.visibilityState === "visible") {
+  const stopVisibility = onVisibilityChange((visible) => {
+    if (visible) {
       now = new Date();
       schedule();
     } else {
       clear();
     }
-  };
+  });
 
   schedule();
-  document.addEventListener("visibilitychange", onVisibility);
 
   return () => {
     stopped = true;
     clear();
-    document.removeEventListener("visibilitychange", onVisibility);
+    stopVisibility();
   };
 });
 

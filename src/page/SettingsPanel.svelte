@@ -4,6 +4,7 @@ import { t } from "../i18n";
 import type { ImportFolder } from "../import/bookmarks";
 import { type Backup, PROFILE_IDS, type ProfileId, type Profiles, type Settings } from "../model/types";
 import { loadEngines, type SearchEngine } from "../search/engines";
+import { commitChange, type SettingsChange } from "./settings/change";
 import "./settings.css";
 
 const TABS = [
@@ -28,7 +29,7 @@ let {
   settings: Settings;
   profiles: Profiles;
   current: { groups: number; links: number };
-  onchange: (next: Settings, persist?: boolean) => void;
+  onchange: SettingsChange;
   onsaveprofile: (id: ProfileId) => Promise<boolean>;
   onloadprofile: (id: ProfileId) => void;
   onimport: (folders: ImportFolder[]) => Promise<string>;
@@ -64,7 +65,7 @@ function close() {
 
 /** Closing persists any slider value a release may have missed, then returns focus to the gear. */
 function onDialogClose() {
-  onchange({ ...settings });
+  commitChange(settings, onchange);
   trigger?.focus();
 }
 
@@ -105,7 +106,7 @@ function onTabKeydown(event: KeyboardEvent) {
 </script>
 
 <button
-  class="trigger fade-in"
+  class="trigger fade-in reveal"
   bind:this={trigger}
   type="button"
   aria-label={t("settings")}
@@ -115,7 +116,7 @@ function onTabKeydown(event: KeyboardEvent) {
   ⚙
 </button>
 
-<div class="profiles" role="group" aria-label={t("profiles")}>
+<div class="profiles reveal" role="group" aria-label={t("profiles")}>
   {#each PROFILE_IDS as id (id)}
     <button
       type="button"
@@ -210,13 +211,7 @@ function onTabKeydown(event: KeyboardEvent) {
   background: var(--surface);
   color: var(--text);
   font-size: 1.4rem;
-  opacity: var(--reveal-settings, 1);
-  transition: opacity var(--fade-duration) ease;
-}
-
-.trigger:hover,
-.trigger:focus-visible {
-  opacity: max(0.9, var(--reveal-settings, 1));
+  --reveal: var(--reveal-settings, 1);
 }
 
 .profiles {
@@ -227,13 +222,7 @@ function onTabKeydown(event: KeyboardEvent) {
   display: grid;
   justify-items: center;
   gap: 0.35rem;
-  opacity: var(--reveal-settings, 1);
-  transition: opacity var(--fade-duration) ease;
-}
-
-.profiles:hover,
-.profiles:focus-within {
-  opacity: max(0.9, var(--reveal-settings, 1));
+  --reveal: var(--reveal-settings, 1);
 }
 
 .profile {

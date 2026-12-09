@@ -1,11 +1,11 @@
 import type { Board, Group, Link } from "../model/types";
-import { normaliseHref, normaliseUrl, titleFromHref } from "../model/url";
+import { boardUrlKeys, normaliseHref, normaliseUrlOrNull, titleFromHref } from "../model/url";
 import { logger } from "../platform/log";
 
 export const MAX_IMPORT_FOLDERS = 500;
 export const MAX_IMPORT_LINKS = 5_000;
 
-const PATH_SEPARATOR = " / ";
+export const PATH_SEPARATOR = " / ";
 /** Titles are joined into paths; escaping a slash keeps "A / B" distinct from folder A > B. */
 const TITLE_SLASH_ESCAPE = "∕"; // U+2215 DIVISION SLASH
 
@@ -96,16 +96,7 @@ export function mergeImports(board: Board, folders: ImportFolder[]): ImportResul
     links: [...group.links],
   }));
 
-  const seen = new Set<string>();
-  for (const group of groups) {
-    for (const link of group.links) {
-      try {
-        seen.add(normaliseUrl(link.href));
-      } catch (error) {
-        logger.debug("import", "skipped malformed existing link", error);
-      }
-    }
-  }
+  const seen = boardUrlKeys(board);
 
   let added = 0;
   let skipped = 0;
@@ -135,8 +126,8 @@ export function mergeImports(board: Board, folders: ImportFolder[]): ImportResul
         continue;
       }
 
-      const key = normaliseUrl(href);
-      if (seen.has(key) || keys.has(key)) {
+      const key = normaliseUrlOrNull(href);
+      if (!key || seen.has(key) || keys.has(key)) {
         skipped += 1;
         continue;
       }

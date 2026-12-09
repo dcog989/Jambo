@@ -149,6 +149,23 @@ textarea {
   transform: scale(1.15);
 }
 
+/* Reveals content by its own --reveal setting; hover and focus lift it just enough to read. */
+.reveal {
+  opacity: var(--reveal, 1);
+  transition: opacity var(--fade-duration) ease;
+}
+
+.reveal:hover,
+.reveal:focus-within {
+  opacity: max(0.9, var(--reveal, 1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    transition: none;
+  }
+}
+
 :where(button, input, select, textarea, a[href]):focus-visible {
   outline: 2px solid var(--accent-text, var(--accent));
   outline-offset: 2px;

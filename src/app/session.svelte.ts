@@ -1,0 +1,477 @@
+import { buildBackup, mergeBoard, type RestoreMode, restorableSettings, serializeBackup } from "../backup/backup";
+import { assertBackupSize } from "../backup/file";
+import type { WallpaperSample } from "../contrast/sample";
+import { plural, t } from "../i18n";
+import { type ImportFolder, mergeImports } from "../import/bookmarks";
+import { possibleIconUrls } from "../model/icon";
+import { starterBoard, starterSettings } from "../model/starter";
+import {
+  type Backup,
+  type Board,
+  defaultSettings,
+  emptyBoard,
+  PROFILE_IDS,
+  type ProfileId,
+  type Profiles,
+  type Settings,
+} from "../model/types";
+import { pruneUsage, resetUsage } from "../model/usage.svelte.js";
+import { parseBoard, parseProfiles, parseSettings } from "../model/validate";
+import {
+  hasIconAccess,
+  onStorageChanged,
+  pageStorage,
+  releaseAllAccess,
+  releaseUnusedAccess,
+  requestIconAccess,
+  requestSettingsAccess,
+  type StorageChange,
+} from "../platform/browser";
+import { downloadJson } from "../platform/download";
+import { datedFilename } from "../platform/filename";
+import { clearLocal } from "../platform/local";
+import { clearLog, logger, setLoggingEnabled } from "../platform/log";
+import type { CachedTheme } from "../platform/theme-cache";
+import { clearIconCache, preloadIcons, pruneIcons } from "../storage/icons";
+import {
+  clearState,
+  loadProfiles,
+  loadState,
+  STORAGE_KEYS,
+  saveBoard,
+  saveProfiles,
+  saveSettings,
+  saveState,
+} from "../storage/state";
+import { clearWallpapers, deleteWallpaper } from "../storage/wallpapers";
+
+interface ReplaceBoardOptions {
+  /** Explicit replace/start/reset actions clear old messages; tab adoption keeps them. */
+  clearErrors?: boolean;
+  /** A board from another tab has passed the welcome screen; an empty one may be a reset. */
+  adopt?: boolean;
+}
+
+/**
+ * Board, settings and profile lifecycle: load, cross-tab sync, persistence,
+ * device consent, backup/restore and reset. The view owns layout and widgets.
+ */
+export class Session {
+  board = $state<Board>(emptyBoard());
+  settings = $state<Settings>(defaultSettings());
+  profiles = $state<Profiles>({});
+  ready = $state(false);
+  boardFailed = $state(false);
+  firstRun = $state(false);
+  errors = $state<string[]>([]);
+  notice = $state<string | null>(null);
+  /** A restored backup wants remote icons but this device has not granted access yet. */
+  restoreAccess = $state(false);
+  wallpaperSample = $state<WallpaperSample | null>(null);
+
+  private readonly storage = pageStorage();
+  /** Icon URLs depend only on the links' hrefs, so a rename or reorder can skip the whole scan. */
+  private prunedHrefs: string | null = null;
+
+  constructor(theme: CachedTheme | null) {
+    if (theme) this.settings = { ...defaultSettings(), uiColor: theme.uiColor };
+  }
+
+  /** Loads stored state, then subscribes before the read so a concurrent write is adopted. */
+  start(): () => void {
+    // Subscribed before the read: a write from another tab between the read and the listener
+    // would be lost on the next save. Changes during the read are adopted once it lands.
+    let loadedState = false;
+    let pending: Record<string, StorageChange> | undefined;
+    const stopSync = onStorageChanged((changes) => {
+      if (!loadedState) {
+        pending = { ...pending, ...changes };
+        return;
+      }
+      this.adoptExternalState(changes);
+    });
+
+    void (async () => {
+      const started = performance.now();
+      const loaded = await loadState(this.storage);
+      setLoggingEnabled(loaded.settings.debugLog);
+      this.board = loaded.board;
+      this.settings = loaded.settings;
+      this.boardFailed = loaded.boardFailed;
+      this.firstRun = loaded.firstRun;
+      this.errors = loaded.errors;
+      for (const error of loaded.errors) logger.warn("storage", "load error", error);
+
+      loadedState = true;
+      if (pending) this.adoptExternalState(pending);
+      pending = undefined;
+      this.ready = true;
+      performance.mark("jambo:ready");
+      logger.info("app", "ready", `${Math.round(performance.now() - started)} ms`);
+
+      // Off the first-paint path: the profile read and icon cache are not needed to draw the board.
+      try {
+        this.profiles = await loadProfiles(this.storage);
+      } catch (error) {
+        logger.warn("storage", "could not load profiles", error);
+      }
+
+      if (await this.needsIconConsent(this.settings)) {
+        this.settings = { ...this.settings, iconSource: "monogram" };
+        this.addError(t("iconAccessRevoked"));
+        logger.warn("permissions", "icon access revoked");
+        // Stored as well, or every load repeats the permission check and the warning.
+        await saveSettings(this.storage, this.settings).catch((error) =>
+          logger.warn("storage", "could not save the icon fallback", error),
+        );
+      }
+      // Prune first so the preload reads only the icons the board still uses.
+      pruneUsage(this.linkIds(this.board));
+      await this.pruneBoardIcons(this.board);
+      if (this.settings.iconSource === "remote") {
+        await preloadIcons(this.boardIconUrls(this.board)).catch((error) =>
+          logger.debug("icon", "could not preload the icon cache", error),
+        );
+      }
+    })();
+
+    return stopSync;
+  }
+
+  /** Adopts a board or settings write from another tab so a stale copy never overwrites it. */
+  private adoptExternalState(changes: Record<string, StorageChange>): void {
+    const boardChange = changes[STORAGE_KEYS.board];
+    if (boardChange) {
+      if (boardChange.newValue === undefined) {
+        this.replaceBoard(emptyBoard(), { adopt: true });
+      } else {
+        try {
+          this.replaceBoard(parseBoard(boardChange.newValue), { adopt: true });
+        } catch (error) {
+          logger.warn("storage", "could not adopt the board from another tab", error);
+        }
+      }
+    }
+
+    const settingsChange = changes[STORAGE_KEYS.settings];
+    if (settingsChange) {
+      if (settingsChange.newValue === undefined) {
+        this.settings = defaultSettings();
+        setLoggingEnabled(false);
+      } else {
+        try {
+          this.settings = parseSettings(settingsChange.newValue);
+          setLoggingEnabled(this.settings.debugLog);
+        } catch (error) {
+          logger.warn("storage", "could not adopt settings from another tab", error);
+        }
+      }
+    }
+
+    const profilesChange = changes[STORAGE_KEYS.profiles];
+    if (profilesChange) {
+      this.profiles = profilesChange.newValue === undefined ? {} : parseProfiles(profilesChange.newValue);
+    }
+  }
+
+  addError(message: string): void {
+    if (!this.errors.includes(message)) this.errors = [...this.errors, message];
+  }
+
+  clearErrors(): void {
+    this.errors = [];
+  }
+
+  clearNotice(): void {
+    this.notice = null;
+  }
+
+  /** Link ids of a board, for pruning usage counts. */
+  private linkIds(next: Board): Set<string> {
+    return new Set(next.groups.flatMap((group) => group.links.map((link) => link.id)));
+  }
+
+  /** Replaces the board and drops the failure state and usage counts of the old one. */
+  private replaceBoard(next: Board, { clearErrors = false, adopt = false }: ReplaceBoardOptions = {}): void {
+    this.board = next;
+    this.boardFailed = false;
+    if (clearErrors) this.errors = [];
+    if (adopt && next.groups.length > 0) this.firstRun = false;
+    pruneUsage(this.linkIds(next));
+    void this.pruneBoardIcons(next);
+  }
+
+  /** Remote icon URLs any link on the board can still show. */
+  private boardIconUrls(next: Board): Set<string> {
+    const urls = new Set<string>();
+    for (const group of next.groups) {
+      for (const link of group.links) {
+        for (const url of possibleIconUrls(link.href)) urls.add(url);
+      }
+    }
+    return urls;
+  }
+
+  /** Drops cached icons for links that no longer exist; failures expire on the next load. */
+  private async pruneBoardIcons(next: Board): Promise<void> {
+    const hrefs = [...new Set(next.groups.flatMap((group) => group.links.map((link) => link.href)))].sort().join("\n");
+    if (hrefs === this.prunedHrefs) return;
+
+    this.prunedHrefs = hrefs;
+    try {
+      await pruneIcons(this.boardIconUrls(next));
+    } catch (error) {
+      // Retry the scan on the next board change rather than trusting a failed prune.
+      this.prunedHrefs = null;
+      logger.debug("icon", "could not prune the icon cache", error);
+    }
+  }
+
+  update = async (next: Board, { report = true }: { report?: boolean } = {}): Promise<boolean> => {
+    const previous = this.board;
+    const wasFirstRun = this.firstRun;
+    this.board = next;
+    this.firstRun = false;
+    try {
+      await saveBoard(this.storage, next);
+    } catch (error) {
+      // Keep the board the user can still see on disk; a retry must merge against it.
+      this.board = previous;
+      this.firstRun = wasFirstRun;
+      if (report) this.addError(t("couldNotSaveBoard"));
+      logger.error("storage", "save board failed", error);
+      return false;
+    }
+    pruneUsage(this.linkIds(next));
+    void this.pruneBoardIcons(next);
+    return true;
+  };
+
+  /** Applies a settings change; `persist` is false while a slider is still being dragged. */
+  updateSettings = async (next: Settings, persist = true): Promise<void> => {
+    const previous = this.settings;
+    this.settings = next;
+    // Not firstRun: the settings dialog flushes on close, which must not dismiss the welcome after a reset.
+    setLoggingEnabled(next.debugLog);
+    if (!persist) return;
+    try {
+      await saveSettings(this.storage, next);
+      await this.discardUnusedWallpapers(previous.background, next.background);
+      await releaseUnusedAccess(previous, next, this.profiles);
+    } catch (error) {
+      this.addError(t("couldNotSaveSettings"));
+      logger.error("storage", "save settings failed", error);
+    }
+  };
+
+  /** Wallpaper store keys a background keeps: local image ids or the cached daily picture. */
+  private wallpaperKeys(background: Settings["background"]): string[] {
+    if (background.type !== "image") return [];
+    return background.source === "local" ? background.imageIds : background.cached ? [background.cached.url] : [];
+  }
+
+  /** Stores the current settings under a numbered profile. */
+  saveProfile = async (id: ProfileId): Promise<boolean> => {
+    const previous = this.profiles[id];
+    const next: Profiles = { ...this.profiles };
+    next[id] = this.settings;
+    try {
+      await saveProfiles(this.storage, next);
+      this.profiles = next;
+      // The replaced profile no longer keeps its own wallpapers or host access alive.
+      if (previous) {
+        await this.discardUnusedWallpapers(previous.background, this.settings.background);
+        await releaseUnusedAccess(previous, this.settings, next);
+      }
+      return true;
+    } catch (error) {
+      this.addError(t("couldNotSaveSettings"));
+      logger.error("storage", "save profile failed", error);
+      return false;
+    }
+  };
+
+  /** Applies a saved profile as the current settings, with the same device checks as a restore. */
+  applyProfile = async (id: ProfileId): Promise<void> => {
+    const profile = this.profiles[id];
+    if (!profile) return;
+
+    // These permissions need the profile-button click, so ask before the update loses it.
+    if (await this.needsIconConsent(profile)) await requestIconAccess();
+    await requestSettingsAccess(profile);
+    await this.updateSettings(await this.settingsForDevice(profile));
+  };
+
+  /** Deletes blobs the saved background and profiles no longer use; only after a successful save. */
+  private async discardUnusedWallpapers(previous: Settings["background"], next: Settings["background"]): Promise<void> {
+    const kept = new Set(this.wallpaperKeys(next));
+    for (const profile of Object.values(this.profiles)) {
+      if (!profile) continue;
+      for (const key of this.wallpaperKeys(profile.background)) kept.add(key);
+    }
+    const stale = this.wallpaperKeys(previous).filter((key) => !kept.has(key));
+    await Promise.all(
+      stale.map((key) =>
+        deleteWallpaper(key).catch((error) => {
+          logger.warn("wallpaper", "could not delete a replaced image", error);
+        }),
+      ),
+    );
+  }
+
+  /** Seeds the default page from the onboarding, then persists it. */
+  startDefaultPage = (): void => {
+    this.replaceBoard(starterBoard(), { clearErrors: true });
+    // Only a fresh install gets the starter look; a returning user keeps their settings.
+    if (this.firstRun) {
+      this.settings = starterSettings();
+      setLoggingEnabled(this.settings.debugLog);
+      this.firstRun = false;
+    }
+    this.wallpaperSample = null;
+    void saveState(this.storage, this.settings, this.board).catch((error) => {
+      this.addError(t("couldNotSaveBoard"));
+      logger.error("storage", "save default page failed", error);
+    });
+  };
+
+  private linkCount(count: number): string {
+    return plural("linkCount", count);
+  }
+
+  private folderCount(count: number): string {
+    return plural("folderCount", count);
+  }
+
+  importSelected = async (folders: ImportFolder[]): Promise<string> => {
+    const result = mergeImports(this.board, folders);
+    const message =
+      result.skippedFolders > 0
+        ? t("importSummaryFolders", [
+            this.linkCount(result.added),
+            this.linkCount(result.skipped),
+            this.folderCount(result.skippedFolders),
+          ])
+        : t("importSummaryLinks", [this.linkCount(result.added), this.linkCount(result.skipped)]);
+    // The importer shows the failure inline; a banner would repeat the same message.
+    if (result.added > 0 && !(await this.update(result.board, { report: false }))) {
+      throw new Error(t("couldNotSaveBoard"));
+    }
+    return message;
+  };
+
+  importFirstRun = async (folders: ImportFolder[]): Promise<string> => {
+    const message = await this.importSelected(folders);
+    if (this.board.groups.length > 0) this.notice = message;
+    return message;
+  };
+
+  exportBackup = (): void => {
+    const text = serializeBackup(buildBackup(this.settings, this.board, this.profiles));
+    assertBackupSize(new Blob([text]).size);
+    downloadJson(text, datedFilename("jambo-backup"));
+  };
+
+  /** Offers the copy kept when the stored board could not be read back into the app. */
+  downloadRecovery = async (): Promise<void> => {
+    try {
+      const stored = await this.storage.get([STORAGE_KEYS.boardRecovery]);
+      const copy = stored[STORAGE_KEYS.boardRecovery];
+      if (copy === undefined) {
+        this.addError(t("noRecoveryCopy"));
+        return;
+      }
+      downloadJson(JSON.stringify(copy, null, 2), datedFilename("jambo-recovery"));
+    } catch (error) {
+      this.addError(t("couldNotDownloadRecovery"));
+      logger.error("storage", "could not download the stored copy", error);
+    }
+  };
+
+  /** True when the settings want remote icons but this device has not consented to load them. */
+  private async needsIconConsent(source: Settings): Promise<boolean> {
+    return source.iconSource === "remote" && !(await hasIconAccess());
+  }
+
+  /** Settings this device has not consented to load remote icons from; the next load would disable them anyway. */
+  private async settingsForDevice(source: Settings): Promise<Settings> {
+    return (await this.needsIconConsent(source)) ? { ...source, iconSource: "monogram" } : source;
+  }
+
+  /** Restored settings, minus icons this device has not consented to load and the local image a backup cannot carry. */
+  private async restorableForDevice(source: Settings): Promise<Settings> {
+    return this.settingsForDevice(restorableSettings(source));
+  }
+
+  /** Saved snapshots get the same device checks as the current settings. */
+  private async restorableProfilesForDevice(source: Profiles): Promise<Profiles> {
+    const restored: Profiles = {};
+    for (const id of PROFILE_IDS) {
+      const profile = source[id];
+      if (profile) restored[id] = await this.restorableForDevice(profile);
+    }
+    return restored;
+  }
+
+  restoreBackup = async (backup: Backup, mode: RestoreMode, offerAccess = false): Promise<string> => {
+    const previousSettings = this.settings;
+    this.restoreAccess = false;
+    const merged = mode === "merge" ? mergeBoard(this.board, backup.board) : null;
+    const nextBoard = merged?.board ?? backup.board;
+    // A merge adds groups only; the current settings, profiles and wallpaper stay as they are.
+    const nextSettings = merged ? this.settings : await this.restorableForDevice(backup.settings);
+    const nextProfiles = merged ? this.profiles : await this.restorableProfilesForDevice(backup.profiles);
+    const message = merged
+      ? t("importSummaryLinks", [this.linkCount(merged.added), this.linkCount(merged.skipped)])
+      : t("restoredGroups", [plural("groupCount", backup.board.groups.length)]);
+
+    // Save before swapping the screen, or a failed write leaves a board that reload will drop.
+    try {
+      await saveState(this.storage, nextSettings, nextBoard, merged ? undefined : nextProfiles);
+    } catch (error) {
+      logger.error("storage", "save restored backup failed", error);
+      throw new Error(t("couldNotSaveRestored"));
+    }
+
+    this.replaceBoard(nextBoard, { clearErrors: true });
+    this.firstRun = false;
+    if (!merged) {
+      this.settings = nextSettings;
+      this.profiles = nextProfiles;
+      setLoggingEnabled(nextSettings.debugLog);
+      this.wallpaperSample = null;
+      await this.discardUnusedWallpapers(previousSettings.background, nextSettings.background);
+      await releaseUnusedAccess(previousSettings, nextSettings, nextProfiles);
+      // Firefox only prompts from a click, and the file picker's change event is not one.
+      this.restoreAccess = offerAccess && (await this.needsIconConsent(backup.settings));
+    }
+
+    return message;
+  };
+
+  /** Grants remote icon access from the confirmation dialog's click, then saves the restored choice. */
+  grantRestoreAccess = async (): Promise<void> => {
+    if (!this.restoreAccess) return;
+    this.restoreAccess = false;
+
+    if (this.settings.iconSource !== "monogram" || !(await requestIconAccess())) return;
+    this.settings = { ...this.settings, iconSource: "remote" };
+    await saveSettings(this.storage, this.settings).catch((error) => {
+      this.addError(t("couldNotSaveSettings"));
+      logger.error("storage", "save restored icon source failed", error);
+    });
+  };
+
+  resetAll = async (): Promise<void> => {
+    this.replaceBoard(emptyBoard(), { clearErrors: true });
+    this.firstRun = true;
+    this.settings = defaultSettings();
+    this.profiles = {};
+    this.restoreAccess = false;
+    this.wallpaperSample = null;
+    setLoggingEnabled(false);
+    resetUsage();
+    clearLocal();
+    await Promise.all([clearState(this.storage), clearWallpapers(), clearIconCache(), clearLog(), releaseAllAccess()]);
+  };
+}

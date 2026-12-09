@@ -1,3 +1,5 @@
+import { onVisibilityChange } from "../platform/visibility";
+
 /** Drift this slow reads the same at 30 fps, and a 240 Hz panel would otherwise draw it 8×. */
 const FRAME_SECONDS = 1 / 30;
 /** Longest gap folded into one step, so a stalled tab does not teleport the effect. */
@@ -66,15 +68,15 @@ export function runCanvasLoop(canvas: HTMLCanvasElement, loop: CanvasLoop): () =
     frame = requestAnimationFrame(tick);
   }
 
-  function onVisibility(): void {
-    if (document.visibilityState === "visible") start();
-    else stop();
-  }
-
   function onReduced(): void {
     if (reduced.matches) stop();
     else start();
   }
+
+  const stopVisibility = onVisibilityChange((visible) => {
+    if (visible) start();
+    else stop();
+  });
 
   const idle = requestIdleCallback(
     () => {
@@ -86,7 +88,6 @@ export function runCanvasLoop(canvas: HTMLCanvasElement, loop: CanvasLoop): () =
   );
 
   window.addEventListener("resize", queueResize);
-  document.addEventListener("visibilitychange", onVisibility);
   reduced.addEventListener("change", onReduced);
 
   return () => {
@@ -94,7 +95,7 @@ export function runCanvasLoop(canvas: HTMLCanvasElement, loop: CanvasLoop): () =
     stop();
     cancelAnimationFrame(resizeFrame);
     window.removeEventListener("resize", queueResize);
-    document.removeEventListener("visibilitychange", onVisibility);
+    stopVisibility();
     reduced.removeEventListener("change", onReduced);
   };
 }

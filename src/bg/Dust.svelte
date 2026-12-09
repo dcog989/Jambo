@@ -1,6 +1,6 @@
 <script lang="ts">
+import { runCanvasEffect } from "./canvas";
 import { createFairies, type Fairy, fairyCount, stepFairies } from "./dust";
-import { runCanvasLoop } from "./loop";
 
 const SPRITE_PIXELS = 64;
 /** Radial falloff of the disc: a short core, then a wide soft tail that blends into the wallpaper. */
@@ -38,21 +38,18 @@ let canvas: HTMLCanvasElement | undefined = $state();
 $effect(() => {
   if (!canvas) return;
   const element = canvas;
-  const context = element.getContext("2d");
-  if (!context) return;
 
   let width = 0;
   let height = 0;
   let fairies: Fairy[] = [];
 
-  return runCanvasLoop(element, {
-    resize(nextWidth, nextHeight) {
+  return runCanvasEffect(element, {
+    resize(_context, nextWidth, nextHeight) {
       width = nextWidth;
       height = nextHeight;
       fairies = createFairies(fairyCount(width, height), width, height);
     },
-    draw(dt) {
-      context.clearRect(0, 0, width, height);
+    draw(context, dt) {
       stepFairies(fairies, dt, width, height);
 
       for (const fairy of fairies) {
@@ -60,7 +57,6 @@ $effect(() => {
         context.globalAlpha = fairy.alpha;
         context.drawImage(sprite(fairy.color), fairy.x - fairy.radius, fairy.y - fairy.radius, size, size);
       }
-      context.globalAlpha = 1;
     },
   });
 });

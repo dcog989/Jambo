@@ -1,7 +1,8 @@
 <script lang="ts">
 import { t } from "../i18n";
 import type { ImportFolder } from "../import/bookmarks";
-import type { Board, Group, Settings } from "../model/types";
+import type { Board, Settings } from "../model/types";
+import type { BoardActions, LinkView } from "./actions";
 import BookmarkImport from "./BookmarkImport.svelte";
 import {
   addGroup,
@@ -17,6 +18,7 @@ import {
   updateLink,
 } from "./boardOps";
 import type { DragItem } from "./drag";
+import { focusOnMount } from "./focus";
 import GroupCard from "./GroupCard.svelte";
 
 let {
@@ -38,6 +40,31 @@ let addGroupPanel = $state<HTMLDivElement>();
 let addGroupToggle: HTMLButtonElement | undefined = $state();
 let boardElement: HTMLElement | undefined = $state();
 
+const view = $derived<LinkView>({
+  showIcons: settings.showIcons,
+  sort: settings.sort,
+  iconSource: settings.iconSource,
+  iconSize: settings.iconSize,
+  maxIconColumns: settings.iconColumns,
+});
+
+const actions: BoardActions = {
+  get dragging() {
+    return dragging;
+  },
+  dragStart: (item) => (dragging = item),
+  dragEnd: () => (dragging = null),
+  dropGroup: dropGroupAt,
+  dropOnLink,
+  renameGroup: (groupId, name) => onchange(renameGroup(board, groupId, name)),
+  removeGroup: (groupId) => onchange(removeGroup(board, groupId)),
+  moveGroup: moveGroupBy,
+  addLink: addLinkTo,
+  updateLink: updateLinkIn,
+  removeLink: (groupId, linkId) => onchange(removeLink(board, groupId, linkId)),
+  importFolders: (folders) => onimport(folders),
+};
+
 $effect(() => {
   const panel = addGroupPanel;
   if (!addingGroup) return;
@@ -49,10 +76,6 @@ $effect(() => {
   document.addEventListener("pointerdown", closeOnPointerDown);
   return () => document.removeEventListener("pointerdown", closeOnPointerDown);
 });
-
-function focusOnMount(node: HTMLInputElement) {
-  node.focus();
-}
 
 function message(error: unknown): string {
   return error instanceof Error ? error.message : t("couldNotUpdateBoard");
@@ -130,68 +153,46 @@ function moveGroupBy(groupId: string, delta: number) {
   onchange(moveGroup(board, groupId, index + delta));
 }
 
-/**
- * Every drag that starts here must absorb the browser's default drop, or a link
- * released outside a card opens in this tab. A group dropped outside a card lands
- * in the gap under the pointer, or at the end.
- */
-$effect(() => {
+/** Places a group by the card geometry: before a card's left half, after its right half. */
+function dropGroupAt(clientX: number, clientY: number) {
+  const cards = boardElement ? [...boardElement.querySelectorAll(".group")] : [];
+  const index = cards.findIndex((card) => {
+    const rect = card.getBoundingClientRect();
+    // The first card below the pointer, or in its row right of its half.
+    if (clientY <= rect.top) return true;
+    return clientY < rect.bottom && clientX < rect.left + rect.width / 2;
+  });
+
+  const target = board.groups[index];
+  const last = board.groups.at(-1);
+  if (target) dropOnGroup(target.id, false);
+  else if (last) dropOnGroup(last.id, true);
+}
+
+/** Absorbs a drag released outside a card: a group lands by the pointer, a link is cancelled. */
+function boardDragOver(event: DragEvent) {
+  if (dragging) event.preventDefault();
+}
+
+function boardDrop(event: DragEvent) {
   if (!dragging) return;
-
-  const onOver = (event: DragEvent) => event.preventDefault();
-  const onDrop = (event: DragEvent) => {
-    event.preventDefault();
-    if (dragging?.type !== "group") return;
-
-    const cards = boardElement ? [...boardElement.querySelectorAll(".group")] : [];
-    const index = cards.findIndex((card) => {
-      const rect = card.getBoundingClientRect();
-      // The first card below the pointer, or in its row right of its half.
-      if (event.clientY <= rect.top) return true;
-      return event.clientY < rect.bottom && event.clientX < rect.left + rect.width / 2;
-    });
-
-    const target = board.groups[index];
-    const last = board.groups.at(-1);
-    if (target) dropOnGroup(target.id, false);
-    else if (last) dropOnGroup(last.id, true);
-  };
-
-  window.addEventListener("dragover", onOver);
-  window.addEventListener("drop", onDrop);
-  return () => {
-    window.removeEventListener("dragover", onOver);
-    window.removeEventListener("drop", onDrop);
-  };
-});
+  event.preventDefault();
+  if (dragging.type === "group") dropGroupAt(event.clientX, event.clientY);
+  dragging = null;
+}
 </script>
 
-<main bind:this={boardElement} class="board" class:icons={settings.showIcons}>
+<main
+  bind:this={boardElement}
+  class="board"
+  class:icons={settings.showIcons}
+  ondragover={boardDragOver}
+  ondrop={boardDrop}
+>
   {#each board.groups as group (group.id)}
-    <GroupCard
-      {group}
-      groups={board.groups}
-      maxIconColumns={settings.iconColumns}
-      showIcons={settings.showIcons}
-      sort={settings.sort}
-      iconSource={settings.iconSource}
-      iconSize={settings.iconSize}
-      {dragging}
-      ondragstart={(item) => (dragging = item)}
-      ondragend={() => (dragging = null)}
-      ondropgroup={dropOnGroup}
-      ondroplink={dropOnLink}
-      onrename={(name) => onchange(renameGroup(board, group.id, name))}
-      onremove={() => onchange(removeGroup(board, group.id))}
-      onmovegroup={(delta) => moveGroupBy(group.id, delta)}
-      onaddlink={(title, href) => addLinkTo(group.id, title, href)}
-      onupdatelink={(linkId, title, href, targetGroupId, icon) =>
-        updateLinkIn(group.id, linkId, title, href, targetGroupId, icon)}
-      onremovelink={(linkId) => onchange(removeLink(board, group.id, linkId))}
-      {onimport}
-    />
+    <GroupCard {group} groups={board.groups} {view} {actions} />
   {/each}
-  <div class="new-group" bind:this={addGroupPanel}>
+  <div class="new-group reveal" bind:this={addGroupPanel}>
     {#if addingGroup}
       <div class="new-group-panel">
         <form class="new-group-form" onsubmit={addGroupFromForm}>
@@ -256,13 +257,7 @@ $effect(() => {
   flex-direction: column;
   align-items: flex-start;
   gap: 0.5rem;
-  opacity: var(--reveal-groups, 1);
-  transition: opacity var(--fade-duration) ease;
-}
-
-.new-group:hover,
-.new-group:focus-within {
-  opacity: max(0.9, var(--reveal-groups, 1));
+  --reveal: var(--reveal-groups, 1);
 }
 
 .new-group-panel {

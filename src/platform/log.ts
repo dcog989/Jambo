@@ -1,4 +1,5 @@
 import type { StorageArea } from "../storage/area";
+import { browserApi } from "./browser-api";
 import { datedFilename } from "./filename";
 
 export type LogLevel = "debug" | "info" | "warn" | "error";
@@ -126,7 +127,7 @@ function describe(error: unknown): string | undefined {
 }
 
 function storage(): StorageArea | undefined {
-  return (globalThis as { browser?: { storage?: { local?: StorageArea } } }).browser?.storage?.local;
+  return browserApi<{ storage?: { local?: StorageArea } }>()?.storage?.local;
 }
 
 function readEntries(value: unknown): LogEntry[] {

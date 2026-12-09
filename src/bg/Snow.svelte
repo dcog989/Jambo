@@ -1,5 +1,5 @@
 <script lang="ts">
-import { runCanvasLoop } from "./loop";
+import { runCanvasEffect } from "./canvas";
 import { createSnow, type Flake, snowCount, stepSnow } from "./snow";
 
 const SPRITE_PIXELS = 32;
@@ -16,13 +16,10 @@ let canvas: HTMLCanvasElement | undefined = $state();
 $effect(() => {
   if (!canvas) return;
   const element = canvas;
-  const context = element.getContext("2d");
-  if (!context) return;
 
   const ground = floor;
 
   let width = 0;
-  let height = 0;
   let skyHeight = 0;
   let flakes: Flake[] = [];
   /** Tilt of each flake; its angle never changes, so the trig is done once. */
@@ -49,19 +46,17 @@ $effect(() => {
     return dot;
   }
 
-  return runCanvasLoop(element, {
+  return runCanvasEffect(element, {
     init() {
       sprite = createSprite();
     },
-    resize(nextWidth, nextHeight) {
+    resize(_context, nextWidth, nextHeight) {
       width = nextWidth;
-      height = nextHeight;
       skyHeight = Math.max(1, Math.round(ground ? ground(nextWidth, nextHeight) : nextHeight));
       flakes = createSnow(snowCount(width, skyHeight), width, skyHeight);
       tilts = flakes.map((flake) => ({ cos: Math.cos(flake.angle), sin: Math.sin(flake.angle) }));
     },
-    draw(dt) {
-      context.clearRect(0, 0, width, height);
+    draw(context, dt) {
       stepSnow(flakes, dt, width, skyHeight);
       if (!sprite) return;
 
@@ -75,8 +70,6 @@ $effect(() => {
         context.setTransform(tilt.cos, tilt.sin, -tilt.sin * flake.aspect, tilt.cos * flake.aspect, flake.x, flake.y);
         context.drawImage(sprite, -flake.radius, -flake.radius, size, size);
       }
-      context.setTransform(1, 0, 0, 1, 0, 0);
-      context.globalAlpha = 1;
     },
   });
 });

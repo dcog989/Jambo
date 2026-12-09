@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import type { Board } from "./types";
 
 const ALLOWED_PROTOCOLS = new Set(["http:", "https:", "file:"]);
 const WINDOWS_PATH_PATTERN = /^[a-z]:[\\/]/i;
@@ -58,6 +59,27 @@ export function normaliseUrl(href: string): string {
     url.pathname = url.pathname.replace(/\/+$/, "");
   }
   return url.href;
+}
+
+/** Normalised URL, or null when a stored href is not absolute. */
+export function normaliseUrlOrNull(href: string): string | null {
+  try {
+    return normaliseUrl(href);
+  } catch {
+    return null;
+  }
+}
+
+/** URL keys of every link on a board, for duplicate detection. */
+export function boardUrlKeys(board: Board): Set<string> {
+  const keys = new Set<string>();
+  for (const group of board.groups) {
+    for (const link of group.links) {
+      const key = normaliseUrlOrNull(link.href);
+      if (key) keys.add(key);
+    }
+  }
+  return keys;
 }
 
 export function titleFromHref(href: string): string {

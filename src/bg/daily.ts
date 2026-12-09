@@ -1,6 +1,7 @@
 import { t } from "../i18n";
 import type { DailyImage, DailyImageCredit, DailySource } from "../model/types";
 import { httpsUrl } from "../model/url";
+import { isRecord } from "../model/value";
 
 const NASA_ORIGINS = ["https://*.nasa.gov/*", "https://img.youtube.com/*", "https://*.ytimg.com/*"];
 
@@ -174,8 +175,4 @@ function absolute(raw: unknown, base: string): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

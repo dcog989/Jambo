@@ -13,9 +13,10 @@ import { httpsUrl } from "../../model/url";
 import { requestWeatherAccess } from "../../platform/browser";
 import { logger } from "../../platform/log";
 import { geocodeCity } from "../../weather/client";
+import { commitChange, type SettingsChange } from "./change";
 import Radio from "./Radio.svelte";
 
-let { settings, onchange }: { settings: Settings; onchange: (next: Settings, persist?: boolean) => void } = $props();
+let { settings, onchange }: { settings: Settings; onchange: SettingsChange } = $props();
 
 let city = $state("");
 let weatherError = $state<string | null>(null);
@@ -75,9 +76,7 @@ function setOutlookDays(event: Event) {
 }
 
 /** Saves the value a slider moved to on release; dragging only updates the preview. */
-function commit() {
-  onchange({ ...settings });
-}
+const commit = () => commitChange(settings, onchange);
 
 function setWeatherLink(event: Event) {
   const input = event.currentTarget as HTMLInputElement;

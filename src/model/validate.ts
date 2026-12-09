@@ -1,5 +1,6 @@
 import { t } from "../i18n";
 import { isSvgMarkup } from "./iconImage";
+import { MAX_PERIOD_MINUTES, normalisePeriodMinutes } from "./period";
 import {
   type Alignment,
   type Background,
@@ -33,8 +34,6 @@ import {
   ICON_SIZE_MIN,
   ICON_SVG_MAX_BYTES,
   type Link,
-  MAX_PERIOD_MINUTES,
-  normalisePeriodMinutes,
   OUTLOOK_DAYS_MAX,
   PROFILE_IDS,
   type Profiles,
@@ -59,6 +58,7 @@ import {
   type WindUnit,
 } from "./types";
 import { httpsUrl, InvalidLinkError, normaliseHref, titleFromHref } from "./url";
+import { compact, isRecord } from "./value";
 
 const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -224,14 +224,7 @@ function parseBackground(value: unknown, fallback: Background): Background {
   if (value.type === "diorama") return { type: "diorama" };
 
   if (value.type === "image") {
-    if (value.source === "local") {
-      return {
-        type: "image",
-        source: "local",
-        imageIds: parseImageIds(value.imageIds),
-        periodMinutes: parsePeriodMinutes(value.periodMinutes),
-      };
-    }
+    if (value.source === "local") return localImage(value);
     if (DAILY_SOURCES.includes(value.source as DailySource)) {
       const key = parseDailyKey(value.key);
       const cached = parseDailyImage(value.cached);
@@ -247,14 +240,18 @@ function parseBackground(value: unknown, fallback: Background): Background {
       return { type: "image", source: "local", imageIds: [], periodMinutes: 0 };
     }
     // An image background without a source predates them; treat it as local.
-    return {
-      type: "image",
-      source: "local",
-      imageIds: parseImageIds(value.imageIds),
-      periodMinutes: parsePeriodMinutes(value.periodMinutes),
-    };
+    return localImage(value);
   }
   return fallback;
+}
+
+function localImage(value: Record<string, unknown>): Background {
+  return {
+    type: "image",
+    source: "local",
+    imageIds: parseImageIds(value.imageIds),
+    periodMinutes: parsePeriodMinutes(value.periodMinutes),
+  };
 }
 
 function parseColour(value: unknown): string | undefined {
@@ -356,25 +353,26 @@ function parseWeatherCache(value: unknown): WeatherCache | undefined {
   const moonrise = nonEmptyString(value.moonrise);
   const moonset = nonEmptyString(value.moonset);
   const daily = parseDailyForecast(value.daily);
-  return {
+  return compact({
     temperatureC: finiteNumber(value.temperatureC) ?? 0,
     code: intInRange(value.code, 0, 0, 999),
-    ...(windKph !== undefined ? { windKph } : {}),
-    ...(apparentC !== undefined ? { apparentC } : {}),
-    ...(uvIndex !== undefined && uvIndex >= 0 ? { uvIndex } : {}),
-    ...(precipitationChance !== undefined && precipitationChance >= 0 && precipitationChance <= 100
-      ? { precipitationChance }
-      : {}),
-    ...(windGustKph !== undefined && windGustKph >= 0 ? { windGustKph } : {}),
-    ...(typeof value.isDay === "boolean" ? { isDay: value.isDay } : {}),
-    ...(sunrise ? { sunrise } : {}),
-    ...(sunset ? { sunset } : {}),
-    ...(daylightSeconds !== undefined && daylightSeconds >= 0 ? { daylightSeconds } : {}),
-    ...(moonrise ? { moonrise } : {}),
-    ...(moonset ? { moonset } : {}),
-    ...(daily.length > 0 ? { daily } : {}),
+    windKph,
+    apparentC,
+    uvIndex: uvIndex !== undefined && uvIndex >= 0 ? uvIndex : undefined,
+    precipitationChance:
+      precipitationChance !== undefined && precipitationChance >= 0 && precipitationChance <= 100
+        ? precipitationChance
+        : undefined,
+    windGustKph: windGustKph !== undefined && windGustKph >= 0 ? windGustKph : undefined,
+    isDay: typeof value.isDay === "boolean" ? value.isDay : undefined,
+    sunrise,
+    sunset,
+    daylightSeconds: daylightSeconds !== undefined && daylightSeconds >= 0 ? daylightSeconds : undefined,
+    moonrise,
+    moonset,
+    daily: daily.length > 0 ? daily : undefined,
     fetchedAt: finiteNumber(value.fetchedAt) ?? 0,
-  };
+  });
 }
 
 function parseDailyForecast(value: unknown): DailyForecast[] {
@@ -446,8 +444,4 @@ function nonEmptyString(value: unknown): string | undefined {
 function validId(value: unknown): string {
   const id = nonEmptyString(value);
   return id && ID_PATTERN.test(id) ? id : crypto.randomUUID();
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

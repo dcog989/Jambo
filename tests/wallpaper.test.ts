@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { nextRotationDelay, wallpaperIndex } from "../src/bg/wallpaper";
-import { MAX_PERIOD_MINUTES, MIN_PERIOD_MINUTES, normalisePeriodMinutes } from "../src/model/types";
+import { MAX_PERIOD_MINUTES, MIN_PERIOD_MINUTES, normalisePeriodMinutes } from "../src/model/period";
 
 const PERIOD_MS = 60_000;
 

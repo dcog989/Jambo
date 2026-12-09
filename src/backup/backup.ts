@@ -1,6 +1,5 @@
 import { type Backup, type Board, type Link, type Profiles, SCHEMA_VERSION, type Settings } from "../model/types";
-import { normaliseUrl } from "../model/url";
-import { logger } from "../platform/log";
+import { boardUrlKeys, normaliseUrlOrNull } from "../model/url";
 
 export type RestoreMode = "merge" | "replace";
 
@@ -37,17 +36,7 @@ export function serializeBackup(backup: Backup): string {
 /** Merge keeps local groups, matching incoming ones by id, then name. */
 export function mergeBoard(local: Board, incoming: Board): MergeResult {
   const groups = local.groups.map((group) => ({ ...group, links: [...group.links] }));
-  const seenUrls = new Set<string>();
-
-  for (const group of groups) {
-    for (const link of group.links) {
-      try {
-        seenUrls.add(normaliseUrl(link.href));
-      } catch (error) {
-        logger.debug("backup", "skipped malformed link", error);
-      }
-    }
-  }
+  const seenUrls = boardUrlKeys(local);
 
   let added = 0;
   let skipped = 0;
@@ -59,10 +48,8 @@ export function mergeBoard(local: Board, incoming: Board): MergeResult {
     const links: Link[] = [];
 
     for (const link of source.links) {
-      let url: string;
-      try {
-        url = normaliseUrl(link.href);
-      } catch {
+      const url = normaliseUrlOrNull(link.href);
+      if (!url) {
         skipped += 1;
         continue;
       }

@@ -1,14 +1,7 @@
 <script lang="ts">
 import { t, uiLocale } from "../../i18n";
-import {
-  type Background,
-  DAILY_SOURCES,
-  type DailySource,
-  type Effect,
-  MAX_PERIOD_MINUTES,
-  normalisePeriodMinutes,
-  type Settings,
-} from "../../model/types";
+import { MAX_PERIOD_MINUTES, normalisePeriodMinutes } from "../../model/period";
+import { type Background, DAILY_SOURCES, type DailySource, type Effect, type Settings } from "../../model/types";
 import { requestDailyAccess } from "../../platform/browser";
 import { logger } from "../../platform/log";
 import { deleteWallpaper, putWallpaper } from "../../storage/wallpapers";
@@ -80,7 +73,7 @@ async function storeLocalFiles(files: File[], emptyMessage: string) {
   try {
     for (const file of images) {
       const id = crypto.randomUUID();
-      await putWallpaper({ id, source: "local", blob: file, fetchedAt: Date.now() });
+      await putWallpaper({ id, blob: file, fetchedAt: Date.now() });
       ids.push(id);
     }
 
