@@ -34,7 +34,7 @@
   /* Page edge; the corner blocks and the settings panel all inset from it. */
   --page-inset: 2rem;
   --gear-inset: 1rem;
-  --gear-size: 3rem;
+  --gear-size: 2.5rem;
   --layer-background: 0;
   --layer-content: 1;
   --layer-popover: 2;

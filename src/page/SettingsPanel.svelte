@@ -210,8 +210,17 @@ function onTabKeydown(event: KeyboardEvent) {
   border-radius: 50%;
   background: var(--surface);
   color: var(--text);
-  font-size: 1.4rem;
+  font-size: 1.75rem;
   --reveal: var(--reveal-settings, 1);
+}
+
+/* Returning focus to the gear after a mouse close must not hold it at full opacity. */
+.trigger:focus-within {
+  opacity: var(--reveal);
+}
+
+.trigger:focus-visible {
+  opacity: max(0.9, var(--reveal));
 }
 
 .profiles {
@@ -229,8 +238,8 @@ function onTabKeydown(event: KeyboardEvent) {
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  width: 2rem;
-  height: 2rem;
+  width: var(--gear-size);
+  height: var(--gear-size);
   padding: 0;
   border: 1px solid var(--border-strong);
   border-radius: 50%;
