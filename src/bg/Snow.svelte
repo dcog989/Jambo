@@ -25,6 +25,8 @@ $effect(() => {
   let height = 0;
   let skyHeight = 0;
   let flakes: Flake[] = [];
+  /** Tilt of each flake; its angle never changes, so the trig is done once. */
+  let tilts: { cos: number; sin: number }[] = [];
   let sprite: HTMLCanvasElement | null = null;
 
   /** One soft sprite reused for every flake, tilted and squashed per flake. */
@@ -56,19 +58,21 @@ $effect(() => {
       height = nextHeight;
       skyHeight = Math.max(1, Math.round(ground ? ground(nextWidth, nextHeight) : nextHeight));
       flakes = createSnow(snowCount(width, skyHeight), width, skyHeight);
+      tilts = flakes.map((flake) => ({ cos: Math.cos(flake.angle), sin: Math.sin(flake.angle) }));
     },
     draw(dt) {
       context.clearRect(0, 0, width, height);
       stepSnow(flakes, dt, width, skyHeight);
       if (!sprite) return;
 
-      for (const flake of flakes) {
+      for (let index = 0; index < flakes.length; index += 1) {
+        const flake = flakes[index];
+        const tilt = tilts[index];
+        if (!flake || !tilt) continue;
         const size = flake.radius * 2;
-        const cos = Math.cos(flake.angle);
-        const sin = Math.sin(flake.angle);
         context.globalAlpha = flake.alpha;
         // Rotate then squash on one axis, giving a tilted soft ellipse.
-        context.setTransform(cos, sin, -sin * flake.aspect, cos * flake.aspect, flake.x, flake.y);
+        context.setTransform(tilt.cos, tilt.sin, -tilt.sin * flake.aspect, tilt.cos * flake.aspect, flake.x, flake.y);
         context.drawImage(sprite, -flake.radius, -flake.radius, size, size);
       }
       context.setTransform(1, 0, 0, 1, 0, 0);

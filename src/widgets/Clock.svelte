@@ -17,8 +17,10 @@ const visible = $derived(settings.face !== "none" || settings.date !== "none");
 /** Sweeping hands repaint every frame; a ticking clock only needs the next second or minute boundary. */
 const period = $derived(settings.face !== "none" && settings.seconds !== "none" ? 1000 : 60000);
 const angles = $derived(clockAngles(now, sweep));
-const time = $derived(formatTime(now, settings));
-const date = $derived(settings.date !== "none" ? formatDate(now, settings.date) : "");
+/** Sweeping hands repaint per frame; the text only needs the whole second. */
+const tick = $derived(new Date(Math.floor(now.getTime() / 1000) * 1000));
+const time = $derived(formatTime(tick, settings));
+const date = $derived(settings.date !== "none" ? formatDate(tick, settings.date) : "");
 const style = $derived(`--flicker-duration: ${NEON_FLICKER_MS}ms; ${widgetStyle(parseHex(background), 60)}`);
 
 const LED_SEGMENTS = ["a", "b", "c", "d", "e", "f", "g"] as const;
@@ -60,7 +62,7 @@ function ledTime(value: Date, clock: ClockSettings): string {
   return parts.map((part) => String(part).padStart(2, "0")).join(":");
 }
 
-const ledDigits = $derived(ledTime(now, settings));
+const ledDigits = $derived(ledTime(tick, settings));
 const ledLayout = $derived.by(() => {
   let x = 0;
   const items = [...ledDigits].map((char) => {
@@ -70,7 +72,7 @@ const ledLayout = $derived.by(() => {
   });
   return { items, width: Math.max(0, x - LED_GAP) };
 });
-const meridiem = $derived(settings.hour12 ? (now.getHours() < 12 ? "AM" : "PM") : "");
+const meridiem = $derived(settings.hour12 ? (tick.getHours() < 12 ? "AM" : "PM") : "");
 
 /** Neon sign digits; 12-hour clocks drop the leading zero and keep the meridiem beside the seconds. */
 function neonTime(value: Date, clock: ClockSettings): { hour: string; minute: string; second: string } {
@@ -82,7 +84,7 @@ function neonTime(value: Date, clock: ClockSettings): { hour: string; minute: st
   };
 }
 
-const neon = $derived(neonTime(now, settings));
+const neon = $derived(neonTime(tick, settings));
 
 $effect(() => {
   if (!visible) return;

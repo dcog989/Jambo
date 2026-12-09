@@ -32,6 +32,8 @@ $effect(() => {
   let height = 0;
   let skyHeight = 0;
   let drops: Raindrop[] = [];
+  /** Lean of each drop's streak; its speed never changes, so the trig is done once. */
+  let tilts: { cos: number; sin: number }[] = [];
   let streak: HTMLCanvasElement | null = null;
 
   /** One tapered sprite reused for every drop: transparent tail, bright head. */
@@ -68,19 +70,23 @@ $effect(() => {
       skyHeight = Math.max(1, Math.round(ground ? ground(nextWidth, nextHeight) : nextHeight));
       const count = Math.min(MAX_RAIN, Math.max(1, Math.round(rainCount(width, skyHeight) * amount)));
       drops = createRain(count, width, skyHeight);
+      tilts = drops.map((drop) => {
+        // A streak leans by its own path angle, then stretches to the drop's length.
+        const slant = Math.atan2(WIND, drop.speed);
+        return { cos: Math.cos(slant), sin: Math.sin(slant) };
+      });
     },
     draw(dt) {
       context.clearRect(0, 0, width, height);
       stepRain(drops, dt, width, skyHeight);
       if (!streak) return;
 
-      for (const drop of drops) {
-        // A streak leans by its own path angle, then stretches to the drop's length.
-        const slant = Math.atan2(WIND, drop.speed);
-        const cos = Math.cos(slant);
-        const sin = Math.sin(slant);
+      for (let index = 0; index < drops.length; index += 1) {
+        const drop = drops[index];
+        const tilt = tilts[index];
+        if (!drop || !tilt) continue;
         context.globalAlpha = Math.min(1, drop.alpha * (pale ? 2.6 : 1));
-        context.setTransform(cos, sin, -sin, cos, drop.x, drop.y);
+        context.setTransform(tilt.cos, tilt.sin, -tilt.sin, tilt.cos, drop.x, drop.y);
         context.drawImage(streak, -drop.width / 2, -drop.length, drop.width, drop.length);
       }
       context.setTransform(1, 0, 0, 1, 0, 0);
