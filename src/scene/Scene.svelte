@@ -61,9 +61,19 @@ const CLOUD_UNITS = 100;
 /** Wrap path across the view, in view units; clouds re-enter from the left. */
 const CLOUD_START = -200;
 const CLOUD_TRAVEL = 1400;
-/** Drift in view units per second: a barely-there breeze plus one unit per km/h of wind. */
-const CLOUD_BREEZE = 2;
-const CLOUD_WIND_FACTOR = 1.1;
+/** Drift in view units per second: a barely-there breeze at a standstill. */
+const CLOUD_BREEZE = 1;
+/**
+ * Wind adds speed on a 1.5 power curve, so light air stays slow while strong wind
+ * keeps a clear lead; a linear scale made 5 km/h race the same as a gale.
+ */
+const CLOUD_WIND_FACTOR = 0.1;
+const CLOUD_WIND_EXPONENT = 1.5;
+
+/** View units per second: 5 km/h takes minutes to cross, 40 km/h under one. */
+function cloudSpeed(windKph: number): number {
+  return CLOUD_BREEZE + CLOUD_WIND_FACTOR * Math.max(0, windKph) ** CLOUD_WIND_EXPONENT;
+}
 
 /** Screen y of the ground crest for a viewport, matching the scene's bottom-aligned slice. */
 const groundLine = (width: number, height: number) =>
@@ -115,7 +125,7 @@ const shownMinutes = $derived(previewMinutes ?? liveMinutes);
 const shownCode = $derived(previewCode ?? code);
 const shownWind = $derived(previewWind ?? wind ?? 0);
 /** Seconds for a cloud to cross the wrap path. */
-const cloudDuration = $derived(CLOUD_TRAVEL / (CLOUD_BREEZE + CLOUD_WIND_FACTOR * Math.max(0, shownWind)));
+const cloudDuration = $derived(CLOUD_TRAVEL / cloudSpeed(shownWind));
 
 const scene = $derived.by(() => {
   const when =
