@@ -6,15 +6,17 @@
     <link rel="icon" href="./icons/icon.svg">
     <title>Jambo homepage</title>
     <style>
-    /* Paints the first frame dark before the stylesheet loads; filled from DEFAULT_UI_COLOR. */
+    /* Fallback first paint; prepaint.js replaces it with the stored theme colour. */
     :root {
       --default-ui-colour: __DEFAULT_UI_COLOR__;
+      --first-paint-background: var(--default-ui-colour);
     }
     html {
       background: var(--default-ui-colour);
       color-scheme: dark light;
     }
     </style>
+    <script src="./prepaint.js"></script>
   </head>
   <body>
     <div id="app"></div>
