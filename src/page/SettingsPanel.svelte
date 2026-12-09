@@ -143,7 +143,7 @@ function onTabKeydown(event: KeyboardEvent) {
         <img src="./icons/icon.svg" alt="" width="24" height="24">
         <h2 id="settings-title">{t("settings")}</h2>
       </div>
-      <button type="button" aria-label={t("closeSettings")} onclick={close}>×</button>
+      <button type="button" class="icon-button" aria-label={t("closeSettings")} onclick={close}>×</button>
     </header>
 
     <div class="tabs" role="tablist" aria-label={t("settings")}>
@@ -188,14 +188,14 @@ function onTabKeydown(event: KeyboardEvent) {
 <style>
 .trigger {
   position: fixed;
-  top: 1rem;
-  right: 1rem;
+  top: var(--gear-inset);
+  right: var(--gear-inset);
   z-index: var(--layer-settings);
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  width: 48px;
-  height: 48px;
+  width: var(--gear-size);
+  height: var(--gear-size);
   padding: 0;
   border: 1px solid var(--border-strong);
   border-radius: 50%;
@@ -213,8 +213,8 @@ function onTabKeydown(event: KeyboardEvent) {
 
 .profiles {
   position: fixed;
-  top: calc(1rem + 48px + 0.5rem);
-  right: 1rem;
+  top: calc(var(--gear-inset) + var(--gear-size) + 0.5rem);
+  right: var(--gear-inset);
   z-index: var(--layer-settings);
   display: grid;
   justify-items: center;
@@ -244,9 +244,7 @@ function onTabKeydown(event: KeyboardEvent) {
 
 .settings {
   /* Same page inset as the blocks; the motion scales from the gear's centre. */
-  --gear-inset: 1rem;
-  --gear-size: 48px;
-  --content-inset: 2rem;
+  --content-inset: var(--page-inset);
   --gear-offset: calc(var(--gear-inset) + var(--gear-size) / 2 - var(--content-inset));
   position: fixed;
   inset: var(--content-inset) var(--content-inset) auto auto;
@@ -302,7 +300,7 @@ function onTabKeydown(event: KeyboardEvent) {
   gap: 0.9rem;
   padding: 1.25rem;
   /* Match Firefox's menu text instead of the 16px page default. */
-  font-size: 0.8125rem;
+  font-size: var(--font-small);
 }
 
 header {
@@ -328,15 +326,7 @@ header button {
   width: 2rem;
   height: 2rem;
   padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
   font-size: 1.25em;
-}
-
-header button:hover,
-header button:focus-visible {
-  background: var(--overlay-hover);
 }
 
 .tabs {
@@ -346,7 +336,6 @@ header button:focus-visible {
 }
 
 .tabs button {
-  padding: 0.35rem 0.75rem;
   border: 0;
   border-bottom: 2px solid transparent;
   border-radius: 0;

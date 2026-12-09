@@ -232,7 +232,7 @@ async function saveProfile(id: ProfileId) {
     <button type="button" onclick={exportBackup}>{t("exportSettings")}</button>
     <label class="file-action">
       {t("importSettings")}
-      <input class="file" type="file" accept="application/json,.json" onchange={chooseImport}>
+      <input type="file" accept="application/json,.json" onchange={chooseImport}>
     </label>
   </div>
   <p class="hint">{t("backupContentsHint")}</p>

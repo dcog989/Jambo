@@ -2,7 +2,7 @@
 // Pure CSS effect; the script exists so the component gets a type declaration.
 </script>
 
-<div class="spotlights" aria-hidden="true">
+<div class="backdrop spotlights" aria-hidden="true">
   <div class="beam one"></div>
   <div class="beam two"></div>
   <div class="beam three"></div>
@@ -10,11 +10,7 @@
 
 <style>
 .spotlights {
-  position: fixed;
-  inset: 0;
-  z-index: var(--layer-background);
   overflow: hidden;
-  pointer-events: none;
   mix-blend-mode: screen;
 }
 

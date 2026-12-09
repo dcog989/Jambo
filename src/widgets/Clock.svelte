@@ -1,5 +1,6 @@
 <script lang="ts">
 import { parseHex, widgetStyle } from "../contrast/apca";
+import { t } from "../i18n";
 import type { ClockSettings } from "../model/types";
 import { clockAngles, formatDate, formatTime } from "./format";
 
@@ -18,7 +19,7 @@ const period = $derived(settings.face !== "none" && settings.seconds !== "none" 
 const angles = $derived(clockAngles(now, sweep));
 const time = $derived(formatTime(now, settings));
 const date = $derived(settings.date !== "none" ? formatDate(now, settings.date) : "");
-const style = $derived(widgetStyle(parseHex(background), 60));
+const style = $derived(`--flicker-duration: ${NEON_FLICKER_MS}ms; ${widgetStyle(parseHex(background), 60)}`);
 
 const LED_SEGMENTS = ["a", "b", "c", "d", "e", "f", "g"] as const;
 type LedSegment = (typeof LED_SEGMENTS)[number];
@@ -157,7 +158,13 @@ $effect(() => {
 
 {#if visible}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (reveal-on-focus requires the widget itself to be focusable) -->
-  <aside class="clock fade-in" class:neon-face={settings.face === "neon"} {style} tabindex="0">
+  <aside
+    class="widget clock fade-in"
+    class:neon-face={settings.face === "neon"}
+    aria-label={t("clock")}
+    {style}
+    tabindex="0"
+  >
     {#if settings.face === "digital"}
       <div class="time">{time}</div>
     {:else if settings.face === "neon"}
@@ -235,30 +242,12 @@ $effect(() => {
 }
 
 .clock {
-  box-sizing: border-box;
-  /* rem, not em: the outer padding must stay on the page inset when the widget is magnified. */
-  padding: 0.75rem 0.75rem 0;
+  --reveal: var(--reveal-clock, 1);
+  --widget-size: var(--clock-size, 1);
   /* End the box on the text's baseline, so the visible bottom meets the page inset like the quote panel. */
   text-box-trim: trim-end;
   text-box-edge: cap alphabetic;
-  border-radius: 0.75em;
-  font-size: calc(1rem * var(--clock-size, 1));
-  text-align: right;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-  opacity: var(--reveal-clock, 1);
-  transform-origin: var(--widgets-origin, right bottom);
-  transition:
-    opacity var(--fade-duration) ease,
-    color var(--fade-duration) ease,
-    background-color var(--fade-duration) ease,
-    transform var(--hover-duration) ease;
-}
-
-.clock:hover,
-.clock:focus-within {
-  opacity: max(0.9, var(--reveal-clock, 1));
-  transform: scale(1.15);
 }
 
 .time {
@@ -303,7 +292,7 @@ $effect(() => {
 .neon-colon {
   margin: 0 0.04em;
   transform: translateY(-0.05em);
-  animation: neon-colon 5.5s infinite;
+  animation: neon-dip 5.5s infinite;
 }
 
 .neon-side {
@@ -340,28 +329,10 @@ $effect(() => {
 .neon.flicker {
   animation:
     neon-buzz 11s infinite,
-    neon-hour-flicker 1100ms steps(1, end);
+    neon-dip var(--flicker-duration, 1100ms) steps(1, end);
 }
 
-@keyframes neon-hour-flicker {
-  0%,
-  18%,
-  22%,
-  25%,
-  53%,
-  57%,
-  100% {
-    opacity: 1;
-  }
-
-  20%,
-  24%,
-  55% {
-    opacity: 0.25;
-  }
-}
-
-@keyframes neon-colon {
+@keyframes neon-dip {
   0%,
   18%,
   22%,
@@ -466,10 +437,6 @@ $effect(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .clock {
-    transition: none;
-  }
-
   .neon,
   .neon.flicker,
   .neon-colon {

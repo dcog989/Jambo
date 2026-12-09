@@ -90,15 +90,4 @@ $effect(() => {
 });
 </script>
 
-<canvas bind:this={canvas} aria-hidden="true"></canvas>
-
-<style>
-canvas {
-  position: fixed;
-  inset: 0;
-  z-index: var(--layer-background);
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-}
-</style>
+<canvas class="backdrop" bind:this={canvas} aria-hidden="true"></canvas>

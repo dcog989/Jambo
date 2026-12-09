@@ -26,6 +26,13 @@
   --shadow-large: 0 6px 18px rgba(0, 0, 0, 0.35);
   --fade-duration: 300ms;
   --hover-duration: 150ms;
+  /* Firefox's menu text size, shared by the settings panel, its menus and dialogs. */
+  --font-small: 0.8125rem;
+  --text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  /* Page edge; the corner blocks and the settings panel all inset from it. */
+  --page-inset: 2rem;
+  --gear-inset: 1rem;
+  --gear-size: 3rem;
   --layer-background: 0;
   --layer-content: 1;
   --layer-popover: 2;
@@ -52,12 +59,6 @@ body {
   animation: fade-in var(--fade-duration) ease;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .fade-in {
-    animation: none;
-  }
-}
-
 button,
 input,
 select,
@@ -67,7 +68,7 @@ textarea {
   color: inherit;
 }
 
-:where(button) {
+:where(button, .file-action) {
   appearance: none;
   padding: 0.35rem 0.75rem;
   border: 1px solid var(--border-strong);
@@ -80,18 +81,70 @@ textarea {
     border-color var(--hover-duration) ease;
 }
 
-:where(button:hover:not(:disabled)) {
+:where(button:hover:not(:disabled), .file-action:hover) {
   border-color: var(--control-border-hover);
   background: var(--surface-active);
 }
 
-:where(button:active:not(:disabled)) {
+:where(button:active:not(:disabled), .file-action:active) {
   background: var(--overlay-active);
 }
 
 :where(button:disabled) {
   cursor: default;
   opacity: 0.5;
+}
+
+/* A button that is only its glyph: message, group, link and dialog controls. */
+.icon-button {
+  display: grid;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  place-items: center;
+  padding: 0 0.25rem;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: inherit;
+}
+
+.icon-button:hover,
+.icon-button:focus-visible {
+  background: var(--overlay-hover);
+}
+
+/* Full-viewport decoration behind the page: wallpaper, diorama and ambient effects. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: var(--layer-background);
+  pointer-events: none;
+}
+
+/* Clock and weather share one box, reveal and hover zoom; each sets --reveal and --widget-size. */
+.widget {
+  box-sizing: border-box;
+  /* rem, not em: the outer padding must stay on the page inset when the widget is magnified. */
+  padding: 0.75rem 0.75rem 0;
+  border-radius: 0.75em;
+  font-size: calc(1rem * var(--widget-size, 1));
+  text-align: right;
+  text-shadow: var(--text-shadow);
+  opacity: var(--reveal, 1);
+  transform-origin: var(--widgets-origin, right bottom);
+  transition:
+    opacity var(--fade-duration) ease,
+    color var(--fade-duration) ease,
+    background-color var(--fade-duration) ease,
+    transform var(--hover-duration) ease;
+}
+
+.widget:hover,
+.widget:focus-within {
+  opacity: max(0.9, var(--reveal, 1));
+  transform: scale(1.15);
 }
 
 :where(button, input, select, textarea, a[href]):focus-visible {
@@ -155,6 +208,29 @@ input[type="file"]::file-selector-button {
 input[type="file"]::file-selector-button:hover {
   border-color: var(--control-border-hover);
   background: var(--surface-active);
+}
+
+/* A label wrapping a hidden file input: it wears the button surface but opens the native picker. */
+.file-action {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.file-action:has(input:focus-visible) {
+  outline: 2px solid var(--accent-text, var(--accent));
+  outline-offset: 2px;
+}
+
+/* The input keeps the label keyboard-reachable without showing a native control. */
+.file-action input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
 }
 
 fieldset {
@@ -233,7 +309,7 @@ dialog h2 {
   background: var(--surface-raised);
   box-shadow: var(--shadow-large);
   /* Match the settings panel instead of the 16px page default. */
-  font-size: 0.8125rem;
+  font-size: var(--font-small);
   flex-direction: column;
   position-try-fallbacks: flip-block, flip-inline;
 }
@@ -259,7 +335,13 @@ dialog h2 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  button {
+  .fade-in {
+    animation: none;
+  }
+
+  button,
+  .file-action,
+  .widget {
     transition: none;
   }
 }

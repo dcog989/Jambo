@@ -211,7 +211,7 @@ function addError(message: string): void {
   if (!errors.includes(message)) errors = [...errors, message];
 }
 
-const GAP = "2rem";
+const GAP = "var(--page-inset)";
 /** Clears the settings button and the add-group button where they share an edge. */
 const CLEARANCE = "4.5rem";
 
@@ -602,7 +602,14 @@ async function resetAll(): Promise<void> {
           {#if boardFailed}
             <button type="button" class="download" onclick={downloadRecovery}>{t("downloadRecovery")}</button>
           {/if}
-          <button type="button" aria-label={t("dismissMessages")} onclick={() => (errors = [])}>×</button>
+          <button
+            type="button"
+            class="icon-button dismiss"
+            aria-label={t("dismissMessages")}
+            onclick={() => (errors = [])}
+          >
+            ×
+          </button>
         </div>
       </div>
     {/if}
@@ -610,7 +617,14 @@ async function resetAll(): Promise<void> {
     {#if notice}
       <div class="notice" role="status">
         <p>{notice}</p>
-        <button type="button" aria-label={t("dismissMessage")} onclick={() => (notice = null)}>×</button>
+        <button
+          type="button"
+          class="icon-button dismiss"
+          aria-label={t("dismissMessage")}
+          onclick={() => (notice = null)}
+        >
+          ×
+        </button>
       </div>
     {/if}
 
@@ -669,7 +683,7 @@ async function resetAll(): Promise<void> {
   flex-direction: column;
   box-sizing: border-box;
   min-height: 100vh;
-  padding: 2rem;
+  padding: var(--page-inset);
   accent-color: var(--accent-text, var(--accent));
 }
 
@@ -717,8 +731,8 @@ async function resetAll(): Promise<void> {
 .widgets {
   position: fixed;
   top: var(--widgets-top, auto);
-  right: var(--widgets-right, 2rem);
-  bottom: var(--widgets-bottom, 2rem);
+  right: var(--widgets-right, var(--page-inset));
+  bottom: var(--widgets-bottom, var(--page-inset));
   left: var(--widgets-left, auto);
   z-index: var(--layer-widget);
   display: flex;
@@ -760,24 +774,10 @@ async function resetAll(): Promise<void> {
   margin-top: 0.25rem;
 }
 
-.errors button,
-.notice button {
-  min-width: 1.5rem;
-  min-height: 1.5rem;
-  padding: 0 0.25rem;
-  border: 0;
-  border-radius: var(--radius-small);
-  background: transparent;
-  color: inherit;
+.errors .dismiss,
+.notice .dismiss {
   font-size: 1.25rem;
   line-height: 1;
-}
-
-.errors button:hover,
-.errors button:focus-visible,
-.notice button:hover,
-.notice button:focus-visible {
-  background: var(--overlay-hover);
 }
 
 .errors .actions {
@@ -788,6 +788,8 @@ async function resetAll(): Promise<void> {
 
 .errors .download {
   padding: 0.25rem 0.5rem;
+  border: 0;
+  background: transparent;
   font-size: 0.875rem;
   white-space: nowrap;
 }
@@ -796,9 +798,9 @@ async function resetAll(): Promise<void> {
 @media (max-width: 1500px) {
   .chrome {
     position: fixed;
-    right: 2rem;
-    bottom: 2rem;
-    left: 2rem;
+    right: var(--page-inset);
+    bottom: var(--page-inset);
+    left: var(--page-inset);
     z-index: var(--layer-widget);
     display: flex;
     flex-wrap: wrap;

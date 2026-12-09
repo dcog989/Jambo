@@ -91,8 +91,8 @@ function move(step: number) {
   position: fixed;
   top: var(--quote-top, auto);
   right: var(--quote-right, auto);
-  bottom: var(--quote-bottom, 2rem);
-  left: var(--quote-left, 2rem);
+  bottom: var(--quote-bottom, var(--page-inset));
+  left: var(--quote-left, var(--page-inset));
   z-index: var(--layer-widget);
   box-sizing: border-box;
   /* Prose keeps the reading column; verse grows to its longest line without breaking it. */

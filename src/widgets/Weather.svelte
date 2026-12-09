@@ -228,8 +228,15 @@ $effect(() => {
 });
 </script>
 
+{#snippet sunIcon()}
+  <svg class="sun-icon" viewBox="0 0 16 16" aria-hidden="true">
+    <circle cx="8" cy="8" r="3" />
+    <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.5 1.5M11.5 11.5 13 13M13 3l-1.5 1.5M4.5 11.5 3 13" />
+  </svg>
+{/snippet}
+
 {#if settings.cached && settings.latitude !== undefined && settings.longitude !== undefined}
-  <a class="weather fade-in" {href} rel="noreferrer" title="Open-Meteo" {style}>
+  <a class="widget weather fade-in" {href} rel="noreferrer" title="Open-Meteo" {style}>
     <span class="reading">
       <span class="icon" aria-hidden="true">
         {weatherIcon(settings.cached.code, settings.cached.isDay ?? isDaytime())}
@@ -283,10 +290,7 @@ $effect(() => {
       {@const sunset = formatAstroTime(settings.cached.sunset, hour12)}
       {#if sunrise || sunset}
         <span class="detail">
-          <svg class="sun-icon" viewBox="0 0 16 16" aria-hidden="true">
-            <circle cx="8" cy="8" r="3" />
-            <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.5 1.5M11.5 11.5 13 13M13 3l-1.5 1.5M4.5 11.5 3 13" />
-          </svg>
+          {@render sunIcon()}
           {#if sunrise}
             <span aria-hidden="true">↑</span>{sunrise}
           {/if}
@@ -305,10 +309,7 @@ $effect(() => {
     {/if}
     {#if sunAngle}
       <span class="detail" title={t("sunAngleTitle")}>
-        <svg class="sun-icon" viewBox="0 0 16 16" aria-hidden="true">
-          <circle cx="8" cy="8" r="3" />
-          <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.5 1.5M11.5 11.5 13 13M13 3l-1.5 1.5M4.5 11.5 3 13" />
-        </svg>
+        {@render sunIcon()}
         <svg class="angle-icon" viewBox="0 0 16 16" aria-hidden="true">
           <path d="M2 13h12M2 13 12 3M7.5 13a5.5 5.5 0 0 0-1.6-3.9" />
         </svg>
@@ -340,30 +341,12 @@ $effect(() => {
 
 <style>
 .weather {
-  box-sizing: border-box;
+  --reveal: var(--reveal-weather, 1);
+  --widget-size: var(--weather-size, 1);
   display: flex;
   flex-direction: column;
   align-items: end;
-  /* rem, not em: the outer padding must stay on the page inset when the widget is magnified. */
-  padding: 0.75rem 0.75rem 0;
-  border-radius: 0.75em;
-  font-size: calc(1rem * var(--weather-size, 1));
-  text-align: right;
   text-decoration: none;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-  opacity: var(--reveal-weather, 1);
-  transform-origin: var(--widgets-origin, right bottom);
-  transition:
-    opacity var(--fade-duration) ease,
-    color var(--fade-duration) ease,
-    background-color var(--fade-duration) ease,
-    transform var(--hover-duration) ease;
-}
-
-.weather:hover,
-.weather:focus-within {
-  opacity: max(0.9, var(--reveal-weather, 1));
-  transform: scale(1.15);
 }
 
 .reading {
@@ -439,11 +422,5 @@ $effect(() => {
 
 .range {
   font-variant-numeric: tabular-nums;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .weather {
-    transition: none;
-  }
 }
 </style>

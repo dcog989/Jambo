@@ -61,13 +61,13 @@ async function submit(event: SubmitEvent) {
 <div class="search-bar fade-in">
   <form role="search" aria-label={t("searchBar")} onsubmit={submit}>
     {#if engines.length > 0}
-      <select class="engine" aria-label={t("searchEngine")} onchange={chooseEngine}>
-        <option value="" selected={!selected}>{t("defaultSearchEngine")}</option>
+      <select class="engine" aria-label={t("searchEngine")} value={selected} onchange={chooseEngine}>
+        <option value="">{t("defaultSearchEngine")}</option>
         {#if selectedMissing}
-          <option value={selected} selected>{selected}</option>
+          <option value={selected}>{selected}</option>
         {/if}
         {#each engines as engine (engine.name)}
-          <option value={engine.name} selected={selected === engine.name}>{engine.name}</option>
+          <option value={engine.name}>{engine.name}</option>
         {/each}
       </select>
     {/if}
@@ -98,7 +98,7 @@ async function submit(event: SubmitEvent) {
   position: fixed;
   top: var(--search-top, auto);
   right: var(--search-right, auto);
-  bottom: var(--search-bottom, 2rem);
+  bottom: var(--search-bottom, var(--page-inset));
   left: var(--search-left, 50%);
   z-index: var(--layer-widget);
   box-sizing: border-box;
@@ -195,7 +195,7 @@ button:hover:not(:disabled) {
   margin: 0.5em 0 0;
   color: var(--danger);
   text-align: center;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  text-shadow: var(--text-shadow);
 }
 
 /* The fixed chrome stacks below 1500px, where this bar no longer owns the centre. */

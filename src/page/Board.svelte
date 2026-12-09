@@ -276,7 +276,7 @@ $effect(() => {
   border-radius: var(--radius-large);
   background: var(--surface);
   /* Match the settings panel and menus, not the 16px page default. */
-  font-size: 0.8125rem;
+  font-size: var(--font-small);
 }
 
 .new-group-form {

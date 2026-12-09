@@ -267,7 +267,12 @@ function clockLabel(minutes: number): string {
 }
 </script>
 
-<svg class="scene" viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`} preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<svg
+  class="backdrop scene"
+  viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
+  preserveAspectRatio="xMidYMax slice"
+  aria-hidden="true"
+>
   <defs>
     <linearGradient id="scene-sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color={scene.top} />
@@ -445,13 +450,7 @@ function clockLabel(minutes: number): string {
 
 <style>
 .scene {
-  position: fixed;
-  inset: 0;
-  z-index: var(--layer-background);
   display: block;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
 }
 
 .preview {
@@ -459,7 +458,7 @@ function clockLabel(minutes: number): string {
   bottom: 1rem;
   left: 1rem;
   z-index: var(--layer-settings);
-  max-width: calc(100vw - 2rem);
+  max-width: calc(100vw - var(--page-inset));
   padding: 0.4rem 0.6rem;
   border-radius: var(--radius-medium);
   background: rgb(0 0 0 / 0.65);

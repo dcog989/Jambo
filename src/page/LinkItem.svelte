@@ -198,6 +198,7 @@ function markUsed(event: MouseEvent) {
   <span class="actions">
     <button
       type="button"
+      class="icon-button"
       bind:this={editButton}
       aria-label={t("editLink", [link.title])}
       title={t("edit")}
@@ -261,8 +262,13 @@ function markUsed(event: MouseEvent) {
   box-shadow: inset 0 2px 0 var(--text-faint);
 }
 
-a,
-.invalid {
+.link.icons:hover,
+.link.icons:focus-within {
+  background: transparent;
+}
+
+.link:not(.icons) a,
+.link:not(.icons) .invalid {
   flex: 1;
   overflow: hidden;
   text-decoration: none;
@@ -272,12 +278,12 @@ a,
   transition: transform var(--hover-duration) ease;
 }
 
-a {
+.link:not(.icons) a {
   color: var(--accent-text, var(--accent));
 }
 
-.link:hover a,
-.link:focus-within a {
+.link:not(.icons):hover a,
+.link:not(.icons):focus-within a {
   transform: scale(1.05);
 }
 
@@ -285,8 +291,8 @@ a {
   opacity: 0.6;
 }
 
-a:hover,
-a:focus-visible {
+.link:not(.icons) a:hover,
+.link:not(.icons) a:focus-visible {
   text-decoration: underline;
 }
 
@@ -313,20 +319,8 @@ a:focus-visible {
   }
 }
 
-.actions button {
-  min-width: 1.5rem;
-  min-height: 1.5rem;
-  padding: 0 0.125rem;
-  border: 0;
-  border-radius: var(--radius-x-small);
-  background: transparent;
-  color: inherit;
+.actions .icon-button {
   opacity: 0.8;
-}
-
-.actions button:hover,
-.actions button:focus-visible {
-  background: var(--overlay-hover);
 }
 
 .link.icons {
@@ -425,7 +419,7 @@ form select {
 .edit-dialog {
   width: min(26rem, 92vw);
   /* Match the settings panel and menus, not the 16px page default. */
-  font-size: 0.8125rem;
+  font-size: var(--font-small);
 }
 
 .edit-dialog form {

@@ -9,7 +9,7 @@ import { getWallpaper, newestCached, putWallpaper } from "../storage/wallpapers"
 import { nextRotationDelay, wallpaperIndex } from "./wallpaper";
 
 const REMOTE_MAX_AGE_MS = 60 * 60 * 1000;
-/** Must match the wallpaper animation in the style block. */
+/** Sets the wallpaper fade duration as well as the prune delay, so the two never drift. */
 const FADE_MS = 600;
 
 interface Layer {
@@ -240,21 +240,21 @@ async function download(target: string): Promise<WallpaperRecord> {
 </script>
 
 {#if settings.type === "logo"}
-  <div class="logo"><img src="./icons/icon.svg" alt="" width="600" height="600"></div>
+  <div class="backdrop logo"><img src="./icons/icon.svg" alt="" width="600" height="600"></div>
 {/if}
 
 {#each layers as layer (layer.id)}
-  <div class="wallpaper" style:background-image={`url("${layer.url}")`}></div>
+  <div
+    class="backdrop wallpaper"
+    style:--wallpaper-fade={`${FADE_MS}ms`}
+    style:background-image={`url("${layer.url}")`}
+  ></div>
 {/each}
 
 <style>
 .logo {
-  position: fixed;
-  inset: 0;
-  z-index: var(--layer-background);
   display: grid;
   place-items: center;
-  pointer-events: none;
 }
 
 .logo img {
@@ -263,14 +263,10 @@ async function download(target: string): Promise<WallpaperRecord> {
 }
 
 .wallpaper {
-  position: fixed;
-  inset: 0;
-  z-index: var(--layer-background);
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
-  pointer-events: none;
-  animation: wallpaper-in 600ms ease;
+  animation: wallpaper-in var(--wallpaper-fade, 600ms) ease;
 }
 
 @keyframes wallpaper-in {

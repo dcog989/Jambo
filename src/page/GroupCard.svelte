@@ -269,6 +269,7 @@ function confirmRemove() {
     <div class="menu">
       <button
         type="button"
+        class="icon-button"
         popovertarget="group-menu-{group.id}"
         style="anchor-name: --group-menu-{group.id};"
         aria-label={t("actionsFor", [group.name])}
@@ -418,9 +419,11 @@ header {
 
 .name {
   flex: 1;
+  min-height: 1.5rem;
   overflow: hidden;
   padding: 0;
   border: 0;
+  border-radius: var(--radius-small);
   background: transparent;
   color: inherit;
   font-weight: 600;
@@ -429,31 +432,29 @@ header {
   white-space: nowrap;
 }
 
+.name:hover,
+.name:focus-visible {
+  background: var(--overlay);
+}
+
 .count {
   padding: 0 0.25rem;
   color: var(--text-muted);
   font-size: 0.75rem;
 }
 
-header > button,
-.menu > button {
-  min-width: 1.5rem;
-  min-height: 1.5rem;
-  padding: 0 0.25rem;
-  border: 0;
-  border-radius: var(--radius-small);
-  background: transparent;
-  color: inherit;
+.menu > .icon-button {
   opacity: 0.65;
 }
 
-header > button:hover,
-header > button:focus-visible,
-.menu > button:hover,
-.menu > button:focus-visible,
-.menu:has(.menu-items:popover-open) > button {
-  background: var(--overlay);
+.menu > .icon-button:hover,
+.menu > .icon-button:focus-visible,
+.menu:has(.menu-items:popover-open) > .icon-button {
   opacity: 1;
+}
+
+.menu:has(.menu-items:popover-open) > .icon-button {
+  background: var(--overlay-hover);
 }
 
 .group.dragging {
