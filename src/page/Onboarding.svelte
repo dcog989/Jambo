@@ -1,10 +1,8 @@
 <script lang="ts">
-import { usesRemoteIcons } from "../backup/backup";
 import { readBackupFile } from "../backup/file";
 import { t } from "../i18n";
 import type { ImportFolder } from "../import/bookmarks";
 import type { Backup } from "../model/types";
-import { requestIconAccess, requestSettingsAccess } from "../platform/browser";
 import { logger } from "../platform/log";
 import BookmarkImport from "./BookmarkImport.svelte";
 
@@ -19,48 +17,21 @@ let {
 } = $props();
 
 let bookmarks = $state(false);
-let restoreMessage = $state<string | null>(null);
 let restoreError = $state<string | null>(null);
-/** Parsed backup waiting for the restore click that grants optional access. */
-let pendingBackup = $state<Backup | null>(null);
-let restoring = $state(false);
 
 async function chooseBackup(event: Event) {
   const input = event.currentTarget as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return;
 
-  restoreMessage = null;
   restoreError = null;
-  pendingBackup = null;
   try {
-    pendingBackup = await readBackupFile(file);
+    await onrestore(await readBackupFile(file));
   } catch (error) {
-    logger.warn("backup", "could not read the backup", error);
+    logger.warn("backup", "could not import the backup", error);
     restoreError = error instanceof Error ? error.message : t("couldNotReadBackup");
   } finally {
     input.value = "";
-  }
-}
-
-/** Optional access needs a button click; the file chooser's change event is not a user action. */
-async function restorePending() {
-  const backup = pendingBackup;
-  if (!backup || restoring) return;
-
-  restoring = true;
-  restoreMessage = null;
-  restoreError = null;
-  try {
-    if (usesRemoteIcons(backup)) await requestIconAccess();
-    await requestSettingsAccess(backup.settings);
-    restoreMessage = await onrestore(backup);
-    pendingBackup = null;
-  } catch (error) {
-    logger.warn("backup", "could not restore the backup", error);
-    restoreError = error instanceof Error ? error.message : t("couldNotReadBackup");
-  } finally {
-    restoring = false;
   }
 }
 </script>
@@ -73,19 +44,11 @@ async function restorePending() {
       {t("importSettings")}
       <input type="file" accept="application/json,.json" onchange={chooseBackup}>
     </label>
-    {#if pendingBackup}
-      <button type="button" class="action" onclick={restorePending} disabled={restoring}>
-        {t("restoreBackup")}
-      </button>
-    {/if}
     <button type="button" class="action" onclick={() => (bookmarks = !bookmarks)} aria-expanded={bookmarks}>
       {t("importBookmarks")}
     </button>
     <button type="button" class="action start" onclick={onstart}>{t("startDefaultPage")}</button>
   </div>
-  {#if restoreMessage}
-    <p class="hint" role="status">{restoreMessage}</p>
-  {/if}
   {#if restoreError}
     <p class="error" role="alert">{restoreError}</p>
   {/if}
@@ -141,7 +104,6 @@ h1 {
   font-weight: 600;
 }
 
-.hint,
 .error {
   max-width: min(24rem, 90vw);
 }

@@ -70,6 +70,9 @@ let boardFailed = $state(false);
 let firstRun = $state(false);
 let errors = $state<string[]>([]);
 let notice = $state<string | null>(null);
+/** A restored backup wants remote icons but this device has not granted access yet. */
+let restoreAccess = $state(false);
+let permissionDialog = $state<HTMLDialogElement>();
 let wallpaperSample = $state<WallpaperSample | null>(null);
 let noHover = $state(false);
 
@@ -126,6 +129,12 @@ $effect(() => {
   update();
   query.addEventListener("change", update);
   return () => query.removeEventListener("change", update);
+});
+
+$effect(() => {
+  if (!permissionDialog) return;
+  if (restoreAccess && !permissionDialog.open) permissionDialog.showModal();
+  else if (!restoreAccess && permissionDialog.open) permissionDialog.close();
 });
 
 onMount(() => {
@@ -514,8 +523,9 @@ async function restorableProfilesForDevice(source: Profiles): Promise<Profiles> 
   return restored;
 }
 
-async function restoreBackup(backup: Backup, mode: RestoreMode): Promise<string> {
+async function restoreBackup(backup: Backup, mode: RestoreMode, offerAccess = false): Promise<string> {
   const previousSettings = settings;
+  restoreAccess = false;
   const merged = mode === "merge" ? mergeBoard(board, backup.board) : null;
   const nextBoard = merged?.board ?? backup.board;
   // A merge adds groups only; the current settings, profiles and wallpaper stay as they are.
@@ -543,9 +553,25 @@ async function restoreBackup(backup: Backup, mode: RestoreMode): Promise<string>
     wallpaperSample = null;
     await discardUnusedWallpapers(previousSettings.background, nextSettings.background);
     await releaseUnusedAccess(previousSettings, nextSettings, nextProfiles);
+    // Firefox only prompts from a click, and the file picker's change event is not one.
+    restoreAccess = offerAccess && backup.settings.iconSource === "remote" && !(await hasIconAccess());
   }
 
   return message;
+}
+
+/** Grants remote icon access from the confirmation dialog's click, then saves the restored choice. */
+async function allowRestoreAccess(): Promise<void> {
+  if (!restoreAccess) return;
+  restoreAccess = false;
+  permissionDialog?.close();
+
+  if (settings.iconSource !== "monogram" || !(await requestIconAccess())) return;
+  settings = { ...settings, iconSource: "remote" };
+  await saveSettings(storage, settings).catch((error) => {
+    addError(t("couldNotSaveSettings"));
+    logger.error("storage", "save restored icon source failed", error);
+  });
 }
 
 function clearLocalHousekeeping(): void {
@@ -564,6 +590,7 @@ async function resetAll(): Promise<void> {
   firstRun = true;
   settings = defaultSettings();
   profiles = {};
+  restoreAccess = false;
   wallpaperSample = null;
   setLoggingEnabled(false);
   resetUsage();
@@ -673,7 +700,7 @@ async function resetAll(): Promise<void> {
         <Onboarding
           onstart={startDefaultPage}
           onimport={importFirstRun}
-          onrestore={(backup) => restoreBackup(backup, "replace")}
+          onrestore={(backup) => restoreBackup(backup, "replace", true)}
         />
       {:else}
         <div class="board-area fade-in x-{settings.alignment.horizontal} y-{settings.alignment.vertical}">
@@ -682,6 +709,20 @@ async function resetAll(): Promise<void> {
       {/if}
     {/if}
   </div>
+
+  <dialog
+    bind:this={permissionDialog}
+    class="access-dialog"
+    aria-labelledby="access-dialog-title"
+    onclose={() => (restoreAccess = false)}
+  >
+    <h2 id="access-dialog-title">{t("remoteIconsTitle")}</h2>
+    <p>{t("remoteIconsPrompt")}</p>
+    <div class="access-actions">
+      <button type="button" onclick={allowRestoreAccess}>{t("allow")}</button>
+      <button type="button" onclick={() => permissionDialog?.close()}>{t("cancel")}</button>
+    </div>
+  </dialog>
 </div>
 
 <style>
@@ -805,6 +846,26 @@ async function resetAll(): Promise<void> {
   background: transparent;
   font-size: 0.875rem;
   white-space: nowrap;
+}
+
+.access-dialog {
+  box-sizing: border-box;
+  width: min(28rem, calc(100vw - 4rem));
+}
+
+.access-dialog[open] {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.access-dialog p {
+  margin: 0;
+}
+
+.access-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }
 
 /* Below this the fixed corners no longer clear the board; the blocks flow at the bottom and share a line while they fit. */

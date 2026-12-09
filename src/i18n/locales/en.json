@@ -32,7 +32,11 @@
   "addLink": { "message": "Add link" },
   "importBookmarks": { "message": "Import bookmarks" },
   "importSettings": { "message": "Import settings" },
-  "restoreBackup": { "message": "Restore backup" },
+  "remoteIconsTitle": { "message": "Allow remote icons?" },
+  "remoteIconsPrompt": {
+    "message": "This backup uses remote icons. Firefox will ask for permission to load them."
+  },
+  "allow": { "message": "Allow" },
   "couldNotUpdateBoard": { "message": "Could not update groups and links." },
   "groupMissing": { "message": "That group no longer exists." },
   "newGroup": { "message": "New group" },
