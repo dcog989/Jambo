@@ -60,7 +60,7 @@ describe("formatDate", () => {
 describe("formatTextTime", () => {
   const textTime = (hour: number, minute: number) => {
     const { head, tail } = formatTextTime(new Date(2026, 11, 5, hour, minute));
-    return `${head} ${tail}`;
+    return tail ? `${head} ${tail}` : head;
   };
 
   it("puts the minutes and the hour on separate lines", () => {
@@ -70,6 +70,8 @@ describe("formatTextTime", () => {
     });
     expect(formatTextTime(new Date(2026, 11, 5, 14, 5))).toEqual({ head: "five", tail: "past two" });
     expect(formatTextTime(new Date(2026, 11, 5, 14, 0))).toEqual({ head: "two", tail: "o'clock" });
+    expect(formatTextTime(new Date(2026, 11, 5, 12, 0))).toEqual({ head: "midday", tail: "" });
+    expect(formatTextTime(new Date(2026, 11, 5, 0, 0))).toEqual({ head: "midnight", tail: "" });
   });
 
   it("spells the time in words", () => {
