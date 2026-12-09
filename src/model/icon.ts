@@ -1,4 +1,5 @@
 const MAX_BADGE_LENGTH = 4;
+const HOST_BADGE_LENGTH = 2;
 const GOOGLE_HOST = /(^|\.)google\.com$/;
 const GITHUB_HOST = /(^|\.)github\.com$/;
 const GOOGLE_EDITOR_SECTIONS = new Set(["document", "spreadsheets", "presentation", "forms", "drawings"]);
@@ -17,7 +18,7 @@ export function linkIcon(title: string, href: string): LinkIcon {
   const host =
     url && (url.protocol === "http:" || url.protocol === "https:") ? url.hostname.replace(/^www\./, "") : undefined;
 
-  return { label: labelFrom(title, url), colour: colourFrom(host ?? title), host };
+  return { label: labelFrom(title, url, host), colour: colourFrom(host ?? title), host };
 }
 
 /** Remote favicon URL; Google products get their own icons instead of the Google "G". */
@@ -85,13 +86,31 @@ function parseHref(href: string): URL | undefined {
   }
 }
 
-function labelFrom(title: string, url: URL | undefined): string {
+/**
+ * A file extension, a host badge, or else the title initial.
+ * The host wins over the title so Gmail, Google and GitHub no longer share one letter.
+ */
+function labelFrom(title: string, url: URL | undefined, host: string | undefined): string {
   if (url?.protocol === "file:") {
     const name = url.pathname.split("/").filter(Boolean).pop() ?? "";
     const extension = name.includes(".") ? (name.split(".").pop() ?? "") : "";
     if (extension.length > 0 && extension.length <= MAX_BADGE_LENGTH) return extension.toUpperCase();
   }
+  const badge = host ? hostBadge(host, url) : "";
+  if (badge) return badge;
   return [...title.trim()][0]?.toUpperCase() ?? "?";
+}
+
+/** The host's first label, so distinct sites get distinct badges; a Google editor uses its section. */
+function hostBadge(host: string, url: URL | undefined): string {
+  const section = url?.pathname.split("/").filter(Boolean)[0];
+  if (section && GOOGLE_EDITOR_SECTIONS.has(section) && isGoogleHost(host)) {
+    return section.slice(0, MAX_BADGE_LENGTH - 1).toUpperCase();
+  }
+  const label = (host.split(".")[0] ?? "").replace(/[^a-z0-9]/gi, "");
+  // An IP address or a missing host has no word to badge, so the title initial wins.
+  if (!/[a-z]/i.test(label[0] ?? "")) return "";
+  return label.slice(0, HOST_BADGE_LENGTH).toUpperCase();
 }
 
 function colourFrom(seed: string): string {

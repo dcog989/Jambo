@@ -11,10 +11,26 @@ import {
 import { isSvg, scaleToLimit } from "../src/model/iconImage";
 
 describe("linkIcon", () => {
-  it("uses the title initial and the bare host for a site", () => {
+  it("badges a site with its host label and keeps the bare host", () => {
     const icon = linkIcon("Example", "https://www.example.com/docs");
-    expect(icon.label).toBe("E");
+    expect(icon.label).toBe("EX");
     expect(icon.host).toBe("example.com");
+  });
+
+  it("keeps similar host names apart, first label only", () => {
+    expect(linkIcon("Gmail", "https://mail.google.com/mail/u/0").label).toBe("MA");
+    expect(linkIcon("Google", "https://www.google.com").label).toBe("GO");
+    expect(linkIcon("YouTube", "https://www.youtube.com").label).toBe("YO");
+    expect(linkIcon("Repository", "https://github.com/user/repo").label).toBe("GI");
+  });
+
+  it("badges a Google editor with its section", () => {
+    expect(linkIcon("Report", "https://docs.google.com/document/d/abc/edit").label).toBe("DOC");
+    expect(linkIcon("Budget", "https://docs.google.com/spreadsheets/d/abc/edit").label).toBe("SPR");
+  });
+
+  it("falls back to the title initial when the address has no word", () => {
+    expect(linkIcon("Router", "http://192.168.0.1").label).toBe("R");
   });
 
   it("badges local files with their extension", () => {

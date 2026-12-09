@@ -20,6 +20,9 @@ interface LoadResult {
 }
 
 const icon = $derived(linkIcon(link.title, link.href));
+/** Badge text fills the tile: a single letter stays large, a longer badge shrinks to fit. */
+const BADGE_SCALES = [0.375, 0.3, 0.24, 0.2];
+const badgeScale = $derived(BADGE_SCALES[Math.min(Math.max(1, icon.label.length), BADGE_SCALES.length) - 1]);
 const customIcon = $derived(link.icon ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(link.icon)}` : null);
 const target = $derived(iconTargetPixels(size));
 
@@ -191,12 +194,20 @@ function onerror() {
 
 {#if customIcon}
   <span class="host loaded" class:fallback={customIcon === failedCustom}>
-    <span class="icon monogram" style:background-color={icon.colour} aria-hidden="true">{icon.label}</span>
+    <span
+      class="icon monogram"
+      style:background-color={icon.colour}
+      style:--badge-scale={badgeScale}
+      aria-hidden="true">{icon.label}</span>
     <img class="icon" src={customIcon} alt="" aria-hidden="true" onerror={() => (failedCustom = customIcon)}>
   </span>
 {:else}
   <span class="host" class:loaded class:instant bind:this={host}>
-    <span class="icon monogram" style:background-color={icon.colour} aria-hidden="true">{icon.label}</span>
+    <span
+      class="icon monogram"
+      style:background-color={icon.colour}
+      style:--badge-scale={badgeScale}
+      aria-hidden="true">{icon.label}</span>
     {#if src}
       <img
         class="icon"
@@ -234,7 +245,7 @@ function onerror() {
   display: grid;
   place-items: center;
   color: #fff;
-  font-size: calc(var(--icon-size, 2rem) * 0.375);
+  font-size: calc(var(--icon-size, 2rem) * var(--badge-scale, 0.375));
   font-weight: 600;
   line-height: 1;
   transition: opacity var(--fade-duration) ease;
