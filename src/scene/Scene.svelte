@@ -1,6 +1,4 @@
 <script lang="ts">
-import Rain from "../bg/Rain.svelte";
-import Snow from "../bg/Snow.svelte";
 import type { WallpaperSample } from "../contrast/sample";
 import {
   BILLOWY_CLOUD,
@@ -396,11 +394,15 @@ function clockLabel(minutes: number): string {
 </svg>
 
 {#if showRain}
-  <Rain density={rainDensity} light={paleScene} floor={groundLine} />
+  {#await import("../bg/Rain.svelte") then { default: Rain }}
+    <Rain density={rainDensity} light={paleScene} floor={groundLine} />
+  {/await}
 {/if}
 
 {#if showSnow}
-  <Snow floor={groundLine} />
+  {#await import("../bg/Snow.svelte") then { default: Snow }}
+    <Snow floor={groundLine} />
+  {/await}
 {/if}
 
 {#if dev}
