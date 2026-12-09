@@ -232,16 +232,17 @@ $effect(() => {
         {/if}
       </div>
     {:else if settings.face === "analog"}
+      <!-- Firefox renders straight <line> strokes without anti-aliasing; paths keep diagonal hands smooth. -->
       <svg class="analog" viewBox="0 0 100 100" role="img" aria-label={time}>
         <title>{time}</title>
         <circle cx="50" cy="50" r="46" class="face" />
         {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
-          <line x1="50" y1="5" x2="50" y2="9" transform="rotate({index * 30} 50 50)" class="tick" />
+          <path d="M50 5 L50 9" transform="rotate({index * 30} 50 50)" class="tick" />
         {/each}
-        <line x1="50" y1="50" x2="50" y2="27" transform="rotate({angles.hour} 50 50)" class="hour" />
-        <line x1="50" y1="50" x2="50" y2="16" transform="rotate({angles.minute} 50 50)" class="minute" />
+        <path d="M50 50 L50 27" transform="rotate({angles.hour} 50 50)" class="hour" />
+        <path d="M50 50 L50 16" transform="rotate({angles.minute} 50 50)" class="minute" />
         {#if settings.seconds !== "none"}
-          <line x1="50" y1="56" x2="50" y2="12" transform="rotate({angles.second} 50 50)" class="second" />
+          <path d="M50 56 L50 12" transform="rotate({angles.second} 50 50)" class="second" />
         {/if}
         <circle cx="50" cy="50" r="2.5" class="pin" />
       </svg>
