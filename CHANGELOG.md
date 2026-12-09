@@ -3,6 +3,29 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.6.0 - 2026-12-09
+#### Features
+- (**icons**) derive monogram badges from the host - (e31c420) - dcog989
+#### Bug Fixes
+- (**backup**) confirm remote icon access in a dialog after import - (472b63a) - dcog989
+- (**backup**) restore remote icons on import and persist the source as remote - (647d13c) - dcog989
+- (**clock**) keep neon digits from shifting - (1469290) - dcog989
+- (**scene**) widen the diorama cloud speed range - (bcd21bd) - dcog989
+- (**startup**) paint the stored theme before load and use one short entry fade - (c5cc946) - dcog989
+- (**widgets**) fade the widget block so late weather mounts stay visible - (32c5607) - dcog989
+#### Revert
+- remove the failed startup paint workaround - (4b6b9fd) - dcog989
+#### Refactoring
+- (**settings**) drive selects from their values - (27b3fc0) - dcog989
+- (**ui**) consolidate shared base styles - (211996f) - dcog989
+- remove unwanted date format - (80209e9) - dcog989
+#### Miscellaneous Chores
+- format - (af21075) - dcog989
+- format - (e64a2df) - dcog989
+- updates - (0d675e2) - dcog989
+
+- - -
+
 ## v0.5.1 - 2026-12-08
 #### Bug Fixes
 - keep local wallpapers when switching profiles - (a15d5ea) - dcog989
