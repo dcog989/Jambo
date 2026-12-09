@@ -118,10 +118,6 @@ export function formatDate(date: Date, format: DateFormat, locale = uiLocale()):
     const { day, month, year } = parts(options);
     return format === "dayMonthYear" ? `${day} ${month} ${year}` : `${day} ${month}`;
   }
-  if (format === "weekdayDayMonth") {
-    const { weekday, day, month } = parts({ ...LONG_MONTH_DAY_OPTIONS, weekday: "long" });
-    return `${weekday} ${day} of ${month}`;
-  }
   const { weekday, day } = parts({ ...LONG_MONTH_DAY_OPTIONS, weekday: "long" });
   return `${weekday} ${day}`;
 }

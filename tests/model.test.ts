@@ -179,6 +179,7 @@ describe("parseSettings", () => {
       date: "none",
       seconds: "none",
     });
+    expect(parseSettings({ clock: { date: "weekdayDayMonth" } }).clock.date).toBe("weekdayDay");
     expect(parseSettings({ background: { type: "color", color: "#200a00" } })).toMatchObject({
       uiColor: DEFAULT_UI_COLOR,
       background: { type: "none" },

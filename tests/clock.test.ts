@@ -40,7 +40,6 @@ describe("formatDate", () => {
     expect(formatDate(date, "monthDay", "en-GB")).toBe("December 5");
     expect(formatDate(date, "dayMonth", "en-GB")).toBe("5 December");
     expect(formatDate(date, "dayMonthYear", "en-GB")).toBe("5 December 2026");
-    expect(formatDate(date, "weekdayDayMonth", "en-GB")).toBe("Saturday 5 of December");
     expect(formatDate(date, "weekdayDay", "en-GB")).toBe("Saturday 5");
   });
 

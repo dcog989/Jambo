@@ -28,7 +28,6 @@ export const DATE_FORMATS = [
   "monthDay",
   "monthDayYear",
   "long",
-  "weekdayDayMonth",
   "weekdayDay",
   "dayOfYear",
   "daysLeft",

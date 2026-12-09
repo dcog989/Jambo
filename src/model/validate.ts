@@ -270,12 +270,15 @@ function parseClock(value: unknown, fallback: ClockSettings): ClockSettings {
     face: CLOCK_FACES.includes(value.face as ClockFace) ? (value.face as ClockFace) : "digital",
     hour12: value.hour12 === true,
     seconds: CLOCK_SECONDS.includes(value.seconds as ClockSeconds) ? (value.seconds as ClockSeconds) : "none",
-    date:
-      typeof value.date === "string" && DATE_FORMATS.includes(value.date as DateFormat)
-        ? (value.date as DateFormat)
-        : "none",
+    date: parseDateFormat(value.date),
     size: clamp(value.size, WIDGET_SIZE_MIN, WIDGET_SIZE_MAX, fallback.size),
   };
+}
+
+/** "weekdayDayMonth" was removed; keep a date that chose it visible under the nearest remaining format. */
+function parseDateFormat(value: unknown): DateFormat | "none" {
+  if (value === "weekdayDayMonth") return "weekdayDay";
+  return typeof value === "string" && DATE_FORMATS.includes(value as DateFormat) ? (value as DateFormat) : "none";
 }
 
 function parseWeather(value: unknown, fallback: WeatherSettings): WeatherSettings {
