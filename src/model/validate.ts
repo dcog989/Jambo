@@ -83,7 +83,8 @@ export function parseSettings(raw: unknown): Settings {
     groupWidth: intInRange(raw.groupWidth, defaults.groupWidth, GROUP_WIDTH_MIN, GROUP_WIDTH_MAX),
     accent: typeof raw.accent === "string" && COLOR_PATTERN.test(raw.accent) ? raw.accent : DEFAULT_ACCENT,
     uiColor: parseColour(raw.uiColor) ?? DEFAULT_UI_COLOR,
-    iconSource: raw.iconSource === "duckduckgo" ? "duckduckgo" : "monogram",
+    // Stored as "duckduckgo" before schema 2.
+    iconSource: raw.iconSource === "remote" || raw.iconSource === "duckduckgo" ? "remote" : "monogram",
     debugLog: raw.debugLog === true,
     reveal: {
       groups: revealValue(reveal.groups),

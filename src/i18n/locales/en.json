@@ -32,6 +32,7 @@
   "addLink": { "message": "Add link" },
   "importBookmarks": { "message": "Import bookmarks" },
   "importSettings": { "message": "Import settings" },
+  "restoreBackup": { "message": "Restore backup" },
   "couldNotUpdateBoard": { "message": "Could not update groups and links." },
   "groupMissing": { "message": "That group no longer exists." },
   "newGroup": { "message": "New group" },

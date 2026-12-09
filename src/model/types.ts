@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const HORIZONTAL_ALIGNMENTS = ["left", "centre", "right"] as const;
 export type HorizontalAlignment = (typeof HORIZONTAL_ALIGNMENTS)[number];
@@ -62,7 +62,7 @@ export const QUOTE_SOURCES = [
 ] as const;
 export type QuoteSource = (typeof QUOTE_SOURCES)[number];
 
-export type IconSource = "monogram" | "duckduckgo";
+export type IconSource = "monogram" | "remote";
 
 export type TemperatureUnit = "c" | "f" | "k";
 

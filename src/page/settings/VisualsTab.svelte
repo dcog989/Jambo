@@ -95,7 +95,7 @@ async function setIconSource(source: IconSource) {
   pendingIconSource = source;
   iconError = null;
 
-  if (source === "duckduckgo" && !(await requestIconAccess())) {
+  if (source === "remote" && !(await requestIconAccess())) {
     pendingIconSource = null;
     iconError = t("iconAccessDenied");
     return;
@@ -228,11 +228,11 @@ function revealSteps(value: number): number[] {
       />
       <Radio
         name="icon-source"
-        value="duckduckgo"
+        value="remote"
         label={t("remote")}
-        checked={iconSourceChoice === "duckduckgo"}
+        checked={iconSourceChoice === "remote"}
         disabled={!settings.showIcons}
-        change={() => setIconSource("duckduckgo")}
+        change={() => setIconSource("remote")}
       />
     </span>
   </div>

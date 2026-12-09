@@ -25,8 +25,8 @@ export function buildBackup(settings: Settings, board: Board, profiles: Profiles
 /** True when restoring the backup would enable remote icons in the page or a saved profile. */
 export function usesRemoteIcons(backup: Backup): boolean {
   return (
-    backup.settings.iconSource === "duckduckgo" ||
-    Object.values(backup.profiles).some((profile) => profile?.iconSource === "duckduckgo")
+    backup.settings.iconSource === "remote" ||
+    Object.values(backup.profiles).some((profile) => profile?.iconSource === "remote")
   );
 }
 

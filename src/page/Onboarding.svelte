@@ -21,6 +21,9 @@ let {
 let bookmarks = $state(false);
 let restoreMessage = $state<string | null>(null);
 let restoreError = $state<string | null>(null);
+/** Parsed backup waiting for the restore click that grants optional access. */
+let pendingBackup = $state<Backup | null>(null);
+let restoring = $state(false);
 
 async function chooseBackup(event: Event) {
   const input = event.currentTarget as HTMLInputElement;
@@ -29,17 +32,35 @@ async function chooseBackup(event: Event) {
 
   restoreMessage = null;
   restoreError = null;
+  pendingBackup = null;
   try {
-    const backup = await readBackupFile(file);
-    // The file chooser is the gesture Firefox needs before any optional access request.
+    pendingBackup = await readBackupFile(file);
+  } catch (error) {
+    logger.warn("backup", "could not read the backup", error);
+    restoreError = error instanceof Error ? error.message : t("couldNotReadBackup");
+  } finally {
+    input.value = "";
+  }
+}
+
+/** Optional access needs a button click; the file chooser's change event is not a user action. */
+async function restorePending() {
+  const backup = pendingBackup;
+  if (!backup || restoring) return;
+
+  restoring = true;
+  restoreMessage = null;
+  restoreError = null;
+  try {
     if (usesRemoteIcons(backup)) await requestIconAccess();
     await requestSettingsAccess(backup.settings);
     restoreMessage = await onrestore(backup);
+    pendingBackup = null;
   } catch (error) {
     logger.warn("backup", "could not restore the backup", error);
     restoreError = error instanceof Error ? error.message : t("couldNotReadBackup");
   } finally {
-    input.value = "";
+    restoring = false;
   }
 }
 </script>
@@ -52,6 +73,11 @@ async function chooseBackup(event: Event) {
       {t("importSettings")}
       <input type="file" accept="application/json,.json" onchange={chooseBackup}>
     </label>
+    {#if pendingBackup}
+      <button type="button" class="action" onclick={restorePending} disabled={restoring}>
+        {t("restoreBackup")}
+      </button>
+    {/if}
     <button type="button" class="action" onclick={() => (bookmarks = !bookmarks)} aria-expanded={bookmarks}>
       {t("importBookmarks")}
     </button>

@@ -24,6 +24,13 @@ describe("backup file", () => {
     expect(restored.profiles).toEqual(profiles);
   });
 
+  it("writes the remote icon source instead of the old service name", () => {
+    const settings = defaultSettings();
+    settings.iconSource = "remote";
+    const text = serializeBackup(buildBackup(settings, { groups: [] }, {}));
+    expect(text).toContain('"iconSource": "remote"');
+  });
+
   it("refuses a file over the shared cap", () => {
     expect(() => assertBackupSize(MAX_BACKUP_BYTES + 1)).toThrow(BackupTooLargeError);
     expect(() => assertBackupSize(MAX_BACKUP_BYTES)).not.toThrow();

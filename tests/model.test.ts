@@ -354,12 +354,14 @@ describe("parseSettings", () => {
     });
   });
 
-  it("defaults to titles with monograms and keeps the DuckDuckGo choice", () => {
+  it("defaults to titles with monograms and keeps the remote choice", () => {
     expect(parseSettings({})).toMatchObject({ showIcons: false, iconSource: "monogram" });
-    expect(parseSettings({ showIcons: true, iconSource: "duckduckgo" })).toMatchObject({
+    expect(parseSettings({ showIcons: true, iconSource: "remote" })).toMatchObject({
       showIcons: true,
-      iconSource: "duckduckgo",
+      iconSource: "remote",
     });
+    // Files and storage written before schema 2 used the service name.
+    expect(parseSettings({ iconSource: "duckduckgo" }).iconSource).toBe("remote");
   });
 
   it("defaults the search bar off and keeps a chosen engine", () => {

@@ -144,7 +144,7 @@ onMount(() => {
       }
     }
 
-    if (settings.iconSource === "duckduckgo" && !(await hasIconAccess())) {
+    if (settings.iconSource === "remote" && !(await hasIconAccess())) {
       settings = { ...settings, iconSource: "monogram" };
       addError(t("iconAccessRevoked"));
       logger.warn("permissions", "icon access revoked");
@@ -154,7 +154,7 @@ onMount(() => {
       );
     }
     // Icons come from memory on the first frame, so the board paints without a monogram flash.
-    if (settings.iconSource === "duckduckgo") {
+    if (settings.iconSource === "remote") {
       await preloadIcons(boardIconUrls(board)).catch((error) =>
         logger.debug("icon", "could not preload the icon cache", error),
       );
@@ -389,7 +389,7 @@ async function applyProfile(id: ProfileId): Promise<void> {
   if (!profile) return;
 
   // These permissions need the profile-button click, so ask before the update loses it.
-  if (profile.iconSource === "duckduckgo" && !(await hasIconAccess())) {
+  if (profile.iconSource === "remote" && !(await hasIconAccess())) {
     await requestIconAccess();
   }
   await requestSettingsAccess(profile);
@@ -481,7 +481,7 @@ async function downloadRecovery() {
 
 /** Settings this device has not consented to load remote icons from; the next load would disable them anyway. */
 async function settingsForDevice(source: Settings): Promise<Settings> {
-  if (source.iconSource === "duckduckgo" && !(await hasIconAccess())) {
+  if (source.iconSource === "remote" && !(await hasIconAccess())) {
     return { ...source, iconSource: "monogram" };
   }
   return source;

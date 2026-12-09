@@ -64,7 +64,7 @@ function show(url: string, blob: Blob, cached: boolean): void {
 }
 
 const urls = $derived.by(() => {
-  if (source !== "duckduckgo") return [];
+  if (source !== "remote") return [];
   return possibleIconUrls(link.href).filter((url) => !excluded.includes(url));
 });
 
