@@ -29,9 +29,6 @@ const MINUTE_MS = 60_000;
 /** Below this difference the perceived temperature adds nothing to the reading. */
 const FEELS_LIKE_DELTA_C = 2;
 
-/** A page load counts as a manual poll, so the first visible run bypasses the interval. */
-let polledOnLoad = false;
-
 let {
   settings,
   background,
@@ -156,11 +153,6 @@ $effect(() => {
     timer = setInterval(() => void refresh(true), interval);
   };
   const refreshIfMissing = () => {
-    if (!polledOnLoad) {
-      polledOnLoad = true;
-      void refresh(true);
-      return;
-    }
     if (
       needsRefresh(
         settings.cached,
