@@ -646,7 +646,8 @@ async function resetAll(): Promise<void> {
         {#if settings.search.enabled}
           <SearchBar settings={settings.search} onchange={(search) => updateSettings({ ...settings, search })} />
         {/if}
-        <div class="widgets">
+        <!-- Fade the block, not each widget: the weather link mounts after its fetch and would animate unseen. -->
+        <div class="widgets fade-in">
           <Weather
             settings={settings.weather}
             background={widgetColour}

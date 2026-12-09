@@ -165,7 +165,7 @@ $effect(() => {
 {#if visible}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (reveal-on-focus requires the widget itself to be focusable) -->
   <aside
-    class="widget clock fade-in"
+    class="widget clock"
     class:neon-face={settings.face === "neon"}
     aria-label={t("clock")}
     {style}

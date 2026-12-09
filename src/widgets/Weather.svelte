@@ -236,7 +236,7 @@ $effect(() => {
 {/snippet}
 
 {#if settings.cached && settings.latitude !== undefined && settings.longitude !== undefined}
-  <a class="widget weather fade-in" {href} rel="noreferrer" title="Open-Meteo" {style}>
+  <a class="widget weather" {href} rel="noreferrer" title="Open-Meteo" {style}>
     <span class="reading">
       <span class="icon" aria-hidden="true">
         {weatherIcon(settings.cached.code, settings.cached.isDay ?? isDaytime())}
