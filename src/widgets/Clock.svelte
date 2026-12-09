@@ -156,6 +156,12 @@ $effect(() => {
 });
 </script>
 
+{#snippet neonDigits(value: string)}
+  {#each [...value] as digit}
+    <span class="neon-digit">{digit}</span>
+  {/each}
+{/snippet}
+
 {#if visible}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (reveal-on-focus requires the widget itself to be focusable) -->
   <aside
@@ -169,13 +175,13 @@ $effect(() => {
       <div class="time">{time}</div>
     {:else if settings.face === "neon"}
       <div class="time neon" class:flicker role="img" aria-label={time}>
-        <span>{neon.hour}</span>
+        <span>{@render neonDigits(neon.hour)}</span>
         <span class="neon-colon">:</span>
-        <span>{neon.minute}</span>
+        <span>{@render neonDigits(neon.minute)}</span>
         {#if neon.second || meridiem}
           <span class="neon-side" aria-hidden="true">
             {#if neon.second}
-              <span>{neon.second}</span>
+              <span>{@render neonDigits(neon.second)}</span>
             {/if}
             {#if meridiem}
               <span>{meridiem}</span>
@@ -293,6 +299,13 @@ $effect(() => {
   margin: 0 0.04em;
   transform: translateY(-0.05em);
   animation: neon-dip 5.5s infinite;
+}
+
+/* Tilt Neon has no tabular figures, so fix each digit to the width of "0" to stop the clock shifting. */
+.neon-digit {
+  display: inline-block;
+  width: 1ch;
+  text-align: center;
 }
 
 .neon-side {
