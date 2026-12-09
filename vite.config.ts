@@ -3,6 +3,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig, type Plugin } from "vite";
+import { rgbCss } from "./src/contrast/apca";
+import { uiTheme } from "./src/contrast/theme";
 import manifest from "./src/manifest.json";
 import { DEFAULT_UI_COLOR } from "./src/model/types";
 
@@ -38,12 +40,13 @@ function copyLocales(): Plugin {
   };
 }
 
-// The first-paint colour lives in the model; fill the inline style from that one source.
+// The first-paint colour is the theme background derived from the default uiColor.
 function defaultUiColor(): Plugin {
+  const firstPaint = rgbCss(uiTheme(DEFAULT_UI_COLOR).background);
   return {
     name: "jambo-default-ui-color",
     transformIndexHtml(html) {
-      return html.replaceAll("__DEFAULT_UI_COLOR__", DEFAULT_UI_COLOR);
+      return html.replaceAll("__DEFAULT_UI_COLOR__", firstPaint);
     },
   };
 }

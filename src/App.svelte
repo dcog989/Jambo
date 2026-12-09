@@ -3,11 +3,7 @@ import { onMount } from "svelte";
 import { buildBackup, mergeBoard, type RestoreMode, restorableSettings, serializeBackup } from "./backup/backup";
 import { assertBackupSize } from "./backup/file";
 import Background from "./bg/Background.svelte";
-import Dust from "./bg/Dust.svelte";
-import Matrix from "./bg/Matrix.svelte";
-import Rain from "./bg/Rain.svelte";
-import Snow from "./bg/Snow.svelte";
-import Spotlights from "./bg/Spotlights.svelte";
+import Effect from "./bg/Effect.svelte";
 import { parseHex, readableAccent, rgbCss } from "./contrast/apca";
 import { type WallpaperSample, type WidgetCorner, widgetRegion } from "./contrast/sample";
 import { uiTheme, uiThemeStyle } from "./contrast/theme";
@@ -29,7 +25,6 @@ import {
 import { pruneUsage, resetUsage } from "./model/usage.svelte.js";
 import { parseBoard, parseProfiles, parseSettings } from "./model/validate";
 import BoardView from "./page/Board.svelte";
-import Onboarding from "./page/Onboarding.svelte";
 import SettingsPanel from "./page/SettingsPanel.svelte";
 import {
   hasIconAccess,
@@ -44,8 +39,8 @@ import {
 import { downloadJson } from "./platform/download";
 import { datedFilename } from "./platform/filename";
 import { clearLog, logger, setLoggingEnabled } from "./platform/log";
+import { cachedTheme, rememberTheme } from "./platform/theme-cache";
 import Quote from "./quotes/Quote.svelte";
-import Scene from "./scene/Scene.svelte";
 import SearchBar from "./search/SearchBar.svelte";
 import {
   clearState,
@@ -61,8 +56,12 @@ import { clearIconCache, clearWallpapers, deleteWallpaper, preloadIcons, pruneIc
 import Clock from "./widgets/Clock.svelte";
 import Weather from "./widgets/Weather.svelte";
 
+/** The stored shell colour, so the first frame paints the theme instead of the default. */
+const initialTheme = cachedTheme();
 let board = $state<Board>(emptyBoard());
-let settings = $state<Settings>(defaultSettings());
+let settings = $state<Settings>(
+  initialTheme ? { ...defaultSettings(), uiColor: initialTheme.uiColor } : defaultSettings(),
+);
 let profiles = $state<Profiles>({});
 let ready = $state(false);
 let boardFailed = $state(false);
@@ -73,16 +72,29 @@ let notice = $state<string | null>(null);
 let restoreAccess = $state(false);
 let permissionDialog = $state<HTMLDialogElement>();
 let wallpaperSample = $state<WallpaperSample | null>(null);
-let noHover = $state(false);
+/** Read before the first render: a touch device must not show the stored reveal for a frame. */
+const hoverQuery = typeof window === "undefined" ? undefined : window.matchMedia("(hover: none)");
+let noHover = $state(hoverQuery?.matches ?? false);
 
 const storage = pageStorage();
 const theme = $derived(uiTheme(settings.uiColor));
 const themeStyle = $derived(uiThemeStyle(theme));
 const widgetColour = $derived(wallpaperSample?.widgets ?? settings.uiColor);
 
-/** The body shows at overscroll, so it follows the themed background too. */
+/** Mirrors the shell colour to localStorage so the next new tab paints it before settings load. */
+let rememberedTheme = initialTheme;
 $effect(() => {
-  document.body.style.backgroundColor = rgbCss(theme.background);
+  const next = { uiColor: settings.uiColor, background: rgbCss(theme.background) };
+  if (rememberedTheme?.uiColor === next.uiColor && rememberedTheme.background === next.background) return;
+  rememberedTheme = next;
+  rememberTheme(next);
+});
+
+/** The page shows at overscroll, so the root and body follow the themed background too. */
+$effect(() => {
+  const background = rgbCss(theme.background);
+  document.documentElement.style.backgroundColor = background;
+  document.body.style.backgroundColor = background;
 });
 
 const currentCounts = $derived({
@@ -113,11 +125,10 @@ function reveal(value: number): number {
 }
 
 $effect(() => {
-  const query = window.matchMedia("(hover: none)");
-  const update = () => (noHover = query.matches);
-  update();
-  query.addEventListener("change", update);
-  return () => query.removeEventListener("change", update);
+  if (!hoverQuery) return;
+  const update = () => (noHover = hoverQuery.matches);
+  hoverQuery.addEventListener("change", update);
+  return () => hoverQuery.removeEventListener("change", update);
 });
 
 $effect(() => {
@@ -127,9 +138,20 @@ $effect(() => {
 });
 
 onMount(() => {
-  let stopSync: () => void = () => {};
+  // Subscribed before the read: a write from another tab between the read and the listener
+  // would be lost on the next save. Changes during the read are adopted once it lands.
+  let loadedState = false;
+  let pending: Record<string, StorageChange> | undefined;
+  const stopSync = onStorageChanged((changes) => {
+    if (!loadedState) {
+      pending = { ...pending, ...changes };
+      return;
+    }
+    adoptExternalState(changes);
+  });
 
   void (async () => {
+    const started = performance.now();
     const loaded = await loadState(storage);
     setLoggingEnabled(loaded.settings.debugLog);
     board = loaded.board;
@@ -139,18 +161,18 @@ onMount(() => {
     errors = loaded.errors;
     for (const error of loaded.errors) logger.warn("storage", "load error", error);
 
-    stopSync = onStorageChanged(adoptExternalState);
-    // A write from another tab between the read above and this listener would be lost on the next save.
-    if (!loaded.boardFailed) {
-      try {
-        const latest = await storage.get([STORAGE_KEYS.board, STORAGE_KEYS.settings]);
-        adoptExternalState({
-          [STORAGE_KEYS.board]: { newValue: latest[STORAGE_KEYS.board] },
-          [STORAGE_KEYS.settings]: { newValue: latest[STORAGE_KEYS.settings] },
-        });
-      } catch (error) {
-        logger.warn("storage", "could not re-read after listening for changes", error);
-      }
+    loadedState = true;
+    if (pending) adoptExternalState(pending);
+    pending = undefined;
+    ready = true;
+    performance.mark("jambo:ready");
+    logger.info("app", "ready", `${Math.round(performance.now() - started)} ms`);
+
+    // Off the first-paint path: the profile read and icon cache are not needed to draw the board.
+    try {
+      profiles = await loadProfiles(storage);
+    } catch (error) {
+      logger.warn("storage", "could not load profiles", error);
     }
 
     if (settings.iconSource === "remote" && !(await hasIconAccess())) {
@@ -162,22 +184,17 @@ onMount(() => {
         logger.warn("storage", "could not save the icon fallback", error),
       );
     }
-    // Icons come from memory on the first frame, so the board paints without a monogram flash.
+    // Prune first so the preload reads only the icons the board still uses.
+    pruneUsage(linkIds(board));
+    await pruneBoardIcons(board);
     if (settings.iconSource === "remote") {
       await preloadIcons(boardIconUrls(board)).catch((error) =>
         logger.debug("icon", "could not preload the icon cache", error),
       );
     }
-    try {
-      profiles = await loadProfiles(storage);
-    } catch (error) {
-      logger.warn("storage", "could not load profiles", error);
-    }
-    ready = true;
-    logger.info("app", "ready");
   })();
 
-  return () => stopSync();
+  return stopSync;
 });
 
 /** Adopts a board or settings write from another tab so a stale copy never overwrites it. */
@@ -589,14 +606,16 @@ async function resetAll(): Promise<void> {
 
 <div class="shell" style={themeStyle}>
   {#if settings.background.type === "diorama"}
-    <Scene
-      latitude={settings.weather.latitude}
-      longitude={settings.weather.longitude}
-      overSky={widgetCorner(settings.alignment) === "topRight"}
-      code={settings.weather.cached?.code}
-      wind={settings.weather.cached?.windKph}
-      onsample={(sample) => (wallpaperSample = sample)}
-    />
+    {#await import("./scene/Scene.svelte") then { default: Scene }}
+      <Scene
+        latitude={settings.weather.latitude}
+        longitude={settings.weather.longitude}
+        overSky={widgetCorner(settings.alignment) === "topRight"}
+        code={settings.weather.cached?.code}
+        wind={settings.weather.cached?.windKph}
+        onsample={(sample) => (wallpaperSample = sample)}
+      />
+    {/await}
   {:else}
     <Background
       settings={settings.background}
@@ -606,17 +625,7 @@ async function resetAll(): Promise<void> {
     />
   {/if}
   {#if settings.background.type !== "diorama"}
-    {#if settings.effect === "dust"}
-      <Dust />
-    {:else if settings.effect === "spotlights"}
-      <Spotlights />
-    {:else if settings.effect === "matrix"}
-      <Matrix />
-    {:else if settings.effect === "rain"}
-      <Rain />
-    {:else if settings.effect === "snow"}
-      <Snow />
-    {/if}
+    <Effect effect={settings.effect} />
   {/if}
   <div class="page" style={pageStyle}>
     {#if errors.length > 0}
@@ -686,11 +695,13 @@ async function resetAll(): Promise<void> {
         </div>
       </div>
       {#if firstRun && !boardFailed && board.groups.length === 0}
-        <Onboarding
-          onstart={startDefaultPage}
-          onimport={importFirstRun}
-          onrestore={(backup) => restoreBackup(backup, "replace", true)}
-        />
+        {#await import("./page/Onboarding.svelte") then { default: Onboarding }}
+          <Onboarding
+            onstart={startDefaultPage}
+            onimport={importFirstRun}
+            onrestore={(backup) => restoreBackup(backup, "replace", true)}
+          />
+        {/await}
       {:else}
         <div class="board-area fade-in x-{settings.alignment.horizontal} y-{settings.alignment.vertical}">
           <BoardView {board} {settings} onchange={update} onimport={importSelected} />
