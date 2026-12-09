@@ -203,7 +203,7 @@ function onTabKeydown(event: KeyboardEvent) {
   color: var(--text);
   font-size: 1.4rem;
   opacity: var(--reveal-settings, 1);
-  transition: opacity var(--entry-duration) ease;
+  transition: opacity var(--fade-duration) ease;
 }
 
 .trigger:hover,

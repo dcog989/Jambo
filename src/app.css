@@ -25,7 +25,6 @@
   --button-min-width: 7rem;
   --shadow-large: 0 6px 18px rgba(0, 0, 0, 0.35);
   --fade-duration: 300ms;
-  --entry-duration: 120ms;
   --hover-duration: 150ms;
   /* Firefox's menu text size, shared by the settings panel, its menus and dialogs. */
   --font-small: 0.8125rem;
@@ -44,21 +43,20 @@
 body {
   margin: 0;
   /* Paints before the shell mounts; the shell replaces every token with the UI colour palette. */
-  background: var(--first-paint-background, #1b1b1b);
+  background: #1b1b1b;
   color: var(--text);
   font-family: system-ui, sans-serif;
 }
 
-/* An entry fade from nothing to the element's own opacity, which reveal settings may lower. */
-.fade-in {
-  transition: opacity var(--entry-duration) ease;
-}
-
-/* An entry transition fires for elements mounted after the first paint, unlike an animation. */
-@starting-style {
-  .fade-in {
+/* Fades an element from nothing to its own opacity, which reveal settings may lower. */
+@keyframes fade-in {
+  from {
     opacity: 0;
   }
+}
+
+.fade-in {
+  animation: fade-in var(--fade-duration) ease;
 }
 
 button,
@@ -338,7 +336,7 @@ dialog h2 {
 
 @media (prefers-reduced-motion: reduce) {
   .fade-in {
-    transition: none;
+    animation: none;
   }
 
   button,

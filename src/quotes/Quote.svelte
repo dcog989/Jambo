@@ -106,7 +106,7 @@ function move(step: number) {
   opacity: var(--reveal-quote, 1);
   transform-origin: var(--quote-origin, left bottom);
   transition:
-    opacity var(--entry-duration) ease,
+    opacity var(--fade-duration) ease,
     transform var(--hover-duration) ease;
 }
 

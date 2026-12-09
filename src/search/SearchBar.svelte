@@ -106,7 +106,7 @@ async function submit(event: SubmitEvent) {
   font-size: calc(1rem * var(--search-size, 1));
   opacity: var(--reveal-search, 1);
   transform: var(--search-shift, translateX(-50%));
-  transition: opacity var(--entry-duration) ease;
+  transition: opacity var(--fade-duration) ease;
 }
 
 .search-bar:hover,

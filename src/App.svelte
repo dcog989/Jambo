@@ -65,7 +65,6 @@ let board = $state<Board>(emptyBoard());
 let settings = $state<Settings>(defaultSettings());
 let profiles = $state<Profiles>({});
 let ready = $state(false);
-let settingsLoaded = $state(false);
 let boardFailed = $state(false);
 let firstRun = $state(false);
 let errors = $state<string[]>([]);
@@ -77,23 +76,13 @@ let wallpaperSample = $state<WallpaperSample | null>(null);
 let noHover = $state(false);
 
 const storage = pageStorage();
-/** Mirrors the first paint in index.html; clearLocalHousekeeping drops it with the other jambo keys. */
-const THEME_BACKGROUND_KEY = "jambo.theme.background";
 const theme = $derived(uiTheme(settings.uiColor));
-const themeStyle = $derived(settingsLoaded ? uiThemeStyle(theme) : "");
+const themeStyle = $derived(uiThemeStyle(theme));
 const widgetColour = $derived(wallpaperSample?.widgets ?? settings.uiColor);
 
-/** The page shows at overscroll, so it follows the themed background too. */
+/** The body shows at overscroll, so it follows the themed background too. */
 $effect(() => {
-  if (!settingsLoaded) return;
-  const background = rgbCss(theme.background);
-  document.documentElement.style.backgroundColor = background;
-  document.body.style.backgroundColor = background;
-  try {
-    localStorage.setItem(THEME_BACKGROUND_KEY, background);
-  } catch {
-    // Storage can be unavailable; the default colour still paints.
-  }
+  document.body.style.backgroundColor = rgbCss(theme.background);
 });
 
 const currentCounts = $derived({
@@ -145,7 +134,6 @@ onMount(() => {
     setLoggingEnabled(loaded.settings.debugLog);
     board = loaded.board;
     settings = loaded.settings;
-    settingsLoaded = true;
     boardFailed = loaded.boardFailed;
     firstRun = loaded.firstRun;
     errors = loaded.errors;
