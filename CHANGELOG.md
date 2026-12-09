@@ -3,6 +3,35 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.7.0 - 2026-12-09
+#### Features
+- (**background**) replace custom image URLs with daily image services - (202cb82) - dcog989
+- (**clock**) add spoken-text clock face - (e981c3f) - dcog989
+#### Bug Fixes
+- (**clock**) anti-alias analog hands in Firefox - (c0362b8) - dcog989
+- (**settings**) match profile buttons to the gear size - (777aa07) - dcog989
+#### Performance Improvements
+- (**background**) reuse the sampled widget colour - (8182aa9) - dcog989
+- (**clock**) cap the sweeping hand at 60 fps - (b05cee9) - dcog989
+- (**effects**) precompute the rain and snow tilts - (af00d9e) - dcog989
+- (**icons**) parse each href once and skip unchanged prunes - (5e70741) - dcog989
+- (**model**) reuse the title collator and plural rules - (46b5c68) - dcog989
+- (**scene**) load rain and snow on demand - (8ca6d22) - dcog989
+- (**settings**) build the panel and each tab on demand - (cd114f7) - dcog989
+- (**startup**) paint the board from the first storage read - (d7832bd) - dcog989
+- (**storage**) keep wallpaper samples parsed for the session - (dbe6f65) - dcog989
+- (**weather**) poll on the interval instead of every new tab - (ec0d476) - dcog989
+#### Tests
+- (**clock**) stop adding a trailing space to midday and midnight - (58c2bfc) - dcog989
+#### Refactoring
+- (**settings**) sort image services alphabetically, prefix daily - (d32df1d) - dcog989
+- address codebase review findings - (ab450f2) - dcog989
+#### Style
+- (**quote**) widen the quote panel - (7b8f38b) - dcog989
+- shorten the content fade to 100 ms - (85b3a92) - dcog989
+
+- - -
+
 ## v0.6.0 - 2026-12-09
 #### Features
 - (**icons**) derive monogram badges from the host - (e31c420) - dcog989
