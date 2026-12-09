@@ -11,6 +11,8 @@ let lastHour = new Date().getHours();
 let flicker = $state(false);
 
 const NEON_FLICKER_MS = 1100;
+/** A sweeping hand reads the same at 60 fps; a 240 Hz panel would otherwise update it 4× as often. */
+const SMOOTH_FRAME_MS = 1000 / 60;
 
 const sweep = $derived(settings.seconds === "sweep" && settings.face === "analog");
 const visible = $derived(settings.face !== "none" || settings.date !== "none");
@@ -97,6 +99,8 @@ $effect(() => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let frame = 0;
   let stopped = false;
+  let last = 0;
+  let pending = 0;
 
   const clear = () => {
     if (timer !== undefined) {
@@ -113,8 +117,14 @@ $effect(() => {
     clear();
     if (stopped || document.visibilityState !== "visible") return;
     if (smooth) {
-      frame = requestAnimationFrame(() => {
-        now = new Date();
+      frame = requestAnimationFrame((at) => {
+        if (last !== 0) pending += at - last;
+        last = at;
+        if (pending >= SMOOTH_FRAME_MS) {
+          // Keep the remainder so a 72 Hz panel averages 60, and drop a stall instead of catching up.
+          pending %= SMOOTH_FRAME_MS;
+          now = new Date();
+        }
         schedule();
       });
     } else {
