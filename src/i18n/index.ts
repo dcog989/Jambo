@@ -5,6 +5,8 @@ export type MessageKey = keyof typeof messages;
 /** Language of the bundled catalogue; add locale detection here when `src/i18n/locales` gains a language. */
 export const MESSAGE_LOCALE = "en";
 
+const PLURAL_RULES = new Intl.PluralRules(MESSAGE_LOCALE);
+
 interface I18nApi {
   getMessage(key: string, substitutions?: string | string[]): string;
   getUILanguage(): string;
@@ -41,7 +43,7 @@ export function t(key: MessageKey, substitutions: string[] = []): string {
 /** Picks the message variant for the catalogue's plural category, falling back to `other`. */
 export function plural(key: string, count: number, substitutions: string[] = []): string {
   const values = [String(count), ...substitutions];
-  const category = new Intl.PluralRules(MESSAGE_LOCALE).select(count);
+  const category = PLURAL_RULES.select(count);
   return message(`${key}_${category}`, values) ?? message(`${key}_other`, values) ?? String(count);
 }
 

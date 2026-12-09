@@ -1,5 +1,8 @@
 import type { Group, Link, SortMode, UsageMap } from "./types";
 
+/** Built once: a collator per comparison made a large board's sort allocate thousands of them. */
+const TITLE_COLLATOR = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
+
 /** Links to render for a group. Alpha keeps the stored manual order untouched. */
 export function visibleLinks(group: Group, sort: SortMode, usage: UsageMap = {}): Link[] {
   if (sort === "manual") return group.links;
@@ -12,5 +15,5 @@ export function visibleLinks(group: Group, sort: SortMode, usage: UsageMap = {})
 }
 
 function compareTitles(left: Link, right: Link): number {
-  return left.title.localeCompare(right.title, undefined, { sensitivity: "base", numeric: true });
+  return TITLE_COLLATOR.compare(left.title, right.title);
 }
