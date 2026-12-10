@@ -314,20 +314,25 @@ export class Session {
     await this.updateSettings(await this.settingsForDevice(profile));
   };
 
-  /** Deletes blobs no saved background uses any more; only after a successful save. */
-  private async discardUnusedWallpapers(candidates: Background[]): Promise<void> {
+  /** Deletes blobs no saved background uses any more; only after a successful save. Reports the failures. */
+  private async discardUnusedWallpapers(candidates: Background[]): Promise<number> {
     // Every profile can pin an image the current settings no longer show.
     const keep = [
       this.settings.background,
       ...Object.values(this.profiles).flatMap((profile) => (profile ? [profile.background] : [])),
     ];
-    await Promise.all(
+    const failures = await Promise.all(
       unusedWallpaperKeys(candidates, keep).map((key) =>
-        deleteWallpaper(key).catch((error) => {
-          logger.warn("wallpaper", "could not delete a replaced image", error);
-        }),
+        deleteWallpaper(key).then(
+          () => false,
+          (error) => {
+            logger.warn("wallpaper", "could not delete a replaced image", error);
+            return true;
+          },
+        ),
       ),
     );
+    return failures.filter((isFailure) => isFailure).length;
   }
 
   /** Seeds the default page from the onboarding, then persists it. */
@@ -432,7 +437,7 @@ export class Session {
     const merged = mode === "merge" ? mergeBoard(this.board, backup.board) : null;
     // The Replace button's click is the gesture; ask once for every host the backup needs.
     const askedAccess = !merged && !offerAccess;
-    if (askedAccess) await requestSettingsAccess(backup.settings, usesRemoteIcons(backup));
+    const accessGranted = askedAccess ? await requestSettingsAccess(backup.settings, usesRemoteIcons(backup)) : true;
     const nextBoard = merged?.board ?? backup.board;
     // A merge adds groups only; the current settings, profiles and wallpaper stay as they are.
     const nextSettings = merged ? this.settings : await this.restorableForDevice(backup.settings);
@@ -458,17 +463,24 @@ export class Session {
       setLoggingEnabled(nextSettings.debugLog);
       this.wallpaperSample = null;
       // The replaced profiles take their images and host access with them.
-      await this.discardUnusedWallpapers([
+      const failedDeletes = await this.discardUnusedWallpapers([
         previousSettings.background,
         ...Object.values(previousProfiles).flatMap((profile) => (profile ? [profile.background] : [])),
       ]);
+      if (failedDeletes > 0) this.addError(t("couldNotDeleteImage"));
       await releaseUnusedAccess(previousSettings, nextSettings, nextProfiles, previousProfiles);
+      // The restored state no longer loads remote icons, so drop the consent it does not need.
+      if (usesRemoteIconsIn(previousSettings, previousProfiles) && !usesRemoteIconsIn(nextSettings, nextProfiles)) {
+        await releaseIconAccess();
+      }
       // Firefox only prompts from a click, and the file picker's change event is not one.
       if (offerAccess) {
         this.restoreIcons = await this.needsIconConsent(backup.settings);
         this.restoreAccess = this.restoreIcons || !(await hasSettingsAccess(nextSettings));
       }
     }
+
+    if (!accessGranted) this.addError(t("backupAccessDeclined"));
 
     return message;
   };
@@ -492,7 +504,10 @@ export class Session {
     const icons = this.restoreIcons;
     this.restoreIcons = false;
 
-    if (!(await requestSettingsAccess(this.settings, icons))) return;
+    if (!(await requestSettingsAccess(this.settings, icons))) {
+      this.addError(t("backupAccessDeclined"));
+      return;
+    }
     if (!icons) return;
 
     this.settings = { ...this.settings, iconSource: "remote" };

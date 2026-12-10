@@ -34,6 +34,7 @@
   "backupAccessPrompt": {
     "message": "This backup uses remote icons, weather or an image service. Firefox will ask for permission to load them."
   },
+  "backupAccessDeclined": { "message": "Access was declined; some restored settings may not load." },
   "allow": { "message": "Allow" },
   "couldNotUpdateBoard": { "message": "Could not update groups and links." },
   "groupMissing": { "message": "That group no longer exists." },
@@ -230,6 +231,7 @@
   "imageNotUnderstood": { "message": "Image service response was not understood." },
   "couldNotReadImage": { "message": "Could not read the image file." },
   "couldNotStoreImage": { "message": "Could not store the image." },
+  "couldNotDeleteImage": { "message": "Could not delete an unused wallpaper image." },
   "weatherAccessDenied": { "message": "Allow access to Open-Meteo to load weather." },
   "citySearchFailed": { "message": "City search failed." },
   "noMatchingCity": { "message": "No matching city." },
