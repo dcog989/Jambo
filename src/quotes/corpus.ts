@@ -1,4 +1,5 @@
 import type { QuoteSource } from "../model/types";
+import { logger } from "../platform/log";
 import type { Quote } from "./quote";
 
 export type { Quote } from "./quote";
@@ -6,7 +7,8 @@ export type { Quote } from "./quote";
 /**
  * Bundled quotation corpora. Verses are quoted from the King James Version and
  * J. M. Rodwell's 1861 Qur'an translation; other entries name their source.
- * Each source is a separate chunk, loaded only when it is enabled.
+ * Each source is a separate chunk, cached by the module system after its first
+ * import. A source that fails to load is logged and skipped.
  */
 const LOADERS: Record<QuoteSource, () => Promise<Quote[]>> = {
   bible: () => import("./corpus/bible").then((module) => module.BIBLE_QUOTES),
@@ -23,19 +25,17 @@ const LOADERS: Record<QuoteSource, () => Promise<Quote[]>> = {
   science: () => import("./corpus/science").then((module) => module.SCIENCE_QUOTES),
 };
 
-const loaded = new Map<QuoteSource, Quote[]>();
+async function loadSource(source: QuoteSource): Promise<Quote[]> {
+  try {
+    return await LOADERS[source]();
+  } catch (error) {
+    logger.warn("quotes", `could not load the ${source} corpus`, error);
+    return [];
+  }
+}
 
-/** Loads only the corpora in use; each source is fetched once per session. */
+/** Loads only the corpora in use; a source that fails contributes nothing. */
 export async function loadQuotes(sources: QuoteSource[]): Promise<Quote[]> {
-  const lists = await Promise.all(
-    sources.map(async (source) => {
-      let list = loaded.get(source);
-      if (!list) {
-        list = await LOADERS[source]();
-        loaded.set(source, list);
-      }
-      return list;
-    }),
-  );
+  const lists = await Promise.all(sources.map(loadSource));
   return lists.flat();
 }

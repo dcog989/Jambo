@@ -2,7 +2,6 @@
 import { onDestroy } from "svelte";
 import { t } from "../i18n";
 import type { QuoteSettings } from "../model/types";
-import { logger } from "../platform/log";
 import { loadQuotes, type Quote } from "./corpus";
 import { pickQuote, readLastQuote, rememberQuote, stepQuote } from "./select";
 
@@ -30,20 +29,14 @@ $effect(() => {
   pool = [];
   if (sources.length === 0) return;
 
-  void loadQuotes(sources)
-    .then((loaded) => {
-      if (id !== loadRun) return;
-      const picked = pickQuote(loaded, readLastQuote());
-      if (!picked) return;
-      pool = loaded;
-      quote = picked;
-      rememberQuote(picked.id);
-    })
-    .catch((error) => {
-      if (id !== loadRun) return;
-      sourceKey = "";
-      logger.warn("quotes", "could not load the quote corpus", error);
-    });
+  void loadQuotes(sources).then((loaded) => {
+    if (id !== loadRun) return;
+    const picked = pickQuote(loaded, readLastQuote());
+    if (!picked) return;
+    pool = loaded;
+    quote = picked;
+    rememberQuote(picked.id);
+  });
 });
 
 function move(step: number) {
