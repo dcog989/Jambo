@@ -283,7 +283,7 @@ export const POETRY_QUOTES: Quote[] = [
   {
     id: "poetry-percy-bysshe-shelley-to-the-moon",
     source: "poetry",
-    text: "Art thou pale for weariness\nOf climbing heaven and gazing on the earth,\nWandering companionless\nAmong the stars that have a different birth, -\nAnd ever changing, like a joyless eye\nThat finds no object worth its constancy?\nThou chosen sister of the Spirit,\nThat gazes on thee till in thee it pities...",
+    text: "Art thou pale for weariness\nOf climbing heaven and gazing on the earth,\nWandering companionless\nAmong the stars that have a different birth—\nAnd ever changing, like a joyless eye\nThat finds no object worth its constancy?\nThou chosen sister of the Spirit,\nThat gazes on thee till in thee it pities…",
     attribution: "Percy Bysshe Shelley",
     note: "To The Moon",
   },
@@ -542,7 +542,7 @@ export const POETRY_QUOTES: Quote[] = [
   {
     id: "poetry-thomas-hardy-cardinal-bembo-s-epitaph-on-raphael",
     source: "poetry",
-    text: "Here's one in whom Nature feared - faint at such vying -\nEclipse while he lived, and decease at his dying.",
+    text: "Here's one in whom Nature feared—faint at such vying—\nEclipse while he lived, and decease at his dying.",
     attribution: "Thomas Hardy",
     note: "Cardinal Bembo's Epitaph On Raphael",
   },
