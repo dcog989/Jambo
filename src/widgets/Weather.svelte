@@ -25,8 +25,6 @@ import {
 } from "../weather/client";
 
 const LAST_ATTEMPT_KEY = LOCAL_KEYS.weatherLastAttempt;
-/** Settles a slider drag into a single catch-up request. */
-const OUTLOOK_CATCH_UP_MS = 400;
 const MINUTE_MS = 60_000;
 /** Below this difference the perceived temperature adds nothing to the reading. */
 const FEELS_LIKE_DELTA_C = 2;
@@ -44,6 +42,8 @@ let {
 } = $props();
 
 let now = $state(new Date());
+/** Set by a failed request so the widget can say why it has no reading. */
+let failed = $state(false);
 
 const style = $derived(widgetStyle(parseHex(background)));
 const source = $derived(
@@ -88,13 +88,6 @@ const extras = $derived.by(() => {
   return parts;
 });
 
-/** The first two outlook rows read better as relative days than as weekdays. */
-function outlookLabel(date: string, index: number): string {
-  if (index === 0) return t("today");
-  if (index === 1) return t("tomorrow");
-  return formatWeekday(date);
-}
-
 function readLastAttempt(latitude: number, longitude: number): number {
   const raw = readLocal(LAST_ATTEMPT_KEY);
   if (!raw) return 0;
@@ -112,7 +105,12 @@ async function refresh(force = false) {
   const { latitude, longitude } = settings;
   if (latitude === undefined || longitude === undefined) return;
   if (document.visibilityState !== "visible") return;
-  if (!force && !requestDue(readLastAttempt(latitude, longitude), Date.now(), pollInterval(latitude, longitude))) {
+  // A missing reading is a direct need, so it is not throttled by an earlier attempt for the same place.
+  if (
+    !force &&
+    settings.cached &&
+    !requestDue(readLastAttempt(latitude, longitude), Date.now(), pollInterval(latitude, longitude))
+  ) {
     return;
   }
 
@@ -122,8 +120,10 @@ async function refresh(force = false) {
     const cached = await fetchWeather(latitude, longitude, OUTLOOK_DAYS_MAX);
     // A location change during the request makes this reading obsolete.
     if (settings.latitude !== latitude || settings.longitude !== longitude) return;
+    failed = false;
     onupdate({ ...settings, cached });
   } catch (error) {
+    failed = true;
     logger.warn("weather", "refresh failed", error);
   }
 }
@@ -183,30 +183,28 @@ $effect(() => {
   };
 });
 
-/**
- * Asking for more outlook days than the cache holds is a direct response to the
- * user, so it bypasses the request interval; the debounce collapses a slider drag.
- */
+/** The sun angle creeps, so refreshing it once a minute keeps it current while visible. */
 $effect(() => {
-  const days = settings.outlookDays;
-  const cachedDays = settings.cached?.daily?.length ?? 0;
-  if (days <= cachedDays) return;
-  const timer = setTimeout(() => void refresh(true), OUTLOOK_CATCH_UP_MS);
-  return () => clearTimeout(timer);
-});
-
-/** The sun angle creeps, so refreshing it once a minute keeps it current. */ $effect(() => {
   if (!settings.showSunAngle) return;
 
+  let timer: ReturnType<typeof setInterval> | undefined;
   const update = () => (now = new Date());
-  update();
-  const timer = setInterval(update, MINUTE_MS);
-  const stopVisibility = onVisibilityChange((visible) => {
-    if (visible) update();
-  });
+  const start = () => {
+    if (timer !== undefined) return;
+    update();
+    timer = setInterval(update, MINUTE_MS);
+  };
+  const stop = () => {
+    if (timer === undefined) return;
+    clearInterval(timer);
+    timer = undefined;
+  };
+  const stopVisibility = onVisibilityChange((visible) => (visible ? start() : stop()));
+
+  if (document.visibilityState === "visible") start();
 
   return () => {
-    clearInterval(timer);
+    stop();
     stopVisibility();
   };
 });
@@ -238,9 +236,9 @@ $effect(() => {
     {/if}
     {#if outlook.length > 0}
       <span class="outlook">
-        {#each outlook as day, index (day.date)}
+        {#each outlook as day (day.date)}
           <span class="day">
-            <span class="weekday">{outlookLabel(day.date, index)}</span>
+            <span class="weekday">{formatWeekday(day.date)}</span>
             <span class="day-icon" aria-hidden="true">{weatherIcon(day.code)}</span>
             <span class="range">
               {formatTemperatureShort(day.maxC, settings.unit)} / {formatTemperatureShort(day.minC, settings.unit)}
@@ -321,6 +319,10 @@ $effect(() => {
       {/if}
     {/if}
   </a>
+{:else if failed && settings.latitude !== undefined && settings.longitude !== undefined}
+  <span class="widget weather" {style}>
+    <span class="condition">{t("weatherUnavailable")}</span>
+  </span>
 {/if}
 
 <style>
