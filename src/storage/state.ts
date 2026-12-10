@@ -160,8 +160,9 @@ function storable<T>(value: T): T {
 }
 
 export async function clearState(area: StorageArea): Promise<void> {
-  blockedAreas.delete(area);
   await area.remove(Object.values(STORAGE_KEYS));
+  // Unblock only once the data the block protects is gone, or a failed erase lets a save overwrite it.
+  blockedAreas.delete(area);
 }
 
 /** Keeps a copy of an unreadable board so a later save cannot be its only fate. */
