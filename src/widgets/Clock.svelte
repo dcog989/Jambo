@@ -12,21 +12,19 @@ let lastHour = new Date().getHours();
 let flicker = $state(false);
 
 const NEON_FLICKER_MS = 1100;
-/** A sweeping hand reads the same at 60 fps; a 240 Hz panel would otherwise update it 4× as often. */
-const SMOOTH_FRAME_MS = 1000 / 60;
 
 const sweep = $derived(settings.seconds === "sweep" && settings.face === "analog");
 const visible = $derived(settings.face !== "none" || settings.date !== "none");
-/** Sweeping hands repaint every frame; a ticking clock only needs the next second or minute boundary. */
+/** Every face updates on the next second or minute boundary; the sweep hand animates itself in CSS. */
 const period = $derived(
   settings.face !== "none" && settings.face !== "text" && settings.seconds !== "none" ? 1000 : 60000,
 );
-const angles = $derived(clockAngles(now, sweep));
-/** Sweeping hands repaint per frame; the text only needs the whole second. */
-const tick = $derived(new Date(Math.floor(now.getTime() / 1000) * 1000));
-const time = $derived(formatTime(tick, settings));
-const words = $derived(formatTextTime(tick));
-const date = $derived(settings.date !== "none" ? formatDate(tick, settings.date) : "");
+const angles = $derived(clockAngles(now));
+/** Seconds within the minute, so a restarted sweep animation begins at the current position. */
+const sweepStart = $derived(now.getSeconds() + now.getMilliseconds() / 1000);
+const time = $derived(formatTime(now, settings));
+const words = $derived(formatTextTime(now));
+const date = $derived(settings.date !== "none" ? formatDate(now, settings.date) : "");
 const style = $derived(`--flicker-duration: ${NEON_FLICKER_MS}ms; ${widgetStyle(parseHex(background), 60)}`);
 
 const LED_SEGMENTS = ["a", "b", "c", "d", "e", "f", "g"] as const;
@@ -68,7 +66,7 @@ function ledTime(value: Date, clock: ClockSettings): string {
   return parts.map((part) => String(part).padStart(2, "0")).join(":");
 }
 
-const ledDigits = $derived(ledTime(tick, settings));
+const ledDigits = $derived(ledTime(now, settings));
 const ledLayout = $derived.by(() => {
   let x = 0;
   const items = [...ledDigits].map((char) => {
@@ -78,7 +76,7 @@ const ledLayout = $derived.by(() => {
   });
   return { items, width: Math.max(0, x - LED_GAP) };
 });
-const meridiem = $derived(settings.hour12 ? (tick.getHours() < 12 ? "AM" : "PM") : "");
+const meridiem = $derived(settings.hour12 ? (now.getHours() < 12 ? "AM" : "PM") : "");
 
 /** Neon sign digits; 12-hour clocks drop the leading zero and keep the meridiem beside the seconds. */
 function neonTime(value: Date, clock: ClockSettings): { hour: string; minute: string; second: string } {
@@ -90,7 +88,7 @@ function neonTime(value: Date, clock: ClockSettings): { hour: string; minute: st
   };
 }
 
-const neon = $derived(neonTime(tick, settings));
+const neon = $derived(neonTime(now, settings));
 
 $effect(() => {
   if (!visible) return;
@@ -99,47 +97,26 @@ $effect(() => {
   now = new Date();
 
   const step = period;
-  const smooth = sweep;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let frame = 0;
   let stopped = false;
-  let last = 0;
-  let pending = 0;
 
   const clear = () => {
     if (timer !== undefined) {
       clearTimeout(timer);
       timer = undefined;
     }
-    if (frame !== 0) {
-      cancelAnimationFrame(frame);
-      frame = 0;
-    }
   };
 
   const schedule = () => {
     clear();
     if (stopped || document.visibilityState !== "visible") return;
-    if (smooth) {
-      frame = requestAnimationFrame((at) => {
-        if (last !== 0) pending += at - last;
-        last = at;
-        if (pending >= SMOOTH_FRAME_MS) {
-          // Keep the remainder so a 72 Hz panel averages 60, and drop a stall instead of catching up.
-          pending %= SMOOTH_FRAME_MS;
-          now = new Date();
-        }
+    timer = setTimeout(
+      () => {
+        now = new Date();
         schedule();
-      });
-    } else {
-      timer = setTimeout(
-        () => {
-          now = new Date();
-          schedule();
-        },
-        step - (Date.now() % step),
-      );
-    }
+      },
+      step - (Date.now() % step),
+    );
   };
 
   const stopVisibility = onVisibilityChange((visible) => {
@@ -232,20 +209,28 @@ $effect(() => {
         {/if}
       </div>
     {:else if settings.face === "analog"}
-      <!-- Firefox renders straight <line> strokes without anti-aliasing; paths keep diagonal hands smooth. -->
-      <svg class="analog" viewBox="0 0 100 100" role="img" aria-label={time}>
-        <title>{time}</title>
-        <circle cx="50" cy="50" r="46" class="face" />
-        {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
-          <path d="M50 5 L50 9" transform="rotate({index * 30} 50 50)" class="tick" />
-        {/each}
-        <path d="M50 50 L50 27" transform="rotate({angles.hour} 50 50)" class="hour" />
-        <path d="M50 50 L50 16" transform="rotate({angles.minute} 50 50)" class="minute" />
+      <div class="analog" role="img" aria-label={time}>
+        <!-- Firefox renders straight <line> strokes without anti-aliasing; paths keep diagonal hands smooth. -->
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="46" class="face" />
+          {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
+            <path d="M50 5 L50 9" transform="rotate({index * 30} 50 50)" class="tick" />
+          {/each}
+          <path d="M50 50 L50 27" transform="rotate({angles.hour} 50 50)" class="hour" />
+          <path d="M50 50 L50 16" transform="rotate({angles.minute} 50 50)" class="minute" />
+        </svg>
         {#if settings.seconds !== "none"}
-          <path d="M50 56 L50 12" transform="rotate({angles.second} 50 50)" class="second" />
+          <!-- An HTML hand animates on its own layer; a rotating SVG path would repaint the whole face. -->
+          {#key sweep ? sweepStart : 0}
+            <span
+              class="second-hand"
+              class:sweep
+              style="--sweep-start: {sweepStart}; transform: rotate({angles.second}deg)"
+            ></span>
+          {/key}
         {/if}
-        <circle cx="50" cy="50" r="2.5" class="pin" />
-      </svg>
+        <span class="pin"></span>
+      </div>
     {/if}
     {#if date}
       <div class="date">{date}</div>
@@ -437,8 +422,17 @@ $effect(() => {
 }
 
 .analog {
+  position: relative;
   width: 6em;
   height: 6em;
+  /* Keep the face against the widget's right edge when a longer date widens the box. */
+  margin-left: auto;
+}
+
+.analog svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .face {
@@ -465,16 +459,52 @@ $effect(() => {
   stroke-linecap: round;
 }
 
-.second {
-  stroke: var(--accent);
-  stroke-width: 1.2;
+/* Mirrors the old M50 56 L50 12 hand: a 6% tail below the centre, 38% to the tip, 1.2 units thick. */
+.second-hand {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  width: 1.2%;
+  height: 44%;
+  margin-left: -0.6%;
+  background: var(--accent);
+  transform-origin: 50% 86.36%;
+  pointer-events: none;
+}
+
+.second-hand.sweep {
+  will-change: transform;
+  animation: sweep 60s linear infinite;
+  animation-delay: calc(var(--sweep-start, 0) * -1s);
+}
+
+@keyframes sweep {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .pin {
-  fill: var(--accent);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5%;
+  height: 5%;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translate(-50%, -50%);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .second-hand.sweep {
+    will-change: auto;
+    animation: none;
+  }
+
   .neon,
   .neon.flicker,
   .neon-colon {

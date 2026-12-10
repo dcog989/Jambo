@@ -12,7 +12,7 @@ const MILLISECONDS_PER_DAY = 86_400_000;
 
 const FORMATTERS = new Map<string, Intl.DateTimeFormat>();
 
-/** Intl formatters are costly to build, and the sweeping clock asks for one every frame. */
+/** Intl formatters are costly to build, so cache one per locale and options. */
 function dateFormatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   const key = `${locale}|${JSON.stringify(options)}`;
   const cached = FORMATTERS.get(key);
@@ -191,8 +191,8 @@ function spokenTime(hour: number, minutes: number, current: string, next: string
   }
 }
 
-export function clockAngles(date: Date, sweep = false): ClockAngles {
-  const second = date.getSeconds() + (sweep ? date.getMilliseconds() / 1000 : 0);
+export function clockAngles(date: Date): ClockAngles {
+  const second = date.getSeconds();
   const minute = date.getMinutes() + second / 60;
   const hour = (date.getHours() % 12) + minute / 60;
   return { hour: hour * 30, minute: minute * 6, second: second * 6 };

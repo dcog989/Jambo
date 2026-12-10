@@ -104,9 +104,4 @@ describe("clockAngles", () => {
     expect(angles.minute).toBeCloseTo(184.5);
     expect(angles.second).toBe(270);
   });
-
-  it("includes the milliseconds when sweeping", () => {
-    const angles = clockAngles(new Date(2026, 11, 5, 15, 30, 45, 500), true);
-    expect(angles.second).toBeCloseTo(273);
-  });
 });
