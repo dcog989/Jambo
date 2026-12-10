@@ -1,7 +1,8 @@
 import { ICON_SIZE_MAX } from "./types";
 
 const SVG_TYPE = "image/svg+xml";
-const SVG_HEAD = /^(?:<\?xml[^>]*>\s*)?(?:<!doctype[^>]*>\s*)?(?:<!--[\s\S]*?-->\s*)*<svg[\s/>]/;
+// The comment scan is tempered: a comment cannot reach its own `-->`, so a run of comments cannot backtrack exponentially.
+const SVG_HEAD = /^(?:<\?xml[^>]*>\s*)?(?:<!doctype[^>]*>\s*)?(?:<!--(?:(?!-->)[\s\S])*-->\s*)*<svg[\s/>]/;
 const SVG_SNIFF_BYTES = 512;
 const FALLBACK_ROOT_PX = 16;
 const MAX_DPR = 3;

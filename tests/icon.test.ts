@@ -8,7 +8,7 @@ import {
   possibleIconUrls,
   siteIconUrls,
 } from "../src/model/icon";
-import { isSvg, scaleToLimit } from "../src/model/iconImage";
+import { isSvg, isSvgMarkup, scaleToLimit } from "../src/model/iconImage";
 
 describe("linkIcon", () => {
   it("badges a site with its host label and keeps the bare host", () => {
@@ -129,6 +129,11 @@ describe("iconImage", () => {
     expect(scaleToLimit(16, 16, 100)).toEqual({ width: 16, height: 16 });
     expect(scaleToLimit(100, 100, 100)).toEqual({ width: 100, height: 100 });
   });
+
+  it("accepts a run of comments and rejects one without an <svg> without backtracking", () => {
+    expect(isSvgMarkup("<!-- a --><!-- b -->\n<svg/>")).toBe(true);
+    expect(isSvgMarkup(`${"<!--x-->".repeat(50)}<div>`)).toBe(false);
+  }, 200);
 
   it("detects SVG from the type or the start of the document", async () => {
     expect(await isSvg(new Blob(["<svg/>"]))).toBe(true);
