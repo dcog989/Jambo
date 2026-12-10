@@ -114,6 +114,12 @@ describe("icon services", () => {
     expect(possibleIconUrls("file:///home/user/notes.md")).toEqual([]);
   });
 
+  it("gives a Google product its own mark when the icon service only knows the G", () => {
+    const urls = possibleIconUrls("https://contacts.google.com/u/0/");
+    expect(urls[0]).toBe("https://www.gstatic.com/images/branding/product/2x/contacts_2022_48dp.png");
+    expect(urls[1]).toBe(googleIconUrl("contacts.google.com", "https://contacts.google.com/u/0/"));
+  });
+
   it("gives GitHub its own white mark instead of the near-black one", () => {
     expect(isGitHubHost("github.com")).toBe(true);
     expect(isGitHubHost("gist.github.com")).toBe(true);

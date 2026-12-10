@@ -8,6 +8,11 @@ const LOCAL_SUFFIXES = [".local", ".lan", ".home", ".internal", ".home.arpa"];
 const IPV4_HOST = /^\d{1,3}(?:\.\d{1,3}){3}$/;
 // GitHub serves a near-black mark by default; the dark variant is white.
 const GITHUB_ICON = "https://github.githubassets.com/favicons/favicon-dark.svg";
+// Google's favicon service answers with the shared "G" for the products it does not index, so
+// those take their own mark from Google's branding set instead.
+const GOOGLE_PRODUCT_ICONS: Readonly<Record<string, string>> = {
+  "contacts.google.com": "https://www.gstatic.com/images/branding/product/2x/contacts_2022_48dp.png",
+};
 
 export interface LinkIcon {
   label: string;
@@ -72,6 +77,8 @@ export function possibleIconUrls(href: string): string[] {
   const urls = new Set<string>();
   if (!isGitHubHost(host) && !isLocalHost(host)) {
     if (isGoogleHost(host)) {
+      const product = GOOGLE_PRODUCT_ICONS[host];
+      if (product) urls.add(product);
       urls.add(googleIconUrlFor(host, url));
       urls.add(duckDuckGoIconUrl(host));
     } else {
