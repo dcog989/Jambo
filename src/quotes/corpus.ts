@@ -25,9 +25,19 @@ const LOADERS: Record<QuoteSource, () => Promise<Quote[]>> = {
   science: () => import("./corpus/science").then((module) => module.SCIENCE_QUOTES),
 };
 
+/** Translation or edition shared by a whole corpus, shown when an entry omits its note. */
+const CORPUS_NOTE: Partial<Record<QuoteSource, string>> = {
+  bible: "King James Version",
+  quran: "trans. J. M. Rodwell, 1861",
+  persian: "Rubaiyat, trans. Edward FitzGerald",
+  tao: "Tao Te Ching, trans. James Legge",
+};
+
 async function loadSource(source: QuoteSource): Promise<Quote[]> {
   try {
-    return await LOADERS[source]();
+    const list = await LOADERS[source]();
+    const note = CORPUS_NOTE[source];
+    return note ? list.map((quote) => (quote.note ? quote : { ...quote, note })) : list;
   } catch (error) {
     logger.warn("quotes", `could not load the ${source} corpus`, error);
     return [];

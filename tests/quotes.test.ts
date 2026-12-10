@@ -30,6 +30,19 @@ describe("quote corpus", () => {
       expect(quote.attribution.trim().length).toBeGreaterThan(0);
     }
   });
+
+  it("fills the corpus-wide note for entries that omit one", async () => {
+    const expected = [
+      ["bible", "King James Version"],
+      ["quran", "trans. J. M. Rodwell, 1861"],
+      ["persian", "Rubaiyat, trans. Edward FitzGerald"],
+      ["tao", "Tao Te Ching, trans. James Legge"],
+    ] as const;
+    for (const [source, note] of expected) {
+      const quotes = await loadQuotes([source]);
+      expect(quotes.every((quote) => quote.note === note)).toBe(true);
+    }
+  });
 });
 
 describe("stepQuote", () => {
