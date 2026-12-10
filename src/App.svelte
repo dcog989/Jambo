@@ -34,8 +34,8 @@ const profileCount = $derived(PROFILE_IDS.filter((id) => profiles[id] !== undefi
 
 let permissionDialog = $state<HTMLDialogElement>();
 /** Read before the first render: a touch device must not show the stored reveal for a frame. */
-const hoverQuery = typeof window === "undefined" ? undefined : window.matchMedia("(hover: none)");
-let noHover = $state(hoverQuery?.matches ?? false);
+const hoverQuery = window.matchMedia("(hover: none)");
+let noHover = $state(hoverQuery.matches);
 
 const theme = $derived(uiTheme(settings.uiColor));
 const themeStyle = $derived(uiThemeStyle(theme));
@@ -85,7 +85,6 @@ function reveal(value: number): number {
 }
 
 $effect(() => {
-  if (!hoverQuery) return;
   const update = () => (noHover = hoverQuery.matches);
   hoverQuery.addEventListener("change", update);
   return () => hoverQuery.removeEventListener("change", update);
