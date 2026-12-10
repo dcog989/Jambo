@@ -14,7 +14,8 @@ export class InvalidLinkError extends Error {
 
 /** Accepts an absolute path or an allowed URL and returns a canonical href. */
 export function normaliseHref(raw: string): string {
-  const value = raw.trim();
+  // encodeURIComponent throws on a lone surrogate; replace the broken half the way the URL parser does.
+  const value = raw.trim().toWellFormed();
   if (!value) throw new InvalidLinkError(t("errorEmptyAddress"));
 
   const path = WINDOWS_PATH_PATTERN.test(value) ? `/${value.replaceAll("\\", "/")}` : value;

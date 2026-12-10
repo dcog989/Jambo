@@ -14,6 +14,14 @@ describe("normaliseHref", () => {
     expect(normaliseHref("https://x.test/a?b=1#c")).toBe("https://x.test/a?b=1#c");
   });
 
+  it("encodes URL syntax inside a file path", () => {
+    expect(normaliseHref("/tmp/a#b?c%d")).toBe("file:///tmp/a%23b%3Fc%25d");
+  });
+
+  it("replaces a lone surrogate instead of throwing", () => {
+    expect(normaliseHref("/tmp/\uD800")).toBe("file:///tmp/%EF%BF%BD");
+  });
+
   it("converts a Windows absolute path to a file URL", () => {
     expect(normaliseHref("C:\\Users\\me\\My File.txt")).toBe("file:///C:/Users/me/My%20File.txt");
     expect(normaliseHref("C:/Users/me/My File.txt")).toBe("file:///C:/Users/me/My%20File.txt");
