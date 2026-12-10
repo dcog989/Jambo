@@ -35,6 +35,8 @@
   --page-inset: 2rem;
   --gear-inset: 1rem;
   --gear-size: 2.5rem;
+  /* Gap between the saved-profile buttons stacked under the gear. */
+  --profile-gap: 0.35rem;
   --layer-background: 0;
   --layer-content: 1;
   --layer-popover: 2;

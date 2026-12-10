@@ -8,6 +8,7 @@ import { parseHex, readableAccent, rgbCss } from "./contrast/apca";
 import { widgetRegion } from "./contrast/sample";
 import { uiTheme, uiThemeStyle } from "./contrast/theme";
 import { t } from "./i18n";
+import { PROFILE_IDS } from "./model/types";
 import BoardView from "./page/Board.svelte";
 import SettingsPanel from "./page/SettingsPanel.svelte";
 import { cachedTheme, rememberTheme } from "./platform/theme-cache";
@@ -29,6 +30,7 @@ const errors = $derived(session.errors);
 const notice = $derived(session.notice);
 const restoreAccess = $derived(session.restoreAccess);
 const wallpaperSample = $derived(session.wallpaperSample);
+const profileCount = $derived(PROFILE_IDS.filter((id) => profiles[id] !== undefined).length);
 
 let permissionDialog = $state<HTMLDialogElement>();
 /** Read before the first render: a touch device must not show the stored reveal for a frame. */
@@ -74,7 +76,7 @@ const pageStyle = $derived(
     ` --clock-size: ${settings.clock.size};` +
     ` --weather-size: ${settings.weather.size};` +
     ` --search-size: ${settings.search.size};` +
-    layoutVars(settings.alignment),
+    layoutVars(settings.alignment, profileCount),
 );
 
 /** Touch devices have no hover, so a low reveal setting would hide the page with no way back. */

@@ -234,7 +234,7 @@ function onTabKeydown(event: KeyboardEvent) {
   z-index: var(--layer-settings);
   display: grid;
   justify-items: center;
-  gap: 0.35rem;
+  gap: var(--profile-gap);
   --reveal: var(--reveal-settings, 1);
 }
 
