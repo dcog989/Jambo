@@ -22,6 +22,8 @@ $effect(() => {
   let columns = createColumns(1, 1);
 
   return runCanvasEffect(element, {
+    // The fade below leaves the trail, so the frame must survive between draws.
+    persist: true,
     resize(_context, nextWidth, nextHeight) {
       width = nextWidth;
       height = nextHeight;
