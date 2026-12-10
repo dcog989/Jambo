@@ -131,7 +131,6 @@ export class Session {
         );
       }
       // Prune first so the preload reads only the icons the board still uses.
-      pruneUsage(this.linkIds(this.board));
       await this.pruneBoardIcons(this.board);
       if (this.settings.iconSource === "remote") {
         await preloadIcons(this.boardIconUrls(this.board)).catch((error) =>
