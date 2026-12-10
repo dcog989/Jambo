@@ -85,17 +85,27 @@ export async function requestDailyAccess(source: DailySource): Promise<boolean> 
   }
 }
 
-/** Requests the hosts a restored backup or saved profile needs, from its button click. */
-export async function requestSettingsAccess(settings: Settings): Promise<boolean> {
-  let granted = true;
-  const background = settings.background;
-  if (background.type === "image" && background.source !== "local") {
-    granted = (await requestDailyAccess(background.source)) && granted;
+/**
+ * Requests every host a restored backup or saved profile needs, from its button click.
+ * One call keeps Firefox's user gesture: an awaited request loses it.
+ */
+export async function requestSettingsAccess(settings: Settings, icons = false): Promise<boolean> {
+  const api = browserApi<BrowserApi>();
+  if (!api?.permissions) return true;
+
+  const origins = [...new Set([...settingsOrigins(settings), ...(icons ? ICON_ORIGINS : [])])];
+  const dataCollection = icons ? [ICON_DATA] : [];
+  if (origins.length === 0 && dataCollection.length === 0) return true;
+
+  try {
+    return await api.permissions.request({
+      ...(origins.length > 0 ? { origins } : {}),
+      ...(dataCollection.length > 0 ? { data_collection: dataCollection } : {}),
+    });
+  } catch (error) {
+    logger.warn("permissions", "settings access request failed", error);
+    return false;
   }
-  if (settings.weather.latitude !== undefined && settings.weather.longitude !== undefined) {
-    granted = (await requestWeatherAccess()) && granted;
-  }
-  return granted;
 }
 
 /** Every host the settings need is already granted; false when one is missing. */

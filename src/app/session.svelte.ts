@@ -1,4 +1,12 @@
-import { buildBackup, mergeBoard, type RestoreMode, restorableSettings, serializeBackup } from "../backup/backup";
+import {
+  buildBackup,
+  mergeBoard,
+  type RestoreMode,
+  restorableSettings,
+  serializeBackup,
+  usesRemoteIcons,
+  usesRemoteIconsIn,
+} from "../backup/backup";
 import { assertBackupSize } from "../backup/file";
 import type { WallpaperSample } from "../contrast/sample";
 import { plural, t } from "../i18n";
@@ -24,8 +32,8 @@ import {
   onStorageChanged,
   pageStorage,
   releaseAllAccess,
+  releaseIconAccess,
   releaseUnusedAccess,
-  requestIconAccess,
   requestSettingsAccess,
   type StorageChange,
 } from "../platform/browser";
@@ -301,9 +309,8 @@ export class Session {
     const profile = this.profiles[id];
     if (!profile) return;
 
-    // These permissions need the profile-button click, so ask before the update loses it.
-    if (await this.needsIconConsent(profile)) await requestIconAccess();
-    await requestSettingsAccess(profile);
+    // The profile button's click is the gesture; ask once before any await loses it.
+    await requestSettingsAccess(profile, profile.iconSource === "remote");
     await this.updateSettings(await this.settingsForDevice(profile));
   };
 
@@ -423,6 +430,9 @@ export class Session {
     this.restoreAccess = false;
     this.restoreIcons = false;
     const merged = mode === "merge" ? mergeBoard(this.board, backup.board) : null;
+    // The Replace button's click is the gesture; ask once for every host the backup needs.
+    const askedAccess = !merged && !offerAccess;
+    if (askedAccess) await requestSettingsAccess(backup.settings, usesRemoteIcons(backup));
     const nextBoard = merged?.board ?? backup.board;
     // A merge adds groups only; the current settings, profiles and wallpaper stay as they are.
     const nextSettings = merged ? this.settings : await this.restorableForDevice(backup.settings);
@@ -436,6 +446,7 @@ export class Session {
       await saveState(this.storage, nextSettings, nextBoard, merged ? undefined : nextProfiles);
     } catch (error) {
       logger.error("storage", "save restored backup failed", error);
+      if (askedAccess) await this.releaseRestoreAccess(backup, previousSettings, previousProfiles);
       throw new Error(t("couldNotSaveRestored"));
     }
 
@@ -462,6 +473,18 @@ export class Session {
     return message;
   };
 
+  /** A restore that failed must not keep hosts or icon consent it just asked for. */
+  private async releaseRestoreAccess(
+    backup: Backup,
+    previousSettings: Settings,
+    previousProfiles: Profiles,
+  ): Promise<void> {
+    await releaseUnusedAccess(backup.settings, previousSettings, previousProfiles);
+    if (usesRemoteIcons(backup) && !usesRemoteIconsIn(previousSettings, previousProfiles)) {
+      await releaseIconAccess();
+    }
+  }
+
   /** Grants the access a restored backup wants, from the confirmation dialog's click. */
   grantRestoreAccess = async (): Promise<void> => {
     if (!this.restoreAccess) return;
@@ -469,14 +492,14 @@ export class Session {
     const icons = this.restoreIcons;
     this.restoreIcons = false;
 
-    if (icons && (await requestIconAccess())) {
-      this.settings = { ...this.settings, iconSource: "remote" };
-      await saveSettings(this.storage, this.settings).catch((error) => {
-        this.addError(t("couldNotSaveSettings"));
-        logger.error("storage", "save restored icon source failed", error);
-      });
-    }
-    await requestSettingsAccess(this.settings);
+    if (!(await requestSettingsAccess(this.settings, icons))) return;
+    if (!icons) return;
+
+    this.settings = { ...this.settings, iconSource: "remote" };
+    await saveSettings(this.storage, this.settings).catch((error) => {
+      this.addError(t("couldNotSaveSettings"));
+      logger.error("storage", "save restored icon source failed", error);
+    });
   };
 
   resetAll = async (): Promise<void> => {

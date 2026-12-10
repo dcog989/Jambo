@@ -21,12 +21,16 @@ export function buildBackup(settings: Settings, board: Board, profiles: Profiles
   return { app: "jambo", schema: SCHEMA_VERSION, settings, profiles, board };
 }
 
+/** True when these settings, or any saved profile, would load remote icons. */
+export function usesRemoteIconsIn(settings: Settings, profiles: Profiles): boolean {
+  return (
+    settings.iconSource === "remote" || Object.values(profiles).some((profile) => profile?.iconSource === "remote")
+  );
+}
+
 /** True when restoring the backup would enable remote icons in the page or a saved profile. */
 export function usesRemoteIcons(backup: Backup): boolean {
-  return (
-    backup.settings.iconSource === "remote" ||
-    Object.values(backup.profiles).some((profile) => profile?.iconSource === "remote")
-  );
+  return usesRemoteIconsIn(backup.settings, backup.profiles);
 }
 
 export function serializeBackup(backup: Backup): string {

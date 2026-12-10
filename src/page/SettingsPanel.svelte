@@ -1,4 +1,5 @@
 <script lang="ts">
+import { tick } from "svelte";
 import type { RestoreMode } from "../backup/backup";
 import { t } from "../i18n";
 import type { ImportFolder } from "../import/bookmarks";
@@ -52,14 +53,16 @@ let openCount = $state(0);
 /** Built on first open: a closed dialog would otherwise mount every control on every new tab. */
 let mounted = $state(false);
 
-function open() {
+async function open() {
   previewDate = new Date();
   openCount += 1;
   mounted = true;
   void loadEngines().then((list) => {
     engines = list;
   });
-  dialog?.showModal();
+  // Mount the panel first so the modal focuses a control and has its title when it opens.
+  await tick();
+  if (dialog && !dialog.open) dialog.showModal();
 }
 
 function close() {

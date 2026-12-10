@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { DAILY_ORIGINS } from "../src/bg/daily";
 import { defaultSettings } from "../src/model/types";
-import { releaseUnusedAccess, requestDailyAccess } from "../src/platform/browser";
+import { releaseUnusedAccess, requestDailyAccess, requestSettingsAccess } from "../src/platform/browser";
 
 interface PermissionRequest {
   origins?: string[];
+  data_collection?: string[];
 }
 
 const requests: PermissionRequest[] = [];
@@ -45,6 +46,43 @@ describe("requestDailyAccess", () => {
   it("reports a declined prompt", async () => {
     stubBrowser(async () => false);
     expect(await requestDailyAccess("nasa")).toBe(false);
+  });
+});
+
+describe("requestSettingsAccess", () => {
+  it("asks for every needed host in one request", async () => {
+    stubBrowser(async (permissions) => {
+      requests.push(permissions);
+      return true;
+    });
+    const settings = defaultSettings();
+    settings.background = { type: "image", source: "bing" };
+    settings.weather.latitude = 51.5;
+    settings.weather.longitude = -0.1;
+
+    expect(await requestSettingsAccess(settings, true)).toBe(true);
+    const request = requests[0];
+    expect(requests).toHaveLength(1);
+    expect(request?.origins).toEqual(
+      expect.arrayContaining([
+        ...DAILY_ORIGINS.bing,
+        "https://api.open-meteo.com/*",
+        "https://geocoding-api.open-meteo.com/*",
+        "https://icons.duckduckgo.com/*",
+      ]),
+    );
+    expect(request?.data_collection).toEqual(["browsingActivity"]);
+  });
+
+  it("asks for nothing when the settings need no host", async () => {
+    stubBrowser();
+    expect(await requestSettingsAccess(defaultSettings())).toBe(true);
+    expect(requests).toEqual([]);
+  });
+
+  it("reports a declined prompt", async () => {
+    stubBrowser(async () => false);
+    expect(await requestSettingsAccess(defaultSettings(), true)).toBe(false);
   });
 });
 

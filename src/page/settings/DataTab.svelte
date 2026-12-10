@@ -1,12 +1,12 @@
 <script lang="ts">
-import { type RestoreMode, usesRemoteIcons } from "../../backup/backup";
+import { tick } from "svelte";
+import type { RestoreMode } from "../../backup/backup";
 import { BackupTooLargeError, readJsonFile } from "../../backup/file";
 import { plural, t } from "../../i18n";
 import { parseBonjourr } from "../../import/bonjourr";
 import type { ImportFolder } from "../../import/bookmarks";
 import { type Backup, PROFILE_IDS, type ProfileId, type Settings } from "../../model/types";
 import { parseBackup } from "../../model/validate";
-import { requestIconAccess, requestSettingsAccess } from "../../platform/browser";
 import { downloadJson } from "../../platform/download";
 import { clearLog, logFilename, logger, readLog } from "../../platform/log";
 import { clearIconCache } from "../../storage/icons";
@@ -32,6 +32,7 @@ let {
 } = $props();
 
 let confirmDialog: HTMLDialogElement | undefined = $state();
+let cancelButton: HTMLButtonElement | undefined = $state();
 let pendingBackup = $state<Backup | null>(null);
 
 let iconCacheMessage = $state<string | null>(null);
@@ -108,7 +109,9 @@ async function chooseImport(event: Event) {
     const data = await readJsonFile(file);
     if (isJamboBackup(data)) {
       pendingBackup = parseBackup(data);
+      await tick();
       confirmDialog?.showModal();
+      cancelButton?.focus();
       return;
     }
 
@@ -138,15 +141,10 @@ async function restoreStaged(mode: RestoreMode) {
   backupError = null;
   try {
     const backup = pendingBackup;
-    // Ask from this click so Firefox keeps the gesture; the restore keeps remote icons only if granted.
-    if (mode === "replace") {
-      if (usesRemoteIcons(backup)) await requestIconAccess();
-      await requestSettingsAccess(backup.settings);
-    }
-    pendingBackup = null;
-    confirmDialog?.close();
     backupMessage = await onrestore(backup, mode);
+    confirmDialog?.close();
   } catch (error) {
+    // Keep the staged backup and the dialog open so the buttons can retry.
     logger.warn("backup", "could not restore the backup", error);
     backupError = error instanceof Error ? error.message : t("couldNotSaveRestored");
   } finally {
@@ -168,6 +166,12 @@ async function reset() {
   resetting = true;
   resetError = null;
   resetMessage = null;
+  iconCacheMessage = null;
+  backupMessage = null;
+  backupError = null;
+  logStatus = null;
+  profileMessage = null;
+  pendingBackup = null;
   try {
     await onreset();
     resetMessage = t("jamboReset");
@@ -240,7 +244,7 @@ async function saveProfile(id: ProfileId) {
   {#if backupMessage}
     <p class="hint" role="status">{backupMessage}</p>
   {/if}
-  {#if backupError}
+  {#if backupError && !pendingBackup}
     <p class="error" role="alert">{backupError}</p>
   {/if}
 </fieldset>
@@ -268,12 +272,15 @@ async function saveProfile(id: ProfileId) {
     <p class="hint">
       {t("replaceConfirm", [plural("groupCount", current.groups), plural("linkCount", current.links)])}
     </p>
+    {#if backupError}
+      <p class="error" role="alert">{backupError}</p>
+    {/if}
     <div class="backup-actions">
       <button type="button" class="destructive" onclick={() => restoreStaged("replace")} disabled={restoring}>
         {t("replace")}
       </button>
       <button type="button" onclick={() => restoreStaged("merge")} disabled={restoring}>{t("merge")}</button>
-      <button type="button" onclick={closeImport} disabled={restoring}>{t("cancel")}</button>
+      <button type="button" bind:this={cancelButton} onclick={closeImport} disabled={restoring}>{t("cancel")}</button>
     </div>
   {/if}
 </dialog>
