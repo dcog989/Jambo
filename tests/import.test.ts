@@ -143,10 +143,34 @@ describe("parseBonjourr", () => {
     };
 
     expect(parseBonjourr(exported)).toEqual([
+      { path: "default / Tools", links: [{ title: "Tool", href: "https://tool.test/" }] },
+      { path: "default / Tools / Dev", links: [{ title: "Repo", href: "https://repo.test/" }] },
       { path: "Work", links: [{ title: "Work link", href: "https://work.test/" }] },
-      { path: "Tools", links: [{ title: "Tool", href: "https://tool.test/" }] },
-      { path: "Tools / Dev", links: [{ title: "Repo", href: "https://repo.test/" }] },
     ]);
+  });
+
+  it("keeps same-titled folders in different groups apart", () => {
+    const exported = {
+      linkgroups: { groups: ["Work", "Play"] },
+      linksfirst: { _id: "linksfirst", folder: true, parent: "Work", order: 0, title: "Utils" },
+      linkssecond: { _id: "linkssecond", folder: true, parent: "Play", order: 0, title: "Utils" },
+      linksaaa: { parent: "linksfirst", order: 0, title: "A", url: "https://a.test/" },
+      linksbbb: { parent: "linkssecond", order: 0, title: "B", url: "https://b.test/" },
+    };
+
+    expect(parseBonjourr(exported)).toEqual([
+      { path: "Work / Utils", links: [{ title: "A", href: "https://a.test/" }] },
+      { path: "Play / Utils", links: [{ title: "B", href: "https://b.test/" }] },
+    ]);
+  });
+
+  it("escapes a slash in a group name", () => {
+    const exported = {
+      linkgroups: { groups: ["Work / Ops"] },
+      linksaaa: { parent: "Work / Ops", order: 0, title: "Runbook", url: "https://runbook.test/" },
+    };
+
+    expect(parseBonjourr(exported).map((folder) => folder.path)).toEqual(["Work ∕ Ops"]);
   });
 });
 
