@@ -3,7 +3,7 @@ import { runCanvasLoop } from "./loop";
 export interface CanvasPaint {
   /** Builds sprites once, before the first resize and frame. */
   init?(): void;
-  resize?(context: CanvasRenderingContext2D, width: number, height: number): void;
+  resize(context: CanvasRenderingContext2D, width: number, height: number): void;
   draw(context: CanvasRenderingContext2D, dt: number): void;
   /** Keeps the last frame under the next draw, for an effect that fades its own trail. */
   persist?: boolean;
@@ -30,7 +30,7 @@ export function runCanvasEffect(canvas: HTMLCanvasElement, paint: CanvasPaint): 
       height = nextHeight;
       reset();
       context.clearRect(0, 0, width, height);
-      paint.resize?.(context, width, height);
+      paint.resize(context, width, height);
     },
     draw(dt) {
       reset();
