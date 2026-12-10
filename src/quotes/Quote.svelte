@@ -52,7 +52,7 @@ function move(step: number) {
     <header>
       <cite>{quote.attribution}</cite>
       {#if quote.note}
-        <span class="note">{quote.note}</span>
+        <span class="note" title={quote.note}>{quote.note}</span>
       {/if}
       <div class="steps">
         <button
@@ -75,7 +75,7 @@ function move(step: number) {
         </button>
       </div>
     </header>
-    <blockquote>{quote.text}</blockquote>
+    <blockquote aria-live="polite" aria-atomic="true">{quote.text}</blockquote>
   </aside>
 {/if}
 
