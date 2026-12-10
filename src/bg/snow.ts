@@ -14,6 +14,8 @@ export interface Flake {
   aspect: number;
   /** Tilt in radians. */
   angle: number;
+  /** Branched crystal sprite, so the field is not all soft dots. */
+  crystal: boolean;
   /** Extra sideways speed in px/s for flakes the wind catches; 0 for calm flakes. */
   gust: number;
   /** Gust angle offset, out of step with the sway so buffeted flakes wander. */
@@ -27,8 +29,10 @@ const MIN_RADIUS = 1.6;
 const RADIUS_RANGE = 5.4;
 /** Skews the size roll small, so most flakes are specks and a few are broad. */
 const SIZE_SKEW = 1.5;
-const MIN_ASPECT = 0.45;
-const ASPECT_RANGE = 0.55;
+const MIN_ASPECT = 0.35;
+const ASPECT_RANGE = 0.65;
+/** Share of flakes drawn as branched crystals rather than soft dots. */
+const CRYSTAL_CHANCE = 0.3;
 const MIN_DRIFT = 5;
 const DRIFT_RANGE = 12;
 const SWAY_RATE = 0.5;
@@ -61,11 +65,13 @@ export function createSnow(count: number, width: number, height: number, random 
       drift: MIN_DRIFT + random() * DRIFT_RANGE,
       sway: SWAY_RATE + random() * SWAY_RATE_RANGE,
       phase: random() * Math.PI * 2,
-      aspect: MIN_ASPECT + random() * ASPECT_RANGE,
+      // Squared roll keeps most flakes as tilted slivers rather than round blobs.
+      aspect: MIN_ASPECT + random() ** 2 * ASPECT_RANGE,
       angle: random() * Math.PI,
       gust: random() < GUST_CHANCE ? MIN_GUST + random() * GUST_RANGE : 0,
       gustPhase: random() * Math.PI * 2,
       alpha: MIN_ALPHA + (ALPHA_SIZE_WEIGHT * size + (1 - ALPHA_SIZE_WEIGHT) * light) * ALPHA_RANGE,
+      crystal: random() < CRYSTAL_CHANCE,
     };
   });
 }

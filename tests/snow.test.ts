@@ -12,6 +12,7 @@ function flake(overrides: Partial<Flake> = {}): Flake {
     phase: 0,
     aspect: 1,
     angle: 0,
+    crystal: false,
     gust: 0,
     gustPhase: 0,
     alpha: 1,
@@ -36,7 +37,7 @@ describe("snowCount", () => {
 });
 
 describe("snow", () => {
-  /** size, light, x, y, drift, sway, phase, aspect, angle, gust roll, gust phase, alpha. */
+  /** size, light, x, y, drift, sway, phase, aspect, angle, gust roll, gust phase, alpha, crystal. */
   const fields = [0, 0, 0.5, 0.5, 0, 0, 0, 0.5, 0, 1, 0, 0];
 
   it("makes larger flakes fall faster and brighter", () => {

@@ -24,18 +24,22 @@ $effect(() => {
   let flakes: Flake[] = [];
   /** Tilt of each flake; its angle never changes, so the trig is done once. */
   let tilts: { cos: number; sin: number }[] = [];
-  let sprite: HTMLCanvasElement | null = null;
+  /** Two sprites, both tilted and squashed per flake, so the fall is not uniform dots. */
+  let sprites: { dot: HTMLCanvasElement; crystal: HTMLCanvasElement } | null = null;
 
-  /** One soft sprite reused for every flake, tilted and squashed per flake. */
-  function createSprite(): HTMLCanvasElement {
-    const dot = document.createElement("canvas");
-    dot.width = SPRITE_PIXELS;
-    dot.height = SPRITE_PIXELS;
-    const painter = dot.getContext("2d");
+  function spriteCanvas(): { canvas: HTMLCanvasElement; painter: CanvasRenderingContext2D | null } {
+    const canvas = document.createElement("canvas");
+    canvas.width = SPRITE_PIXELS;
+    canvas.height = SPRITE_PIXELS;
+    return { canvas, painter: canvas.getContext("2d") };
+  }
+
+  /** Soft disc for distant flakes; the wide falloff blends into the sky. */
+  function createDot(): HTMLCanvasElement {
+    const { canvas, painter } = spriteCanvas();
     if (painter) {
       const centre = SPRITE_PIXELS / 2;
       const gradient = painter.createRadialGradient(centre, centre, 0, centre, centre, centre);
-      // Baked soft edge; each flake squashes and tilts it, so no two flakes match.
       gradient.addColorStop(0, "rgb(255 255 255 / 1)");
       gradient.addColorStop(0.45, "rgb(255 255 255 / 0.85)");
       gradient.addColorStop(0.75, "rgb(255 255 255 / 0.4)");
@@ -43,12 +47,35 @@ $effect(() => {
       painter.fillStyle = gradient;
       painter.fillRect(0, 0, SPRITE_PIXELS, SPRITE_PIXELS);
     }
-    return dot;
+    return canvas;
+  }
+
+  /** Six-pointed crystal: three crossing arms, softened by the scale-down at draw time. */
+  function createCrystal(): HTMLCanvasElement {
+    const { canvas, painter } = spriteCanvas();
+    if (painter) {
+      const centre = SPRITE_PIXELS / 2;
+      painter.translate(centre, centre);
+      painter.lineCap = "round";
+      for (let arm = 0; arm < 3; arm += 1) {
+        painter.rotate(Math.PI / 3);
+        painter.strokeStyle = "rgb(255 255 255 / 0.25)";
+        painter.lineWidth = 4;
+        painter.beginPath();
+        painter.moveTo(0, -centre * 0.7);
+        painter.lineTo(0, centre * 0.7);
+        painter.stroke();
+        painter.strokeStyle = "rgb(255 255 255 / 0.85)";
+        painter.lineWidth = 1.6;
+        painter.stroke();
+      }
+    }
+    return canvas;
   }
 
   return runCanvasEffect(element, {
     init() {
-      sprite = createSprite();
+      sprites = { dot: createDot(), crystal: createCrystal() };
     },
     resize(_context, nextWidth, nextHeight) {
       width = nextWidth;
@@ -58,12 +85,13 @@ $effect(() => {
     },
     draw(context, dt) {
       stepSnow(flakes, dt, width, skyHeight);
-      if (!sprite) return;
+      if (!sprites) return;
 
       for (let index = 0; index < flakes.length; index += 1) {
         const flake = flakes[index];
         const tilt = tilts[index];
         if (!flake || !tilt) continue;
+        const sprite = flake.crystal ? sprites.crystal : sprites.dot;
         const size = flake.radius * 2;
         context.globalAlpha = flake.alpha;
         // Rotate then squash on one axis, giving a tilted soft ellipse.
