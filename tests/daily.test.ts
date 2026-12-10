@@ -68,6 +68,28 @@ describe("parseWikimedia", () => {
       credit: { text: "Someone · CC BY-SA 4.0", href: "https://commons.wikimedia.org/wiki/File:A.jpg" },
     });
   });
+
+  it("falls back to the thumbnail when the original is too large to decode", () => {
+    const data = {
+      image: {
+        image: { source: "https://upload.wikimedia.org/huge.jpg", width: 30000, height: 5000 },
+        thumbnail: { source: "https://upload.wikimedia.org/thumb.jpg", width: 1280, height: 213 },
+      },
+    };
+
+    expect(parseWikimedia(data).url).toBe("https://upload.wikimedia.org/thumb.jpg");
+  });
+
+  it("keeps an original that fits the screen", () => {
+    const data = {
+      image: {
+        image: { source: "https://upload.wikimedia.org/a.jpg", width: 4000, height: 2000 },
+        thumbnail: { source: "https://upload.wikimedia.org/thumb.jpg" },
+      },
+    };
+
+    expect(parseWikimedia(data).url).toBe("https://upload.wikimedia.org/a.jpg");
+  });
 });
 
 describe("parseEarth", () => {

@@ -34,6 +34,8 @@ export const DAILY_REFRESH_MS = 6 * 60 * 60 * 1000;
 export const DAILY_RETRY_MS = 15 * 60 * 1000;
 /** Longest a feed or JSON request may run before it counts as failed. */
 const REQUEST_TIMEOUT_MS = 15_000;
+/** Above this the picture is shown from its thumbnail; an original this large costs two full decodes. */
+const MAX_WALLPAPER_PIXELS = 16_000_000;
 
 /** Waits out the polling interval from the last fetch, so refocusing does not postpone the next one. */
 export function nextDailyDelay(now: number, fetchedAt: number | undefined): number {
@@ -152,7 +154,9 @@ export function parseWikimedia(data: unknown): { url: string; credit?: DailyImag
 
   const full = isRecord(image.image) ? image.image.source : undefined;
   const thumb = isRecord(image.thumbnail) ? image.thumbnail.source : undefined;
-  const url = absolute(full ?? thumb, WIKIMEDIA_IMAGE_BASE);
+  // The featured day is sometimes a panorama; its original would be decoded whole, twice.
+  const withinCap = pixels(image.image) <= MAX_WALLPAPER_PIXELS;
+  const url = absolute(withinCap ? (full ?? thumb) : (thumb ?? full), WIKIMEDIA_IMAGE_BASE);
   if (!url) throw new Error(t("imageNotUnderstood"));
 
   const artist = isRecord(image.artist) ? image.artist.text : undefined;
@@ -165,6 +169,12 @@ export function parseWikimedia(data: unknown): { url: string; credit?: DailyImag
   const credit = text ? { text, ...(href ? { href } : {}) } : undefined;
 
   return { url, ...(credit ? { credit } : {}) };
+}
+
+/** How many pixels an image object reports, or Infinity when it does not say. */
+function pixels(image: unknown): number {
+  if (!isRecord(image) || typeof image.width !== "number" || typeof image.height !== "number") return Infinity;
+  return image.width * image.height;
 }
 
 /** Top-level RSS items; both feeds carry a flat list. */
