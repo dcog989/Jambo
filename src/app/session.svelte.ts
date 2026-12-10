@@ -243,9 +243,12 @@ export class Session {
     try {
       await saveBoard(this.storage, next);
     } catch (error) {
-      // Keep the board the user can still see on disk; a retry must merge against it.
-      this.board = previous;
-      this.firstRun = wasFirstRun;
+      // Keep the board the user can still see on disk, unless a later edit or another tab's
+      // board has already replaced it while the save ran.
+      if (this.board === next) {
+        this.board = previous;
+        this.firstRun = wasFirstRun;
+      }
       if (report) this.addError(t("couldNotSaveBoard"));
       logger.error("storage", "save board failed", error);
       return false;
