@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "bun:test";
+import { afterAll, beforeEach, describe, expect, it } from "bun:test";
 import type { Board } from "../src/model/types";
 
 // The session is a rune class; stand in for $state before it loads.
@@ -41,6 +41,11 @@ const area = {
 };
 
 const { Session } = await import("../src/app/session.svelte");
+
+// Other test files in the same process must see no extension API.
+afterAll(() => {
+  delete (globalThis as Record<string, unknown>).browser;
+});
 
 function board(name: string): Board {
   return { groups: [{ id: "g1", name, links: [] }] };
