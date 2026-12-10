@@ -3,6 +3,46 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.8.1 - 2026-12-10
+#### Bug Fixes
+- (**background**) fall back to the theme colour when sampling fails - (c12a829) - dcog989
+- (**background**) show a huge daily original from its thumbnail - (01cd5da) - dcog989
+- (**background**) keep the daily poll alive through failures - (ab40e83) - dcog989
+- (**backup**) keep merged link ids unique - (54175b9) - dcog989
+- (**board**) harden drag, focus and keyboard handling - (66ac655) - dcog989
+- (**board**) place a link after the lower half of a row - (33c70fa) - dcog989
+- (**contrast**) use the theme's secondary target for widget text - (db49816) - dcog989
+- (**icon**) give Google Contacts its own mark instead of the shared G - (7f6e5d7) - dcog989
+- (**icons**) badge digit hosts and keep local hosts off the services - (d9f1bd3) - dcog989
+- (**icons**) bound remote icon fetches and count every failure - (7a0081e) - dcog989
+- (**icons**) stop the SVG comment check backtracking - (2cb76c6) - dcog989
+- (**import**) keep Bonjourr folders inside their parent group - (e1fdaa6) - dcog989
+- (**import**) show folders a ticked parent already imports as ticked - (c810cfb) - dcog989
+- (**import**) release bookmark access once the folder tree is read - (519e812) - dcog989
+- (**layout**) clear the saved-profile stack from the widget corner - (8a5bd90) - dcog989
+- (**model**) accept a lone surrogate in a file path - (1e98b0a) - dcog989
+- (**reset**) clear the stale notice and restore offer - (b9a86b4) - dcog989
+- (**restore**) settle access and cleanup after a replace - (b32fb33) - dcog989
+- (**restore**) ask for host and icon access from the restore dialog - (29d61bf) - dcog989
+- (**scene**) place the sun by hour angle and tone widgets to the sheet - (9d5c04b) - dcog989
+- (**session**) keep a newer board when a save fails - (3d1d96b) - dcog989
+- (**settings**) keep image batches, links and async choices consistent - (0ffc003) - dcog989
+- (**settings**) ask for restore access in one gesture - (bc1f0ec) - dcog989
+- (**storage**) keep the write block until a reset erases the data - (c596e6f) - dcog989
+- (**storage**) keep profile data through the late read and a replace restore - (b035867) - dcog989
+- (**usage**) keep click counts when the board fails to load - (de1ca3b) - dcog989
+- (**weather**) drop a negative wind speed from the cache - (a077d78) - dcog989
+#### Tests
+- (**import**) cover a duplicate URL inside one folder - (927c523) - dcog989
+- (**sort**) guard stored order for links with equal usage - (30c3a48) - dcog989
+#### Refactoring
+- (**app**) drop the server-side hover guards - (45cb218) - dcog989
+- (**canvas**) require the resize hook - (2c59a05) - dcog989
+- (**icons**) drop the unused monogram host field - (c90fc0b) - dcog989
+- (**model**) reuse clamp and drop unused helpers - (1b712ff) - dcog989
+
+- - -
+
 ## v0.8.0 - 2026-12-10
 #### Features
 - (**effects**) vary the snowflake shapes - (809d074) - dcog989
