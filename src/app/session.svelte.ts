@@ -20,6 +20,7 @@ import { pruneUsage, resetUsage } from "../model/usage.svelte.js";
 import { parseBoard, parseProfiles, parseSettings } from "../model/validate";
 import {
   hasIconAccess,
+  hasSettingsAccess,
   onStorageChanged,
   pageStorage,
   releaseAllAccess,
@@ -75,6 +76,8 @@ export class Session {
   private prunedHrefs: string | null = null;
   /** Another tab's profile write was adopted, so the late first read must not undo it. */
   private profilesAdopted = false;
+  /** A restored backup wants remote icons that this device has not granted yet. */
+  private restoreIcons = false;
 
   constructor(theme: CachedTheme | null) {
     if (theme) this.settings = { ...defaultSettings(), uiColor: theme.uiColor };
@@ -401,12 +404,12 @@ export class Session {
     return this.settingsForDevice(restorableSettings(source));
   }
 
-  /** Saved snapshots get the same device checks as the current settings. */
-  private async restorableProfilesForDevice(source: Profiles): Promise<Profiles> {
+  /** Saved snapshots keep their icon choice; applying one requests consent and falls back if denied. */
+  private restorableProfiles(source: Profiles): Profiles {
     const restored: Profiles = {};
     for (const id of PROFILE_IDS) {
       const profile = source[id];
-      if (profile) restored[id] = await this.restorableForDevice(profile);
+      if (profile) restored[id] = restorableSettings(profile);
     }
     return restored;
   }
@@ -415,11 +418,12 @@ export class Session {
     const previousSettings = this.settings;
     const previousProfiles = this.profiles;
     this.restoreAccess = false;
+    this.restoreIcons = false;
     const merged = mode === "merge" ? mergeBoard(this.board, backup.board) : null;
     const nextBoard = merged?.board ?? backup.board;
     // A merge adds groups only; the current settings, profiles and wallpaper stay as they are.
     const nextSettings = merged ? this.settings : await this.restorableForDevice(backup.settings);
-    const nextProfiles = merged ? this.profiles : await this.restorableProfilesForDevice(backup.profiles);
+    const nextProfiles = merged ? this.profiles : this.restorableProfiles(backup.profiles);
     const message = merged
       ? t("importSummaryLinks", [this.linkCount(merged.added), this.linkCount(merged.skipped)])
       : t("restoredGroups", [plural("groupCount", backup.board.groups.length)]);
@@ -446,23 +450,30 @@ export class Session {
       ]);
       await releaseUnusedAccess(previousSettings, nextSettings, nextProfiles, previousProfiles);
       // Firefox only prompts from a click, and the file picker's change event is not one.
-      this.restoreAccess = offerAccess && (await this.needsIconConsent(backup.settings));
+      if (offerAccess) {
+        this.restoreIcons = await this.needsIconConsent(backup.settings);
+        this.restoreAccess = this.restoreIcons || !(await hasSettingsAccess(nextSettings));
+      }
     }
 
     return message;
   };
 
-  /** Grants remote icon access from the confirmation dialog's click, then saves the restored choice. */
+  /** Grants the access a restored backup wants, from the confirmation dialog's click. */
   grantRestoreAccess = async (): Promise<void> => {
     if (!this.restoreAccess) return;
     this.restoreAccess = false;
+    const icons = this.restoreIcons;
+    this.restoreIcons = false;
 
-    if (this.settings.iconSource !== "monogram" || !(await requestIconAccess())) return;
-    this.settings = { ...this.settings, iconSource: "remote" };
-    await saveSettings(this.storage, this.settings).catch((error) => {
-      this.addError(t("couldNotSaveSettings"));
-      logger.error("storage", "save restored icon source failed", error);
-    });
+    if (icons && (await requestIconAccess())) {
+      this.settings = { ...this.settings, iconSource: "remote" };
+      await saveSettings(this.storage, this.settings).catch((error) => {
+        this.addError(t("couldNotSaveSettings"));
+        logger.error("storage", "save restored icon source failed", error);
+      });
+    }
+    await requestSettingsAccess(this.settings);
   };
 
   resetAll = async (): Promise<void> => {

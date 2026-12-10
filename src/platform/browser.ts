@@ -98,6 +98,20 @@ export async function requestSettingsAccess(settings: Settings): Promise<boolean
   return granted;
 }
 
+/** Every host the settings need is already granted; false when one is missing. */
+export async function hasSettingsAccess(settings: Settings): Promise<boolean> {
+  const origins = settingsOrigins(settings);
+  const api = browserApi<BrowserApi>();
+  if (!api?.permissions || origins.length === 0) return true;
+
+  try {
+    return await api.permissions.contains({ origins });
+  } catch (error) {
+    logger.warn("permissions", "could not read granted host access", error);
+    return false;
+  }
+}
+
 /** Hosts the saved settings need: the daily picture service and Open-Meteo when weather is set. */
 function settingsOrigins(settings: Settings): string[] {
   const origins = new Set(backgroundOrigins(settings.background));

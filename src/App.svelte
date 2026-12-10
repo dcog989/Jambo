@@ -215,8 +215,8 @@ onMount(() => session.start());
     aria-labelledby="access-dialog-title"
     onclose={() => (session.restoreAccess = false)}
   >
-    <h2 id="access-dialog-title">{t("remoteIconsTitle")}</h2>
-    <p>{t("remoteIconsPrompt")}</p>
+    <h2 id="access-dialog-title">{t("backupAccessTitle")}</h2>
+    <p>{t("backupAccessPrompt")}</p>
     <div class="access-actions">
       <button type="button" onclick={session.grantRestoreAccess}>{t("allow")}</button>
       <button type="button" onclick={() => permissionDialog?.close()}>{t("cancel")}</button>
