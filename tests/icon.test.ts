@@ -8,7 +8,15 @@ import {
   possibleIconUrls,
   siteIconUrls,
 } from "../src/model/icon";
-import { isSvg, isSvgMarkup, scaleToLimit } from "../src/model/iconImage";
+import {
+  imageHeaderPixels,
+  isSvg,
+  isSvgMarkup,
+  MAX_ICON_BYTES,
+  readIcon,
+  resolveIcons,
+  scaleToLimit,
+} from "../src/model/iconImage";
 
 describe("linkIcon", () => {
   it("badges a site with its host label and keeps the bare host", () => {
@@ -143,5 +151,149 @@ describe("iconImage", () => {
     expect(await isSvg(new Blob(["not an icon"]))).toBe(false);
     expect(await isSvg(new Blob(["<html><svg></svg></html>"]))).toBe(false);
     expect(await isSvg(new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: "image/png" }))).toBe(false);
+  });
+});
+
+describe("readIcon", () => {
+  it("reads the body and rejects anything past the size cap", async () => {
+    const small = new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "image/png" } });
+    const blob = await readIcon(small);
+    expect(blob?.size).toBe(3);
+    expect(blob?.type).toBe("image/png");
+
+    expect(await readIcon(new Response(null))).toBeUndefined();
+    expect(await readIcon(new Response(new Uint8Array(MAX_ICON_BYTES + 1)))).toBeUndefined();
+
+    const declared = new Response(new Uint8Array([1]), {
+      headers: { "content-length": String(MAX_ICON_BYTES + 1) },
+    });
+    expect(await readIcon(declared)).toBeUndefined();
+  });
+});
+
+describe("imageHeaderPixels", () => {
+  const ascii = (text: string) => new TextEncoder().encode(text);
+
+  it("reads PNG dimensions from the header", () => {
+    const png = new Uint8Array(24);
+    png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const view = new DataView(png.buffer);
+    view.setUint32(16, 20000);
+    view.setUint32(20, 300);
+    expect(imageHeaderPixels(png)).toBe(20000);
+  });
+
+  it("reads GIF dimensions", () => {
+    const gif = new Uint8Array(10);
+    gif.set(ascii("GIF89a"));
+    gif.set([0x40, 0x01, 0xf4, 0x00], 6);
+    expect(imageHeaderPixels(gif)).toBe(320);
+  });
+
+  it("reads JPEG dimensions after the leading segments", () => {
+    const jpeg = new Uint8Array(27);
+    jpeg.set([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0x00, 0x00], 0);
+    jpeg.set([0xff, 0xc2, 0x00, 0x11, 0x08, 0x05, 0x00, 0x04, 0x00], 8);
+    expect(imageHeaderPixels(jpeg)).toBe(1280);
+  });
+
+  it("reads WebP dimensions from the extended header", () => {
+    const webp = new Uint8Array(30);
+    webp.set(ascii("RIFF"), 0);
+    webp.set(ascii("WEBP"), 8);
+    webp.set(ascii("VP8X"), 12);
+    webp.set([0xff, 0xff, 0xff, 0x0f, 0x00, 0x00], 24);
+    expect(imageHeaderPixels(webp)).toBe(16777216);
+  });
+
+  it("returns nothing for a header it cannot read", () => {
+    expect(imageHeaderPixels(ascii("not an image"))).toBeUndefined();
+    expect(imageHeaderPixels(new Uint8Array())).toBeUndefined();
+  });
+});
+
+describe("resolveIcons", () => {
+  const image = (pixels: number) => ({ blob: new Blob(["icon"]), pixels });
+
+  it("reports each sharper icon and stops once it is sharp enough", async () => {
+    const results = {
+      a: { image: image(16), cached: true },
+      b: { image: image(64) },
+      c: { image: image(32) },
+    };
+    const picked: string[] = [];
+    const fallback = await resolveIcons(
+      ["a", "b", "c"],
+      64,
+      async (url) => results[url as keyof typeof results] ?? {},
+      (url) => picked.push(url),
+      () => false,
+    );
+    expect(picked).toEqual(["a", "b"]);
+    expect(fallback).toBeUndefined();
+  });
+
+  it("keeps the first icon when no later one is sharper", async () => {
+    const picked: string[] = [];
+    await resolveIcons(
+      ["a", "b"],
+      100,
+      async (url) => ({ image: image(url === "a" ? 64 : 32) }),
+      (url) => picked.push(url),
+      () => false,
+    );
+    expect(picked).toEqual(["a"]);
+  });
+
+  it("returns the first unreachable URL when no icon loads", async () => {
+    const fallback = await resolveIcons(
+      ["a", "b"],
+      100,
+      async () => ({ unreachable: true }),
+      () => {},
+      () => false,
+    );
+    expect(fallback).toBe("a");
+  });
+
+  it("ignores the fallback once an icon has loaded", async () => {
+    const fallback = await resolveIcons(
+      ["a", "b"],
+      100,
+      async (url) => (url === "a" ? { image: image(16) } : { unreachable: true }),
+      () => {},
+      () => false,
+    );
+    expect(fallback).toBeUndefined();
+  });
+
+  it("stops once cancelled and reports nothing", async () => {
+    const picked: string[] = [];
+    let cancelled = false;
+    const fallback = await resolveIcons(
+      ["a", "b"],
+      100,
+      async (url) => {
+        if (url === "b") cancelled = true;
+        return { image: image(16) };
+      },
+      (url) => picked.push(url),
+      () => cancelled,
+    );
+    expect(picked).toEqual(["a"]);
+    expect(fallback).toBeUndefined();
+  });
+
+  it("picks nothing when every candidate is capped out", async () => {
+    const picked: string[] = [];
+    const fallback = await resolveIcons(
+      ["a"],
+      100,
+      async () => ({}),
+      (url) => picked.push(url),
+      () => false,
+    );
+    expect(picked).toEqual([]);
+    expect(fallback).toBeUndefined();
   });
 });

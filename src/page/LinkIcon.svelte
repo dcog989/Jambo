@@ -1,7 +1,14 @@
 <script lang="ts">
 import { onDestroy } from "svelte";
 import { linkIcon, possibleIconUrls } from "../model/icon";
-import { type IconImage, iconPixelSize, iconTargetPixels, optimiseIcon } from "../model/iconImage";
+import {
+  type IconLoad,
+  iconPixelSize,
+  iconTargetPixels,
+  optimiseIcon,
+  readIcon,
+  resolveIcons,
+} from "../model/iconImage";
 import type { IconSource, Link } from "../model/types";
 import { logger } from "../platform/log";
 import { cachedIcon, getIcon, type IconRecord, putIcon, putIconFailure } from "../storage/icons";
@@ -10,14 +17,8 @@ let { link, source, size }: { link: Link; source: IconSource; size: number } = $
 
 /** Give up on a URL after this many failed fetches; clearing the icon cache resets the counts. */
 const MAX_ATTEMPTS = 5;
-
-interface LoadResult {
-  image?: IconImage;
-  /** Served from the local cache, so it can replace the monogram without a fade. */
-  cached?: boolean;
-  /** The request never reached the server, so an image element may still load the URL. */
-  unreachable?: boolean;
-}
+/** A favicon that has not answered by now is not worth the wait. */
+const FETCH_TIMEOUT_MS = 5000;
 
 const icon = $derived(linkIcon(link.title, link.href));
 /** Badge text fills the tile: a single letter stays large, a longer badge shrinks to fit. */
@@ -80,7 +81,7 @@ async function resolvePixels(record: IconRecord): Promise<number> {
   return pixels;
 }
 
-async function load(url: string): Promise<LoadResult> {
+async function load(url: string): Promise<IconLoad> {
   const entry =
     cachedIcon(url) ??
     (await getIcon(url).catch((error) => {
@@ -97,7 +98,10 @@ async function load(url: string): Promise<LoadResult> {
 
   let response: Response;
   try {
-    response = await fetch(url, { referrerPolicy: "no-referrer" });
+    response = await fetch(url, {
+      referrerPolicy: "no-referrer",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
   } catch (error) {
     logger.debug("icon", "could not reach the icon service", error);
     return { unreachable: true };
@@ -106,7 +110,9 @@ async function load(url: string): Promise<LoadResult> {
   if (!response.ok) return rememberFailure(url, attempts);
 
   try {
-    const image = await optimiseIcon(await response.blob());
+    const blob = await readIcon(response);
+    if (!blob) return rememberFailure(url, attempts);
+    const image = await optimiseIcon(blob);
     if (image.pixels <= 0) return rememberFailure(url, attempts);
     void putIcon({ url, blob: image.blob, pixels: image.pixels }).catch((error) => {
       logger.debug("icon", "could not cache the remote icon", error);
@@ -118,7 +124,7 @@ async function load(url: string): Promise<LoadResult> {
   }
 }
 
-function rememberFailure(url: string, attempts: number): LoadResult {
+function rememberFailure(url: string, attempts: number): IconLoad {
   void putIconFailure(url, attempts + 1).catch((error) => {
     logger.debug("icon", "could not remember a missing icon", error);
   });
@@ -165,30 +171,35 @@ $effect(() => {
   instant = false;
 
   const id = ++run;
+  const cancelled = () => id !== run;
   void (async () => {
-    let bestPixels = -1;
-    let unreachable: string | undefined;
-
-    for (const url of list) {
-      const { image, cached, unreachable: blocked } = await load(url);
-      if (id !== run) return;
-      if (blocked) unreachable ??= url;
-      if (!image || image.pixels <= bestPixels) continue;
-
-      bestPixels = image.pixels;
-      show(url, image.blob, cached === true);
-      if (bestPixels >= needed) return;
-    }
-
-    if (bestPixels >= 0 || !unreachable) return;
+    const fallback = await resolveIcons(
+      list,
+      needed,
+      load,
+      (url, image, cached) => show(url, image.blob, cached),
+      cancelled,
+    );
+    if (cancelled() || !fallback) return;
     // Without host access a fetch fails while the image element can still load the URL.
-    currentUrl = unreachable;
-    src = unreachable;
+    currentUrl = fallback;
+    src = fallback;
   })();
 });
 
+function countFailure(url: string): void {
+  const entry = cachedIcon(url);
+  const attempts = entry && "failures" in entry ? entry.failures : 0;
+  void putIconFailure(url, attempts + 1).catch((error) => {
+    logger.debug("icon", "could not remember a missing icon", error);
+  });
+}
+
 function onerror() {
-  if (currentUrl && !excluded.includes(currentUrl)) excluded = [...excluded, currentUrl];
+  if (!currentUrl || excluded.includes(currentUrl)) return;
+  excluded = [...excluded, currentUrl];
+  // The image element could not load it either, so this URL is a dead end.
+  countFailure(currentUrl);
 }
 </script>
 
