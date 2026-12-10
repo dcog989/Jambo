@@ -4,6 +4,10 @@ import { createRain, MAX_RAIN, type Raindrop, rainCount, stepRain, WIND } from "
 
 const STREAK_WIDTH = 4;
 const STREAK_HEIGHT = 64;
+/** The diorama is a distant view on a bright sky, so its streaks are shorter. */
+const PALE_LENGTH = 0.7;
+/** The per-drop alpha alone is too faint to read over a picture, so every streak is boosted. */
+const ALPHA_BOOST = 4;
 
 let {
   density = 1,
@@ -42,10 +46,10 @@ $effect(() => {
     if (painter) {
       const gradient = painter.createLinearGradient(0, 0, 0, STREAK_HEIGHT);
       if (pale) {
-        // Dark streaks for a bright diorama sky; light streaks vanish against it.
-        gradient.addColorStop(0, "rgb(32 44 58 / 0)");
-        gradient.addColorStop(0.72, "rgb(38 52 68 / 0.55)");
-        gradient.addColorStop(1, "rgb(46 62 80 / 1)");
+        // White streaks against the diorama's bright sky; dark ones read as soot.
+        gradient.addColorStop(0, "rgb(244 249 255 / 0)");
+        gradient.addColorStop(0.72, "rgb(244 249 255 / 0.55)");
+        gradient.addColorStop(1, "rgb(255 255 255 / 1)");
       } else {
         gradient.addColorStop(0, "rgb(210 228 255 / 0)");
         gradient.addColorStop(0.72, "rgb(210 228 255 / 0.5)");
@@ -76,13 +80,15 @@ $effect(() => {
       stepRain(drops, dt, width, skyHeight);
       if (!streak) return;
 
+      const lengthScale = pale ? PALE_LENGTH : 1;
       for (let index = 0; index < drops.length; index += 1) {
         const drop = drops[index];
         const tilt = tilts[index];
         if (!drop || !tilt) continue;
-        context.globalAlpha = Math.min(1, drop.alpha * (pale ? 2.6 : 1));
+        const length = drop.length * lengthScale;
+        context.globalAlpha = Math.min(1, drop.alpha * ALPHA_BOOST);
         context.setTransform(tilt.cos, tilt.sin, -tilt.sin, tilt.cos, drop.x, drop.y);
-        context.drawImage(streak, -drop.width / 2, -drop.length, drop.width, drop.length);
+        context.drawImage(streak, -drop.width / 2, -length, drop.width, length);
       }
     },
   });
