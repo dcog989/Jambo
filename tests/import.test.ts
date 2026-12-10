@@ -209,6 +209,21 @@ describe("mergeImports", () => {
     expect(result.skipped).toBe(1);
   });
 
+  it("skips a duplicate URL inside one folder", () => {
+    const result = mergeImports(parseBoard({ groups: [] }), [
+      {
+        path: "Imported",
+        links: [
+          { title: "One", href: "https://same.test/" },
+          { title: "Two", href: "https://same.test/" },
+        ],
+      },
+    ]);
+
+    expect(result.added).toBe(1);
+    expect(result.skipped).toBe(1);
+  });
+
   it("caps a run at 500 folders", () => {
     const folders = Array.from({ length: 501 }, (_, index) => ({
       path: `Folder ${index}`,
