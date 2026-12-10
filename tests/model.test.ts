@@ -124,6 +124,17 @@ describe("sort", () => {
     expect(visibleLinks(group, "most", usage).map((link) => link.title)).toEqual(["alpha", "Zulu"]);
     expect(visibleLinks(group, "recent", usage).map((link) => link.title)).toEqual(["Zulu", "alpha"]);
   });
+
+  it("keeps the stored order for equal usage", () => {
+    const [zulu, alpha] = group.links;
+    const tied = {
+      [zulu.id]: { visits: 2, lastUsed: 10 },
+      [alpha.id]: { visits: 2, lastUsed: 10 },
+    };
+
+    expect(visibleLinks(group, "most", tied).map((link) => link.title)).toEqual(["Zulu", "alpha"]);
+    expect(visibleLinks(group, "recent", tied).map((link) => link.title)).toEqual(["Zulu", "alpha"]);
+  });
 });
 
 describe("parseSettings", () => {
