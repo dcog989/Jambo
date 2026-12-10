@@ -70,6 +70,11 @@ describe("clockMoon", () => {
     expect(clockMoon(new Date(2026, 0, 1, 0, 0)).elevation).toBeGreaterThan(10);
     expect(clockMoon(new Date(2026, 0, 1, 12, 0)).elevation).toBeLessThan(-10);
   });
+
+  it("keeps the hour angle inside ±180, so the moon rises in the east and sets in the west", () => {
+    expect(clockMoon(new Date(2026, 0, 1, 21, 0)).hourAngle).toBeCloseTo(-45, 5);
+    expect(clockMoon(new Date(2026, 0, 1, 3, 0)).hourAngle).toBeCloseTo(45, 5);
+  });
 });
 
 describe("moonPhase", () => {

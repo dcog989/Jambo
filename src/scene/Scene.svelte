@@ -1,20 +1,9 @@
 <script lang="ts">
 import type { WallpaperSample } from "../contrast/sample";
 import { onVisibilityChange } from "../platform/visibility";
-import {
-  BILLOWY_CLOUD,
-  type CloudShape,
-  HUGE_CLOUD,
-  LONG_CLOUD,
-  PUFFY_CLOUD,
-  ROUND_CLOUD,
-  SHORT_CLOUD,
-  SMALL_CLOUD,
-  STRETCH_CLOUD,
-  WIDE_CLOUD,
-} from "./clouds";
+import { CLOUDS } from "./clouds";
 import { PREVIEW_LOCATION, ScenePreviewState } from "./preview.svelte.js";
-import { HORIZON, sceneState, VIEW_HEIGHT, VIEW_WIDTH } from "./scene";
+import { CLOUD_SHEET_OPACITY, HORIZON, sceneState, VIEW_HEIGHT, VIEW_WIDTH } from "./scene";
 import { clockMoon, clockPosition, moonPhase, moonPosition, solarPosition } from "./solar";
 import { crestY, GROUND_CREST, TREES } from "./trees";
 
@@ -32,15 +21,6 @@ interface Star {
   brightness: number;
   delay: number;
   duration: number;
-}
-
-interface Cloud {
-  id: number;
-  y: number;
-  width: number;
-  shape: CloudShape;
-  /** Start along the wrap path, 0–1, so the puffs stay spread. */
-  phase: number;
 }
 
 const CLOUD_UNITS = 100;
@@ -64,19 +44,6 @@ function cloudSpeed(windKph: number): number {
 /** Screen y of the ground crest for a viewport, matching the scene's bottom-aligned slice. */
 const groundLine = (width: number, height: number) =>
   height - (VIEW_HEIGHT - HORIZON * VIEW_HEIGHT) * Math.max(width / VIEW_WIDTH, height / VIEW_HEIGHT);
-
-/** Slots in reveal order; phases follow a binary sequence, so any count spreads evenly round the wrap. */
-const CLOUDS: Cloud[] = [
-  { id: 0, y: 62, width: 100, shape: SMALL_CLOUD, phase: 0.5 },
-  { id: 1, y: 55, width: 130, shape: BILLOWY_CLOUD, phase: 0.25 },
-  { id: 2, y: 70, width: 145, shape: PUFFY_CLOUD, phase: 0.75 },
-  { id: 3, y: 118, width: 145, shape: WIDE_CLOUD, phase: 0.125 },
-  { id: 4, y: 135, width: 100, shape: SHORT_CLOUD, phase: 0.625 },
-  { id: 5, y: 182, width: 95, shape: ROUND_CLOUD, phase: 0.375 },
-  { id: 6, y: 132, width: 125, shape: LONG_CLOUD, phase: 0.875 },
-  { id: 7, y: 95, width: 150, shape: HUGE_CLOUD, phase: 0.0625 },
-  { id: 8, y: 150, width: 120, shape: STRETCH_CLOUD, phase: 0.5625 },
-];
 
 let {
   latitude,
@@ -109,6 +76,24 @@ const shownWind = $derived(preview.wind ?? wind ?? 0);
 /** Seconds for a cloud to cross the wrap path. */
 const cloudDuration = $derived(CLOUD_TRAVEL / cloudSpeed(shownWind));
 
+/** The slice crops the viewBox sides when the window is narrower than 16:9 and its top when wider. */
+let viewportAspect = $state(VIEW_WIDTH / VIEW_HEIGHT);
+
+$effect(() => {
+  const update = () => {
+    const root = document.documentElement;
+    viewportAspect = root.clientWidth / root.clientHeight;
+  };
+  update();
+  window.addEventListener("resize", update);
+  return () => window.removeEventListener("resize", update);
+});
+
+/** Width of the viewBox the slice shows: the full width on 16:9 and wider, less when the window is narrow. */
+const visibleWidth = $derived(Math.min(VIEW_WIDTH, VIEW_HEIGHT * viewportAspect));
+/** The slice is bottom-aligned, so a window wider than 16:9 shows only the lower strip. */
+const visibleTop = $derived(Math.max(0, VIEW_HEIGHT - VIEW_WIDTH / viewportAspect));
+
 const scene = $derived.by(() => {
   const when =
     preview.minutes === null
@@ -126,26 +111,11 @@ const scene = $derived.by(() => {
     latitudeUsed !== undefined && longitudeUsed !== undefined
       ? moonPosition(latitudeUsed, longitudeUsed, when)
       : clockMoon(when);
-  return sceneState(sun, moon, moonPhase(when), overSky, shownCode);
+  return sceneState(sun, moon, moonPhase(when), overSky, shownCode, { width: visibleWidth, top: visibleTop });
 });
 
 const stars = seededStars(STAR_COUNT);
 
-/** The slice crops the viewBox sides when the window is narrower than 16:9. */
-let viewportAspect = $state(VIEW_WIDTH / VIEW_HEIGHT);
-
-$effect(() => {
-  const update = () => {
-    const root = document.documentElement;
-    viewportAspect = root.clientWidth / root.clientHeight;
-  };
-  update();
-  window.addEventListener("resize", update);
-  return () => window.removeEventListener("resize", update);
-});
-
-/** Width of the viewBox the slice shows: the full width on 16:9 and wider, less when the window is narrow. */
-const visibleWidth = $derived(Math.min(VIEW_WIDTH, VIEW_HEIGHT * viewportAspect));
 /** Keeps the treeline spread across the visible slice, so narrow windows do not crop it. */
 const treeline = $derived(
   TREES.map((tree) => ({
@@ -304,7 +274,12 @@ function sparkle(radius: number): string {
     </g>
   {/if}
 
-  <rect width={VIEW_WIDTH} height={VIEW_HEIGHT} fill={scene.cloudShade} style:opacity={scene.cloudSheet * 0.9} />
+  <rect
+    width={VIEW_WIDTH}
+    height={VIEW_HEIGHT}
+    fill={scene.cloudShade}
+    style:opacity={scene.cloudSheet * CLOUD_SHEET_OPACITY}
+  />
 
   <g style:opacity={scene.sun.opacity}>
     <circle cx={scene.sun.x * VIEW_WIDTH} cy={scene.sun.y * VIEW_HEIGHT} r="64" fill="url(#scene-sun)" />

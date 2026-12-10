@@ -103,10 +103,11 @@ export function clockPosition(at: Date): SkyPosition {
 export function clockMoon(at: Date): SkyPosition {
   const hours = at.getHours() + at.getMinutes() / 60;
   const travel = ((((hours - 18) % 24) + 24) % 24) / 12;
+  // Hours from the meridian at midnight, so the moon rises in the east like the sun.
   return {
     elevation: Math.sin(Math.PI * travel) * 50,
     azimuth: 90 + travel * 180,
-    hourAngle: (hours - 18) * 15,
+    hourAngle: normalise180((hours - 24) * 15),
   };
 }
 

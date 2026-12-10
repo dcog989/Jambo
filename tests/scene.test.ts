@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { weatherLook } from "../src/model/weather";
-import { mixHex, sceneState } from "../src/scene/scene";
+import { mixHex, sceneState, VIEW_HEIGHT, VIEW_WIDTH } from "../src/scene/scene";
 import { moonPosition, solarPosition } from "../src/scene/solar";
 
 const LONDON = { latitude: 51.5074, longitude: -0.1278 };
@@ -60,9 +60,47 @@ describe("sceneState", () => {
 
   it("moves the moon east to west across the night", () => {
     const sun = { elevation: -15, azimuth: 0, hourAngle: 90 };
-    const evening = sceneState(sun, { elevation: 20, azimuth: 120, hourAngle: 0 }, 0.5);
-    const morning = sceneState(sun, { elevation: 20, azimuth: 240, hourAngle: 0 }, 0.5);
+    const evening = sceneState(sun, { elevation: 20, azimuth: 120, hourAngle: -60 }, 0.5);
+    const morning = sceneState(sun, { elevation: 20, azimuth: 240, hourAngle: 60 }, 0.5);
     expect(morning.moon.x).toBeGreaterThan(evening.moon.x);
+  });
+
+  it("places the sun by its hour angle, so a body north of the observer still runs left to right", () => {
+    const moon = { elevation: -20, azimuth: 0, hourAngle: 90 };
+    const noon = sceneState({ elevation: 32, azimuth: 0, hourAngle: 0 }, moon, 0.5);
+    const morning = sceneState({ elevation: 20, azimuth: 40, hourAngle: -45 }, moon, 0.5);
+    const afternoon = sceneState({ elevation: 20, azimuth: 320, hourAngle: 45 }, moon, 0.5);
+
+    expect(noon.sun.x).toBeCloseTo(0.5, 2);
+    expect(morning.sun.x).toBeLessThan(noon.sun.x);
+    expect(afternoon.sun.x).toBeGreaterThan(noon.sun.x);
+  });
+
+  it("keeps the bodies inside the slice a wide or narrow window shows", () => {
+    const slice = { width: 448, top: 142 };
+    const state = sceneState(
+      { elevation: 90, azimuth: 90, hourAngle: -90 },
+      { elevation: 90, azimuth: 270, hourAngle: 90 },
+      0.5,
+      false,
+      undefined,
+      slice,
+    );
+    const left = (VIEW_WIDTH - slice.width) / 2 / VIEW_WIDTH;
+    const right = ((VIEW_WIDTH - slice.width) / 2 + slice.width) / VIEW_WIDTH;
+
+    expect(state.sun.x).toBeGreaterThan(left);
+    expect(state.moon.x).toBeLessThan(right);
+    expect(state.sun.y).toBeGreaterThan(142 / VIEW_HEIGHT);
+    expect(state.moon.y).toBeGreaterThan(142 / VIEW_HEIGHT);
+  });
+
+  it("reports the cloud sheet tone behind the widgets when it covers the sky", () => {
+    const brightness = (hex: string) => [1, 3, 5].reduce((sum, at) => sum + parseInt(hex.slice(at, at + 2), 16), 0);
+    const clear = stateAt("2026-06-21T12:00:00Z", 0.5, true);
+    const overcast = stateAt("2026-06-21T12:00:00Z", 0.5, true, 3);
+
+    expect(brightness(overcast.widgets)).toBeGreaterThan(brightness(clear.widgets));
   });
 
   it("reports the ground under bottom widgets and the sky under top-right widgets", () => {

@@ -31,6 +31,9 @@ function bezier(a: number, b: number, c: number, d: number, t: number): number {
   return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
 }
 
+/** The crest at its centre, where the sky meets the ground. */
+export const HORIZON_Y = bezier(CREST.y0, CREST.y1, CREST.y2, CREST.y3, 0.5);
+
 /** Crest y at x, by bisecting the cubic's x(t); keeps every trunk planted on the mound. */
 export function crestY(x: number): number {
   let lo = 0;

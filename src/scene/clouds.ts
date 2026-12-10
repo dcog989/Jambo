@@ -1,4 +1,4 @@
-/** Cloud silhouettes traced from the flat cloud set, each normalised to 100 units wide. */
+/** Cloud silhouettes, traced from the flat cloud set and normalised to 100 units wide, plus the slots the sky draws them in. */
 export interface CloudShape {
   /** White body of the cloud, drawn over the shading. */
   body: string;
@@ -112,3 +112,28 @@ export const STRETCH_CLOUD: CloudShape = {
     "M 73.05 32.09C 73.63 34.29 75.23 35.38 76.83 35.44C 78.43 35.49 80.09 34.51 80.83 32.35C 81.29 33.41 81.05 34.8 80.24 35.81C 79.45 36.83 78.1 37.45 76.76 37.39C 75.42 37.36 74.12 36.64 73.4 35.57C 72.66 34.51 72.52 33.11 73.05 32.09",
   ],
 };
+
+export interface Cloud {
+  id: number;
+  y: number;
+  width: number;
+  shape: CloudShape;
+  /** Start along the wrap path, 0–1, so the puffs stay spread. */
+  phase: number;
+}
+
+/** Slots in reveal order; phases follow a binary sequence, so any count spreads evenly round the wrap. */
+export const CLOUDS: readonly Cloud[] = [
+  { id: 0, y: 62, width: 100, shape: SMALL_CLOUD, phase: 0.5 },
+  { id: 1, y: 55, width: 130, shape: BILLOWY_CLOUD, phase: 0.25 },
+  { id: 2, y: 70, width: 145, shape: PUFFY_CLOUD, phase: 0.75 },
+  { id: 3, y: 118, width: 145, shape: WIDE_CLOUD, phase: 0.125 },
+  { id: 4, y: 135, width: 100, shape: SHORT_CLOUD, phase: 0.625 },
+  { id: 5, y: 182, width: 95, shape: ROUND_CLOUD, phase: 0.375 },
+  { id: 6, y: 132, width: 125, shape: LONG_CLOUD, phase: 0.875 },
+  { id: 7, y: 95, width: 150, shape: HUGE_CLOUD, phase: 0.0625 },
+  { id: 8, y: 150, width: 120, shape: STRETCH_CLOUD, phase: 0.5625 },
+];
+
+/** Slots the scene can draw; the weather never asks for more. */
+export const CLOUD_SLOTS = CLOUDS.length;

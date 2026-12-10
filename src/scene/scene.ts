@@ -1,15 +1,29 @@
 import { parseHex, type Rgb } from "../contrast/apca";
 import { type Precipitation, weatherLook } from "../model/weather";
+import { CLOUD_SLOTS } from "./clouds";
 import type { SkyPosition } from "./solar";
+import { HORIZON_Y } from "./trees";
 
-/** Fraction of the view height where the ground meets the sky. */
-export const HORIZON = 0.68;
 export const VIEW_WIDTH = 1000;
 export const VIEW_HEIGHT = 560;
-/** Highest a body climbs, as a fraction of the view height. */
-const SKY_PEAK = 0.12;
+/** Fraction of the view height where the ground meets the sky, taken from the treeline crest. */
+export const HORIZON = HORIZON_Y / VIEW_HEIGHT;
+/** How high a body climbs, as a fraction of the visible sky above the horizon. */
+const SKY_CLIMB = 0.82;
 /** The moon's opacity in full daylight, so its outline still reads against the sky. */
 const MOON_DAY_OPACITY = 0.3;
+/** Opacity of the sheet that flattens the sky once the cover is solid. */
+export const CLOUD_SHEET_OPACITY = 0.9;
+
+/** The part of the view a window shows: narrower than 16:9 crops the sides, wider crops the top. */
+export interface SkySlice {
+  /** Visible width, in view units. */
+  width: number;
+  /** Top of the visible strip, in view units. */
+  top: number;
+}
+
+const FULL_VIEW: SkySlice = { width: VIEW_WIDTH, top: 0 };
 
 export interface SceneState {
   top: string;
@@ -40,8 +54,6 @@ export interface SceneState {
   fogColour: string;
 }
 
-export type { Precipitation };
-
 /** Deep slate the puffs darken towards as the rain gets heavier. */
 const STORM_CLOUD = "#121821";
 
@@ -66,9 +78,6 @@ const CLOUD_EXTRA: Record<Precipitation, number> = {
   rain: 2,
   storm: 2,
 };
-
-/** Slots the scene can draw; the weather never asks for more. */
-const CLOUD_SLOTS = 9;
 
 interface SkyStop {
   elevation: number;
@@ -145,8 +154,9 @@ export function sceneState(
   phase: number,
   overSky = false,
   code?: number,
+  slice: SkySlice = FULL_VIEW,
 ): SceneState {
-  const { elevation, azimuth, hourAngle } = sun;
+  const { elevation, hourAngle } = sun;
   const weather = weatherLook(code);
   const darkness = clamp((-elevation - 2) / 10);
   const colours = skyColours(elevation);
@@ -173,6 +183,8 @@ export function sceneState(
   const puffColour = mixHex(cloudColour, cloudShade, cloudSheet * 0.85);
   const rainTone = mixHex(puffColour, STORM_CLOUD, RAIN_TONE[weather.rain]);
   const cloudUnder = shadeHex(rainTone);
+  // The widgets sit on the sheet once it covers the sky, so their tone has to include it.
+  const skySurface = mixHex(mixHex(colours.widgets, greyTop, overcast), cloudShade, cloudSheet * CLOUD_SHEET_OPACITY);
   const cloudCount =
     weather.cloud === 0 ? 0 : Math.min(CLOUD_SLOTS, 2 + Math.floor(weather.cloud * 6) + CLOUD_EXTRA[weather.rain]);
   // Fog greys the whole sky as well as the band at the horizon, and darkens with the light.
@@ -189,17 +201,17 @@ export function sceneState(
     foliage: mixHex(colours.silhouette, LEAF_GREEN, sunlit * (0.4 + 0.6 * noon)),
     top: fogged(mixHex(mixHex(colours.top, greyTop, overcast), stormGrey, storm)),
     bottom: fogged(mixHex(mixHex(colours.bottom, greyBottom, overcast), stormGrey, storm)),
-    widgets: mixHex(overSky ? colours.widgets : colours.ground, greyTop, overSky ? overcast : 0),
+    widgets: overSky ? skySurface : colours.ground,
     sun: {
-      x: skyX(azimuth),
-      y: HORIZON - clamp(elevation / 90) * (HORIZON - SKY_PEAK),
+      x: skyX(hourAngle, slice),
+      y: skyY(elevation, slice),
       opacity: sunOpacity,
       core: sunCore,
       glow: sunGlow,
     },
     moon: {
-      x: skyX(moon.azimuth),
-      y: HORIZON - clamp(moon.elevation / 90) * (HORIZON - SKY_PEAK),
+      x: skyX(moon.hourAngle, slice),
+      y: skyY(moon.elevation, slice),
       opacity: moonOpacity,
       phase,
       core: moonCore,
@@ -219,9 +231,20 @@ export function sceneState(
   };
 }
 
-/** East-to-west travel as a 0–1 fraction of the view width. */
-function skyX(azimuth: number): number {
-  return 0.1 + 0.8 * clamp((azimuth - 90) / 180);
+/**
+ * East-to-west travel from the hour angle, as a 0–1 fraction of the view width, so
+ * both hemispheres run left to right and a body pins to the edge rather than jumping.
+ */
+function skyX(hourAngle: number, slice: SkySlice): number {
+  const travel = 0.1 + 0.8 * clamp((hourAngle + 90) / 180);
+  return ((VIEW_WIDTH - slice.width) / 2 + travel * slice.width) / VIEW_WIDTH;
+}
+
+/** Height above the horizon, climbing within the visible strip so a wide window keeps the body in frame. */
+function skyY(elevation: number, slice: SkySlice): number {
+  const top = Math.min(slice.top / VIEW_HEIGHT, HORIZON);
+  const peak = HORIZON - SKY_CLIMB * (HORIZON - top);
+  return HORIZON - clamp(elevation / 90) * (HORIZON - peak);
 }
 
 function skyColours(elevation: number): Pick<SceneState, "top" | "bottom" | "widgets" | "ground" | "silhouette"> {
