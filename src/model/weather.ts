@@ -27,7 +27,7 @@ function look(cloud: number, extra: Partial<Omit<WeatherLook, "cloud">> = {}): W
 /** Open-Meteo's WMO codes: one entry per code, shared by the text, icon and diorama. */
 export const WEATHER_CODES: Record<number, WeatherCode> = {
   0: { message: "weatherClear", icon: "☀️", nightIcon: "🌙", look: CLEAR_LOOK },
-  1: { message: "weatherMainlyClear", icon: "🌤️", nightIcon: "🌙", look: look(0.2) },
+  1: { message: "weatherMainlyClear", icon: "🌤️", nightIcon: "🌙", look: look(0.15) },
   2: { message: "weatherPartlyCloudy", icon: "⛅", nightIcon: "☁️", look: look(0.45) },
   3: { message: "weatherOvercast", icon: "☁️", look: look(0.9) },
   45: { message: "weatherFog", icon: "🌫️", look: look(0.55, { fog: 0.85 }) },
