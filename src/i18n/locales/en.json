@@ -49,6 +49,8 @@
   "sortLinks": { "message": "Links sorted" },
   "moveBefore": { "message": "Move before" },
   "moveAfter": { "message": "Move after" },
+  "moveUp": { "message": "Move up" },
+  "moveDown": { "message": "Move down" },
   "deleteGroup": { "message": "Delete group" },
   "manualSort": { "message": "Manual" },
   "alphaSort": { "message": "A–Z" },

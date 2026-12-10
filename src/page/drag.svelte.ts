@@ -48,6 +48,10 @@ export function createDrag(handlers: DragHandlers) {
       if (event.relatedTarget instanceof Node && within?.contains(event.relatedTarget)) return;
       over = false;
     },
+    /** Clears the hover highlight when another card owns the drop, without ending the shared drag. */
+    clearOver() {
+      over = false;
+    },
     drop(event: DragEvent, action: () => void) {
       event.preventDefault();
       over = false;

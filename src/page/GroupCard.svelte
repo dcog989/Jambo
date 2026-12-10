@@ -39,8 +39,15 @@ $effect(() => {
     if (event.target instanceof Node && panel?.contains(event.target)) return;
     closeAddLink();
   };
+  const closeOnEscape = (event: KeyboardEvent) => {
+    if (event.key === "Escape") void cancelAddLink();
+  };
   document.addEventListener("pointerdown", closeOnPointerDown);
-  return () => document.removeEventListener("pointerdown", closeOnPointerDown);
+  document.addEventListener("keydown", closeOnEscape);
+  return () => {
+    document.removeEventListener("pointerdown", closeOnPointerDown);
+    document.removeEventListener("keydown", closeOnEscape);
+  };
 });
 
 const links = $derived(visibleLinks(group, view.sort, usage));
@@ -131,10 +138,6 @@ async function cancelAddLink() {
   closeAddLink();
   await tick();
   section?.querySelector<HTMLButtonElement>(".add-link-toggle")?.focus();
-}
-
-function cancelAddOnEscape(event: KeyboardEvent) {
-  if (event.key === "Escape") cancelAddLink();
 }
 
 function addLinkFromForm(event: SubmitEvent) {
@@ -263,7 +266,6 @@ function confirmRemove() {
           placeholder={t("titleLabel")}
           aria-label={t("linkTitleLabel")}
           autocomplete="off"
-          onkeydown={cancelAddOnEscape}
         >
         <input
           bind:value={newHref}
@@ -271,7 +273,6 @@ function confirmRemove() {
           aria-label={t("linkAddressLabel")}
           required
           autocomplete="off"
-          onkeydown={cancelAddOnEscape}
         >
         <button type="submit" aria-label={t("addLinkTo", [group.name])}>{t("add")}</button>
         <button type="button" aria-label={t("cancelNewLink")} onclick={cancelAddLink}>×</button>

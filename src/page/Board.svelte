@@ -59,6 +59,7 @@ const actions: BoardActions = {
   renameGroup: (groupId, name) => onchange(renameGroup(board, groupId, name)),
   removeGroup: (groupId) => onchange(removeGroup(board, groupId)),
   moveGroup: moveGroupBy,
+  moveLink: moveLinkBy,
   addLink: addLinkTo,
   updateLink: updateLinkIn,
   removeLink: (groupId, linkId) => onchange(removeLink(board, groupId, linkId)),
@@ -73,8 +74,15 @@ $effect(() => {
     if (event.target instanceof Node && panel?.contains(event.target)) return;
     addingGroup = false;
   };
+  const closeOnEscape = (event: KeyboardEvent) => {
+    if (event.key === "Escape") closeNewGroup();
+  };
   document.addEventListener("pointerdown", closeOnPointerDown);
-  return () => document.removeEventListener("pointerdown", closeOnPointerDown);
+  document.addEventListener("keydown", closeOnEscape);
+  return () => {
+    document.removeEventListener("pointerdown", closeOnPointerDown);
+    document.removeEventListener("keydown", closeOnEscape);
+  };
 });
 
 function message(error: unknown): string {
@@ -153,6 +161,16 @@ function moveGroupBy(groupId: string, delta: number) {
   onchange(moveGroup(board, groupId, index + delta));
 }
 
+/** Keyboard reorder for link rows; the boundaries are a no-op like the group menu. */
+function moveLinkBy(groupId: string, linkId: string, delta: number) {
+  const group = board.groups.find((item) => item.id === groupId);
+  const index = group?.links.findIndex((link) => link.id === linkId) ?? -1;
+  if (!group || index === -1) return;
+  const target = index + delta;
+  if (target < 0 || target >= group.links.length) return;
+  onchange(moveLink(board, linkId, groupId, target));
+}
+
 /** Places a group by the card geometry: before a card's left half, after its right half. */
 function dropGroupAt(clientX: number, clientY: number) {
   const cards = boardElement ? [...boardElement.querySelectorAll(".group")] : [];
@@ -169,26 +187,27 @@ function dropGroupAt(clientX: number, clientY: number) {
   else if (last) dropOnGroup(last.id, true);
 }
 
-/** Absorbs a drag released outside a card: a group lands by the pointer, a link is cancelled. */
-function boardDragOver(event: DragEvent) {
-  if (dragging) event.preventDefault();
-}
-
-function boardDrop(event: DragEvent) {
+/** Absorbs the browser's default drop anywhere on the page, so a link released outside a card is cancelled instead of opened. */
+$effect(() => {
   if (!dragging) return;
-  event.preventDefault();
-  if (dragging.type === "group") dropGroupAt(event.clientX, event.clientY);
-  dragging = null;
-}
+
+  const absorb = (event: DragEvent) => event.preventDefault();
+  const finish = (event: DragEvent) => {
+    event.preventDefault();
+    if (dragging?.type === "group") dropGroupAt(event.clientX, event.clientY);
+    dragging = null;
+  };
+
+  window.addEventListener("dragover", absorb);
+  window.addEventListener("drop", finish);
+  return () => {
+    window.removeEventListener("dragover", absorb);
+    window.removeEventListener("drop", finish);
+  };
+});
 </script>
 
-<main
-  bind:this={boardElement}
-  class="board"
-  class:icons={settings.showIcons}
-  ondragover={boardDragOver}
-  ondrop={boardDrop}
->
+<main bind:this={boardElement} class="board" class:icons={settings.showIcons}>
   {#each board.groups as group (group.id)}
     <GroupCard {group} groups={board.groups} {view} {actions} />
   {/each}
@@ -202,9 +221,6 @@ function boardDrop(event: DragEvent) {
             placeholder={t("newGroup")}
             aria-label={t("newGroup")}
             autocomplete="off"
-            onkeydown={(event) => {
-              if (event.key === "Escape") closeNewGroup();
-            }}
           >
           <button type="submit">{t("add")}</button>
           <button type="button" aria-label={t("cancelNewGroup")} onclick={closeNewGroup}>×</button>

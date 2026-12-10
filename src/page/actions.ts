@@ -21,6 +21,7 @@ export interface BoardActions {
   renameGroup(groupId: string, name: string): void;
   removeGroup(groupId: string): void;
   moveGroup(groupId: string, delta: number): void;
+  moveLink(groupId: string, linkId: string, delta: number): void;
   addLink(groupId: string, title: string, href: string): string | null;
   updateLink(
     groupId: string,

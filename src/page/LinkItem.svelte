@@ -32,7 +32,6 @@ let error = $state<string | null>(null);
 
 let editDialog: HTMLDialogElement | undefined = $state();
 let titleInput: HTMLInputElement | undefined = $state();
-let editButton: HTMLButtonElement | undefined = $state();
 
 const movable = $derived(view.sort === "manual");
 const iconLimitKb = String(ICON_SVG_MAX_BYTES / 1024);
@@ -73,11 +72,11 @@ function cancelEdit() {
   editDialog?.close();
 }
 
-/** Closing the dialog returns focus to the row's edit button. */
+/** Closing the dialog returns focus to the row's edit button, which may sit in another group after a move. */
 async function finishEdit() {
   editing = false;
   await tick();
-  editButton?.focus();
+  document.querySelector<HTMLButtonElement>(`[data-link-edit="${link.id}"]`)?.focus();
 }
 
 function confirmRemove() {
@@ -86,6 +85,8 @@ function confirmRemove() {
 }
 
 let row: HTMLLIElement | undefined = $state();
+/** True while the pointer is on the lower half, where the drop lands after the row. */
+let dropAfter = $state(false);
 const drag = createDrag({ start: (item) => actions.dragStart(item), end: () => actions.dragEnd() });
 
 function startDrag(event: DragEvent) {
@@ -94,7 +95,7 @@ function startDrag(event: DragEvent) {
     event.preventDefault();
     return;
   }
-  // The grip and the row share one drag; action buttons stay click-only.
+  // Action buttons stay click-only, so a drag never starts from them.
   if (event.target instanceof Element && event.target.closest(".actions")) {
     event.preventDefault();
     return;
@@ -108,12 +109,32 @@ function startDrag(event: DragEvent) {
   );
 }
 
+/** Whether the pointer sits on the lower half, so the indicator and the drop agree. */
+function isLowerHalf(event: DragEvent): boolean {
+  const rect = row?.getBoundingClientRect();
+  return rect ? event.clientY > rect.top + rect.height / 2 : false;
+}
+
+function accept(event: DragEvent) {
+  drag.accept(event);
+  dropAfter = isLowerHalf(event);
+}
+
+function leave(event: DragEvent) {
+  drag.leave(event, row);
+  if (!drag.over) dropAfter = false;
+}
+
 function drop(event: DragEvent) {
   // A group drop is placed by the card's half, so let it bubble to the card.
-  if (actions.dragging?.type === "group") return;
+  if (actions.dragging?.type === "group") {
+    drag.clearOver();
+    dropAfter = false;
+    return;
+  }
   event.stopPropagation();
-  const rect = row?.getBoundingClientRect();
-  const after = rect ? event.clientY > rect.top + rect.height / 2 : false;
+  const after = isLowerHalf(event);
+  dropAfter = false;
   drag.drop(event, () => actions.dropOnLink(groupId, link.id, after));
 }
 
@@ -131,12 +152,13 @@ function markUsed(event: MouseEvent) {
     actions.dragging !== null &&
     actions.dragging.type === "link" &&
     actions.dragging.id !== link.id}
+  class:drop-after={dropAfter}
   draggable={movable && !editing}
   bind:this={row}
   ondragstart={startDrag}
   ondragend={() => drag.end()}
-  ondragover={drag.accept}
-  ondragleave={(event) => drag.leave(event, row)}
+  ondragover={accept}
+  ondragleave={leave}
   ondrop={drop}
 >
   {#if view.showIcons}
@@ -168,7 +190,7 @@ function markUsed(event: MouseEvent) {
     <button
       type="button"
       class="icon-button"
-      bind:this={editButton}
+      data-link-edit={link.id}
       aria-label={t("editLink", [link.title])}
       title={t("edit")}
       onclick={startEdit}
@@ -193,6 +215,12 @@ function markUsed(event: MouseEvent) {
       </label>
       {#if iconError}
         <p class="error" role="alert">{iconError}</p>
+      {/if}
+      {#if movable && draftGroup === groupId}
+        <div class="order-actions">
+          <button type="button" onclick={() => actions.moveLink(groupId, link.id, -1)}>{t("moveUp")}</button>
+          <button type="button" onclick={() => actions.moveLink(groupId, link.id, 1)}>{t("moveDown")}</button>
+        </div>
       {/if}
       <div class="edit-actions">
         <button type="button" class="delete" onclick={confirmRemove}>{t("delete")}</button>
@@ -227,6 +255,10 @@ function markUsed(event: MouseEvent) {
 
 .link.drop-target {
   box-shadow: inset 0 2px 0 var(--text-faint);
+}
+
+.link.drop-target.drop-after {
+  box-shadow: inset 0 -2px 0 var(--text-faint);
 }
 
 .link.icons:hover,
@@ -375,6 +407,11 @@ form select {
 }
 
 .edit-actions {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.order-actions {
   display: flex;
   gap: 0.375rem;
 }
