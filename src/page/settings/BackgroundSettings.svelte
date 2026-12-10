@@ -14,6 +14,8 @@ let periodMinutes = $state(0);
 let nasaKey = $state("");
 let imageError = $state<string | null>(null);
 let syncedBackgroundKey = "";
+/** Bumped by every image-type choice so an older permission result cannot overwrite it. */
+let imageTypeRequest = 0;
 
 /** Service options by their visible names, so the dropdown reads alphabetically. */
 const IMAGE_SOURCES = DAILY_SOURCES.map((source) => ({ source, label: t("dailyLabel", [t(source)]) })).sort(
@@ -56,18 +58,42 @@ $effect(() => {
   if (background.type === "image" && background.source === "nasa") nasaKey = background.key ?? "";
 });
 
+/** Rejects files the browser cannot decode, so the slideshow never stalls on one. */
+async function canDecode(file: File): Promise<boolean> {
+  const url = URL.createObjectURL(file);
+  const image = new Image();
+  image.src = url;
+  try {
+    await image.decode();
+    return true;
+  } catch {
+    return false;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function deleteStored(ids: string[]): Promise<unknown[]> {
+  return Promise.all(ids.map((id) => deleteWallpaper(id).catch(() => undefined)));
+}
+
 async function storeLocalFiles(files: File[], emptyMessage: string) {
   imageError = null;
-  const images = files.filter((file) => file.type.startsWith("image/"));
-  if (images.length === 0) {
+  const candidates = files.filter((file) => file.type.startsWith("image/"));
+  if (candidates.length === 0) {
     imageError = emptyMessage;
     return;
   }
 
-  const background = settings.background;
-  const kept = background.type === "image" && background.source === "local" ? background.imageIds : [];
-  const period =
-    kept.length + images.length > 1 ? normalisePeriodMinutes(periodMinutes) || DEFAULT_SLIDESHOW_PERIOD_MINUTES : 0;
+  const images: File[] = [];
+  for (const file of candidates) {
+    if (await canDecode(file)) images.push(file);
+  }
+  if (images.length === 0) {
+    imageError = t("couldNotReadImage");
+    return;
+  }
+  if (images.length < candidates.length) imageError = t("couldNotReadImage");
 
   const ids: string[] = [];
   try {
@@ -77,12 +103,25 @@ async function storeLocalFiles(files: File[], emptyMessage: string) {
       ids.push(id);
     }
 
+    const background = settings.background;
+    // The user may have changed the background while the images decoded or stored.
+    if (background.type !== "image" || background.source !== "local") {
+      await deleteStored(ids);
+      return;
+    }
+    const kept = background.imageIds;
+    const period =
+      kept.length + ids.length > 1
+        ? normalisePeriodMinutes(periodMinutes) ||
+          normalisePeriodMinutes(background.periodMinutes) ||
+          DEFAULT_SLIDESHOW_PERIOD_MINUTES
+        : 0;
     onchange({
       ...settings,
       background: { type: "image", source: "local", imageIds: [...kept, ...ids], periodMinutes: period },
     });
   } catch (error) {
-    await Promise.all(ids.map((id) => deleteWallpaper(id).catch(() => {})));
+    await deleteStored(ids);
     logger.warn("wallpaper", "could not store the local images", error);
     imageError = error instanceof Error ? error.message : t("couldNotStoreImage");
   }
@@ -103,13 +142,16 @@ async function useLocalFiles(event: Event) {
 function applyPeriod() {
   const background = settings.background;
   if (background.type !== "image" || background.source !== "local") return;
-  onchange({ ...settings, background: { ...background, periodMinutes: normalisePeriodMinutes(periodMinutes) } });
+  const minutes = normalisePeriodMinutes(periodMinutes);
+  periodMinutes = minutes;
+  onchange({ ...settings, background: { ...background, periodMinutes: minutes } });
 }
 
 /** Switches the background kind; the store drops images the new background no longer keeps. */
 async function setImageType(event: Event) {
   const input = event.currentTarget as HTMLSelectElement;
   const value = input.value;
+  const token = ++imageTypeRequest;
   imageError = null;
 
   if (value === "none") {
@@ -134,10 +176,13 @@ async function setImageType(event: Event) {
   const source = value as DailySource;
   // The permission prompt needs this change event, so ask before applying the choice.
   if (!(await requestDailyAccess(source))) {
+    if (token !== imageTypeRequest) return;
     imageError = t("allowImageHosts");
     input.value = imageType;
     return;
   }
+  // A newer choice may have landed while the prompt was open; keep that one.
+  if (token !== imageTypeRequest) return;
   const key = source === "nasa" ? nasaKey.trim() : "";
   onchange({
     ...settings,

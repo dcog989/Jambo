@@ -1,11 +1,12 @@
 <script lang="ts">
-import { t, uiLocale } from "../../i18n";
+import { type MessageKey, t, uiLocale } from "../../i18n";
 import {
   type ClockFace,
   type ClockSeconds,
   type ClockSettings,
   DATE_FORMATS,
   type DateFormat,
+  QUOTE_SOURCES,
   type QuoteSettings,
   type QuoteSource,
   type Settings,
@@ -19,20 +20,24 @@ import { commitChange, type SettingsChange } from "./change";
 import Radio from "./Radio.svelte";
 import WeatherSettings from "./WeatherSettings.svelte";
 
-const QUOTE_SOURCES = [
-  { value: "bible", label: "quoteBible" },
-  { value: "drama", label: "quoteDrama" },
-  { value: "eastern", label: "quoteEastern" },
-  { value: "persian", label: "quotePersian" },
-  { value: "poetry", label: "quotePoetry" },
-  { value: "proverbs", label: "quoteProverbs" },
-  { value: "quran", label: "quoteQuran" },
-  { value: "science", label: "quoteScience" },
-  { value: "stoics", label: "quoteStoics" },
-  { value: "tao", label: "quoteTao" },
-  { value: "transcendental", label: "quoteTranscendental" },
-  { value: "wisdom", label: "quoteWisdom" },
-] as const;
+const QUOTE_LABELS: Record<QuoteSource, MessageKey> = {
+  bible: "quoteBible",
+  drama: "quoteDrama",
+  eastern: "quoteEastern",
+  persian: "quotePersian",
+  poetry: "quotePoetry",
+  proverbs: "quoteProverbs",
+  quran: "quoteQuran",
+  science: "quoteScience",
+  stoics: "quoteStoics",
+  tao: "quoteTao",
+  transcendental: "quoteTranscendental",
+  wisdom: "quoteWisdom",
+};
+
+const QUOTE_OPTIONS = QUOTE_SOURCES.map((value) => ({ value, label: QUOTE_LABELS[value] })).sort((left, right) =>
+  t(left.label).localeCompare(t(right.label), uiLocale(), { sensitivity: "base" }),
+);
 
 let {
   settings,
@@ -262,7 +267,7 @@ const searchMode = $derived(!settings.search.enabled ? "none" : (settings.search
 <fieldset>
   <legend>{t("quotes")}</legend>
   <div class="checks">
-    {#each QUOTE_SOURCES as source (source.value)}
+    {#each QUOTE_OPTIONS as source (source.value)}
       <label class="check">
         <input
           type="checkbox"

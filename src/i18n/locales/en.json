@@ -228,6 +228,7 @@
   "allowImageHosts": { "message": "Allow access to the image service." },
   "imageRequestFailed": { "message": "Image service request failed." },
   "imageNotUnderstood": { "message": "Image service response was not understood." },
+  "couldNotReadImage": { "message": "Could not read the image file." },
   "couldNotStoreImage": { "message": "Could not store the image." },
   "weatherAccessDenied": { "message": "Allow access to Open-Meteo to load weather." },
   "citySearchFailed": { "message": "City search failed." },

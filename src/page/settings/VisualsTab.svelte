@@ -55,6 +55,8 @@ let { settings, onchange }: { settings: Settings; onchange: SettingsChange } = $
 let iconError = $state<string | null>(null);
 /** Pending choice while a permission request runs; the saved setting is used once it settles. */
 let pendingIconSource = $state<IconSource | null>(null);
+/** Bumped by every choice so an older permission result cannot overwrite the newest one. */
+let iconRequest = 0;
 const iconSourceChoice = $derived(pendingIconSource ?? settings.iconSource);
 
 function setHorizontalAlignment(event: Event) {
@@ -91,15 +93,19 @@ function setSort(event: Event) {
 }
 
 async function setIconSource(source: IconSource) {
+  const token = ++iconRequest;
   pendingIconSource = source;
   iconError = null;
 
   if (source === "remote" && !(await requestIconAccess())) {
+    if (token !== iconRequest) return;
     pendingIconSource = null;
     iconError = t("iconAccessDenied");
     return;
   }
+  if (token !== iconRequest) return;
   if (source === "monogram") await releaseIconAccess();
+  if (token !== iconRequest) return;
   onchange({ ...settings, iconSource: source });
   pendingIconSource = null;
 }

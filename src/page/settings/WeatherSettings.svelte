@@ -21,6 +21,8 @@ let { settings, onchange }: { settings: Settings; onchange: SettingsChange } = $
 let city = $state("");
 let weatherError = $state<string | null>(null);
 let searching = $state(false);
+/** Bumped by every search and clear so an older result cannot overwrite the newest choice. */
+let searchToken = 0;
 
 function setWeather(patch: Partial<Settings["weather"]>, persist = true) {
   onchange({ ...settings, weather: { ...settings.weather, ...patch } }, persist);
@@ -29,14 +31,16 @@ function setWeather(patch: Partial<Settings["weather"]>, persist = true) {
 async function submitCity(event: SubmitEvent) {
   event.preventDefault();
   weatherError = null;
+  const token = ++searchToken;
   searching = true;
 
   try {
     if (!(await requestWeatherAccess())) {
-      weatherError = t("weatherAccessDenied");
+      if (token === searchToken) weatherError = t("weatherAccessDenied");
       return;
     }
     const place = await geocodeCity(city);
+    if (token !== searchToken) return;
     setWeather({
       latitude: place.latitude,
       longitude: place.longitude,
@@ -45,14 +49,17 @@ async function submitCity(event: SubmitEvent) {
     });
     city = "";
   } catch (error) {
+    if (token !== searchToken) return;
     logger.warn("weather", "city search failed", error);
     weatherError = error instanceof Error ? error.message : t("citySearchFailed");
   } finally {
-    searching = false;
+    if (token === searchToken) searching = false;
   }
 }
 
 function clearWeather() {
+  searchToken += 1;
+  searching = false;
   weatherError = null;
   city = "";
   setWeather({ latitude: undefined, longitude: undefined, place: undefined, cached: undefined });
@@ -90,6 +97,8 @@ function setWeatherLink(event: Event) {
   const link = httpsUrl(raw);
   if (!link) {
     weatherError = t("notHttpsUrl", [raw]);
+    // The stored link did not change, so Svelte leaves the invalid text in the field.
+    input.value = settings.weather.link ?? "";
     return;
   }
   input.value = link;
