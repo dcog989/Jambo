@@ -112,7 +112,9 @@ function drop(event: DragEvent) {
   // A group drop is placed by the card's half, so let it bubble to the card.
   if (actions.dragging?.type === "group") return;
   event.stopPropagation();
-  drag.drop(event, () => actions.dropOnLink(groupId, link.id));
+  const rect = row?.getBoundingClientRect();
+  const after = rect ? event.clientY > rect.top + rect.height / 2 : false;
+  drag.drop(event, () => actions.dropOnLink(groupId, link.id, after));
 }
 
 function markUsed(event: MouseEvent) {

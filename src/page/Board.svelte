@@ -107,10 +107,10 @@ function dropOnGroup(groupId: string, after: boolean) {
   dragging = null;
 }
 
-function dropOnLink(targetGroupId: string, targetLinkId: string) {
+function dropOnLink(targetGroupId: string, targetLinkId: string, after: boolean) {
   if (!dragging || dragging.id === targetLinkId) return;
 
-  const index = linkDropIndex(board, dragging.id, targetGroupId, targetLinkId);
+  const index = linkDropIndex(board, dragging.id, targetGroupId, targetLinkId, after);
   if (index === null) return;
   onchange(moveLink(board, dragging.id, targetGroupId, index));
   dragging = null;

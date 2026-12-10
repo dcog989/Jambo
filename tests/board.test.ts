@@ -105,14 +105,18 @@ describe("board operations", () => {
       ],
     });
 
-    const dropOn = (draggedId: string, targetLinkId: string) => {
-      const index = linkDropIndex(board, draggedId, "group-a", targetLinkId);
+    const dropOn = (draggedId: string, targetLinkId: string, after = false) => {
+      const index = linkDropIndex(board, draggedId, "group-a", targetLinkId, after);
       return index === null ? null : titles("group-a", moveLink(board, draggedId, "group-a", index));
     };
 
     expect(dropOn("a2", "a4")).toEqual(["A1", "A3", "A2", "A4"]);
     expect(dropOn("a4", "a2")).toEqual(["A1", "A4", "A2", "A3"]);
+    // The lower half of the row below moves a link down one place.
+    expect(dropOn("a2", "a3", true)).toEqual(["A1", "A3", "A2", "A4"]);
+    expect(dropOn("a4", "a1", true)).toEqual(["A1", "A4", "A2", "A3"]);
     expect(linkDropIndex(sample(), "a1", "group-b", "b1")).toBe(0);
+    expect(linkDropIndex(sample(), "a1", "group-b", "b1", true)).toBe(1);
     expect(linkDropIndex(board, "a1", "missing", "b1")).toBeNull();
   });
 

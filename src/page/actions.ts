@@ -17,7 +17,7 @@ export interface BoardActions {
   dragStart(item: DragItem): void;
   dragEnd(): void;
   dropGroup(clientX: number, clientY: number): void;
-  dropOnLink(groupId: string, linkId: string): void;
+  dropOnLink(groupId: string, linkId: string, after: boolean): void;
   renameGroup(groupId: string, name: string): void;
   removeGroup(groupId: string): void;
   moveGroup(groupId: string, delta: number): void;
