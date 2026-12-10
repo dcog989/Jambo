@@ -2,6 +2,7 @@ import { t } from "../i18n";
 import { type Board, defaultSettings, type Profiles, SCHEMA_VERSION, type Settings } from "../model/types";
 import { parseBoard, parseProfiles, parseSettings } from "../model/validate";
 import { isRecord } from "../model/value";
+import { logger } from "../platform/log";
 import type { StorageArea } from "./area";
 
 export const STORAGE_KEYS = {
@@ -13,6 +14,12 @@ export const STORAGE_KEYS = {
 } as const;
 
 const LOADED_KEYS: string[] = [STORAGE_KEYS.meta, STORAGE_KEYS.settings, STORAGE_KEYS.board];
+
+/**
+ * Firefox can reject the first storage.local read after start-up while it opens the
+ * IndexedDB behind it; retrying beats telling the user their data is unreadable.
+ */
+const READ_RETRY_DELAYS_MS = [250, 1000];
 
 export interface LoadedState {
   settings: Settings;
@@ -35,14 +42,16 @@ export async function loadState(area: StorageArea): Promise<LoadedState> {
 
   let stored: Record<string, unknown>;
   try {
-    stored = await area.get(LOADED_KEYS);
+    stored = await readStored(area);
   } catch (error) {
     blockedAreas.add(area);
+    logger.warn("storage", "could not read the stored data", error);
     return {
       settings: defaultSettings(),
       board: { groups: [] },
-      errors: [describe(error, "storage")],
-      boardFailed: true,
+      // Nothing was overwritten, so the fix is a reload, not a recovery download.
+      errors: [t("errorStorageUnavailable")],
+      boardFailed: false,
       firstRun: false,
     };
   }
@@ -166,7 +175,6 @@ async function keepUnreadableBoard(area: StorageArea, raw: unknown): Promise<voi
 }
 
 const READ_ERRORS = {
-  storage: ["errorStorageRead", "errorStorageUnreadable"],
   settings: ["errorSettingsRead", "errorSettingsUnreadable"],
   board: ["errorBoardRead", "errorBoardUnreadable"],
 } as const;
@@ -174,4 +182,19 @@ const READ_ERRORS = {
 function describe(error: unknown, part: keyof typeof READ_ERRORS): string {
   const [read, unreadable] = READ_ERRORS[part];
   return error instanceof Error ? t(read, [error.message]) : t(unreadable);
+}
+
+/** Reads the stored state, retrying a failure that only Firefox's start-up storage can explain. */
+async function readStored(area: StorageArea): Promise<Record<string, unknown>> {
+  const delays = [...READ_RETRY_DELAYS_MS];
+  for (;;) {
+    try {
+      return await area.get(LOADED_KEYS);
+    } catch (error) {
+      const delay = delays.shift();
+      if (delay === undefined) throw error;
+      logger.warn("storage", "retrying the stored data read", error);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
 }

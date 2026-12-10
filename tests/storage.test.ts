@@ -135,12 +135,12 @@ describe("storage", () => {
     expect((await area.get([STORAGE_KEYS.meta]))[STORAGE_KEYS.meta]).toEqual({ schema: SCHEMA_VERSION });
   });
 
-  it("blocks saves after a failed read", async () => {
+  it("blocks saves after a read keeps failing", async () => {
     class UnreadableStorage extends MemoryStorage {
       writes = 0;
 
       async get(): Promise<Record<string, unknown>> {
-        throw new Error("storage unavailable");
+        throw new Error("An unexpected error occurred");
       }
 
       async set(): Promise<void> {
@@ -153,9 +153,34 @@ describe("storage", () => {
     await expect(saveSettings(area, defaultSettings())).rejects.toThrow();
     await expect(saveState(area, defaultSettings(), emptyBoard())).rejects.toThrow();
 
-    expect(loaded.errors).toEqual(["stored data: storage unavailable"]);
-    expect(loaded.boardFailed).toBe(true);
+    expect(loaded.errors).toEqual(["stored data could not be read; reload the page"]);
+    // Nothing was overwritten, so no recovery copy is offered.
+    expect(loaded.boardFailed).toBe(false);
     expect(area.writes).toBe(0);
+  });
+
+  it("retries a transient read failure instead of blocking saves", async () => {
+    class FlakyStorage extends MemoryStorage {
+      reads = 0;
+
+      async get(keys: string[]): Promise<Record<string, unknown>> {
+        this.reads += 1;
+        if (this.reads === 1) throw new Error("An unexpected error occurred");
+        return super.get(keys);
+      }
+    }
+
+    const area = new FlakyStorage();
+    const settings = defaultSettings();
+    settings.iconSize = 4;
+    await saveSettings(area, settings);
+
+    const loaded = await loadState(area);
+
+    expect(loaded.errors).toEqual([]);
+    expect(loaded.boardFailed).toBe(false);
+    expect(loaded.settings.iconSize).toBe(4);
+    await expect(saveBoard(area, emptyBoard())).resolves.toBeUndefined();
   });
 
   it("writes the schema with a board save", async () => {
