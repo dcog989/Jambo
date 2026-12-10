@@ -10,6 +10,7 @@ let { settings, background }: { settings: ClockSettings; background: string } = 
 let now = $state(new Date());
 let lastHour = new Date().getHours();
 let flicker = $state(false);
+let flickerTimer: ReturnType<typeof setTimeout> | undefined;
 
 const NEON_FLICKER_MS = 1100;
 
@@ -137,14 +138,14 @@ $effect(() => {
   };
 });
 
-/** A neon sign sputters once as the hour rolls over. */
+/** A neon sign sputters once as the hour rolls over; the timer outlives the per-second re-run. */
 $effect(() => {
   const hour = now.getHours();
   if (hour === lastHour) return;
   lastHour = hour;
   flicker = true;
-  const timer = setTimeout(() => (flicker = false), NEON_FLICKER_MS);
-  return () => clearTimeout(timer);
+  clearTimeout(flickerTimer);
+  flickerTimer = setTimeout(() => (flicker = false), NEON_FLICKER_MS);
 });
 </script>
 
