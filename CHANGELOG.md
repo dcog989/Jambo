@@ -3,6 +3,22 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.8.0 - 2026-12-10
+#### Features
+- (**effects**) vary the snowflake shapes - (809d074) - dcog989
+#### Bug Fixes
+- (**bg**) keep the matrix frame between draws - (08f0d30) - dcog989
+- (**effects**) brighten the rain so it shows over wallpapers - (a1c2edb) - dcog989
+- (**scene**) thin out the mainly clear sky - (078b12a) - dcog989
+- (**settings**) show only saved profile buttons - (990a824) - dcog989
+- (**storage**) retry a start-up read failure instead of reporting unreadable data - (6287ad1) - dcog989
+#### Performance Improvements
+- (**clock**) composite the sweep hand in CSS - (c14140d) - dcog989
+#### Miscellaneous Chores
+- updates - (9efa9e2) - dcog989
+
+- - -
+
 ## v0.7.0 - 2026-12-09
 #### Features
 - (**background**) replace custom image URLs with daily image services - (202cb82) - dcog989
