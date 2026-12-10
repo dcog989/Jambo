@@ -7,6 +7,7 @@ import {
   type FolderOption,
   type ImportFolder,
   listFolders,
+  PATH_SEPARATOR,
 } from "../import/bookmarks";
 import { readBookmarks, releaseBookmarkAccess, requestBookmarkAccess } from "../platform/browser";
 import { logger } from "../platform/log";
@@ -53,6 +54,16 @@ function toggleFolder(id: string) {
   selectedIds = selectedIds.includes(id) ? selectedIds.filter((value) => value !== id) : [...selectedIds, id];
 }
 
+/** A folder inside a ticked one is imported with it, so its own tick cannot change the outcome. */
+function coveredBy(folder: FolderOption): boolean {
+  return folders.some(
+    (parent) =>
+      parent.id !== folder.id &&
+      selectedIds.includes(parent.id) &&
+      folder.path.startsWith(`${parent.path}${PATH_SEPARATOR}`),
+  );
+}
+
 async function importFolders(ids: string[]) {
   if (!tree) return;
   error = null;
@@ -89,8 +100,14 @@ function importSelected() {
   {#if tree && folders.length > 0}
     <div class="folders" role="group" aria-label={t("importBookmarks")} tabindex="-1" bind:this={foldersElement}>
       {#each folders as folder (folder.id)}
+        {@const covered = coveredBy(folder)}
         <label class="check">
-          <input type="checkbox" checked={selectedIds.includes(folder.id)} onchange={() => toggleFolder(folder.id)}>
+          <input
+            type="checkbox"
+            checked={covered || selectedIds.includes(folder.id)}
+            disabled={covered}
+            onchange={() => toggleFolder(folder.id)}
+          >
           <span>{folder.path}</span>
           <span class="count">{folder.links}</span>
         </label>
