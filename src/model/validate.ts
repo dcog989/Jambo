@@ -91,13 +91,13 @@ export function parseSettings(raw: unknown): Settings {
     iconSource: raw.iconSource === "remote" || raw.iconSource === "duckduckgo" ? "remote" : "monogram",
     debugLog: raw.debugLog === true,
     reveal: {
-      groups: revealValue(reveal.groups),
-      clock: revealValue(reveal.clock),
-      weather: revealValue(reveal.weather),
-      settings: revealValue(reveal.settings),
-      settingsPanel: revealValue(reveal.settingsPanel),
-      quote: revealValue(reveal.quote),
-      search: revealValue(reveal.search),
+      groups: clamp(reveal.groups, 0, 1, 1),
+      clock: clamp(reveal.clock, 0, 1, 1),
+      weather: clamp(reveal.weather, 0, 1, 1),
+      settings: clamp(reveal.settings, 0, 1, 1),
+      settingsPanel: clamp(reveal.settingsPanel, 0, 1, 1),
+      quote: clamp(reveal.quote, 0, 1, 1),
+      search: clamp(reveal.search, 0, 1, 1),
     },
     background: parseBackground(raw.background, defaults.background),
     effect: parseEffect(raw.effect),
@@ -137,7 +137,7 @@ function customIcon(value: unknown): string | undefined {
   return new Blob([svg]).size <= ICON_SVG_MAX_BYTES ? svg : undefined;
 }
 
-export function parseGroup(raw: unknown): Group {
+function parseGroup(raw: unknown): Group {
   if (!isRecord(raw)) throw new InvalidDataError(t("errorGroupObject"));
   if (raw.links !== undefined && !Array.isArray(raw.links)) {
     throw new InvalidDataError(t("errorGroupLinks"));
@@ -411,11 +411,6 @@ function parseSearch(value: unknown, fallback: SearchSettings): SearchSettings {
     ...(engine ? { engine } : {}),
     size: clamp(value.size, WIDGET_SIZE_MIN, WIDGET_SIZE_MAX, fallback.size),
   };
-}
-
-function revealValue(value: unknown): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return 1;
-  return Math.min(1, Math.max(0, value));
 }
 
 function clamp(value: unknown, min: number, max: number, fallback: number): number {

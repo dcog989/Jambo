@@ -280,10 +280,6 @@ export interface Backup {
   board: Board;
 }
 
-export function defaultQuoteSettings(): QuoteSettings {
-  return { sources: [] };
-}
-
 /** Warm near-black, so the default page's dust fairies read well. */
 export const DEFAULT_UI_COLOR = "#2a1815";
 export const DEFAULT_ACCENT = "#fc7e00";
@@ -317,7 +313,7 @@ export function defaultSettings(): Settings {
       wind: "strong",
       windUnit: "auto",
     },
-    quote: defaultQuoteSettings(),
+    quote: { sources: [] },
     search: { enabled: false, size: 1 },
   };
 }
