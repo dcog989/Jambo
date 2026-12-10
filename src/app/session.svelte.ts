@@ -485,6 +485,8 @@ export class Session {
     this.settings = defaultSettings();
     this.profiles = {};
     this.restoreAccess = false;
+    this.restoreIcons = false;
+    this.notice = null;
     this.wallpaperSample = null;
     setLoggingEnabled(false);
     resetUsage();
