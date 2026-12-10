@@ -8,7 +8,7 @@ import {
   type ImportFolder,
   listFolders,
 } from "../import/bookmarks";
-import { readBookmarks, requestBookmarkAccess } from "../platform/browser";
+import { readBookmarks, releaseBookmarkAccess, requestBookmarkAccess } from "../platform/browser";
 import { logger } from "../platform/log";
 
 let { onimport }: { onimport: (folders: ImportFolder[]) => Promise<string> } = $props();
@@ -41,6 +41,8 @@ async function loadFolders() {
     error = t("couldNotReadBookmarks");
   } finally {
     loading = false;
+    // The tree is in memory, so the one-off access does not outlive the read.
+    await releaseBookmarkAccess();
     // The load button is replaced by the list; keep keyboard focus in the panel.
     await tick();
     (foldersElement ?? loadButton)?.focus();

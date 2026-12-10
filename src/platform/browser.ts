@@ -175,6 +175,7 @@ export async function releaseAllAccess(): Promise<void> {
   } catch (error) {
     logger.warn("permissions", "could not release access", error);
   }
+  await releaseBookmarkAccess();
 }
 
 /** Requests consent to send link domains to remote icon services; must be called from a user gesture. */
@@ -232,4 +233,16 @@ export async function readBookmarks(): Promise<BookmarkNode[]> {
   const api = browserApi<BrowserApi>();
   if (!api?.bookmarks) return [];
   return api.bookmarks.getTree();
+}
+
+/** Drops the access the folder picker reads with, so the grant does not outlive the import. */
+export async function releaseBookmarkAccess(): Promise<void> {
+  const api = browserApi<BrowserApi>();
+  if (!api?.permissions) return;
+
+  try {
+    await api.permissions.remove({ permissions: ["bookmarks"] });
+  } catch (error) {
+    logger.warn("permissions", "could not release bookmark access", error);
+  }
 }
