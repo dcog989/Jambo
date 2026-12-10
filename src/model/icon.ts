@@ -12,14 +12,13 @@ const GITHUB_ICON = "https://github.githubassets.com/favicons/favicon-dark.svg";
 export interface LinkIcon {
   label: string;
   colour: string;
-  host?: string;
 }
 
 /** Local fallback for a link: a title initial, or a file extension for local files. */
 export function linkIcon(title: string, href: string): LinkIcon {
   const url = parseHref(href);
   const host = hostFrom(url);
-  return { label: labelFrom(title, url, host), colour: colourFrom(host ?? title), host };
+  return { label: labelFrom(title, url, host), colour: colourFrom(host ?? title) };
 }
 
 /** Remote favicon URL; Google products get their own icons instead of the Google "G". */

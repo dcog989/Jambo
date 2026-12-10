@@ -19,10 +19,9 @@ import {
 } from "../src/model/iconImage";
 
 describe("linkIcon", () => {
-  it("badges a site with its host label and keeps the bare host", () => {
+  it("badges a site with its host label", () => {
     const icon = linkIcon("Example", "https://www.example.com/docs");
     expect(icon.label).toBe("EX");
-    expect(icon.host).toBe("example.com");
   });
 
   it("keeps similar host names apart, first label only", () => {
@@ -49,13 +48,10 @@ describe("linkIcon", () => {
   it("badges local files with their extension", () => {
     const icon = linkIcon("Report", "file:///home/user/report.pdf");
     expect(icon.label).toBe("PDF");
-    expect(icon.host).toBeUndefined();
   });
 
-  it("falls back to a question mark and no host for an unreadable address", () => {
-    const icon = linkIcon("", "not a url");
-    expect(icon.label).toBe("?");
-    expect(icon.host).toBeUndefined();
+  it("falls back to a question mark for an unreadable address", () => {
+    expect(linkIcon("", "not a url").label).toBe("?");
   });
 
   it("derives a stable colour from the seed", () => {
