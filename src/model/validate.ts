@@ -356,7 +356,7 @@ function parseWeatherCache(value: unknown): WeatherCache | undefined {
   return compact({
     temperatureC: finiteNumber(value.temperatureC) ?? 0,
     code: intInRange(value.code, 0, 0, 999),
-    windKph,
+    windKph: windKph !== undefined && windKph >= 0 ? windKph : undefined,
     apparentC,
     uvIndex: uvIndex !== undefined && uvIndex >= 0 ? uvIndex : undefined,
     precipitationChance:

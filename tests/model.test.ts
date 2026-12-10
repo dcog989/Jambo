@@ -334,6 +334,7 @@ describe("parseSettings", () => {
         cached: {
           temperatureC: 5,
           code: 0,
+          windKph: -5,
           uvIndex: -1,
           precipitationChance: 120,
           windGustKph: -5,
@@ -341,6 +342,7 @@ describe("parseSettings", () => {
         },
       },
     });
+    expect(invalid.weather.cached?.windKph).toBeUndefined();
     expect(invalid.weather.cached?.uvIndex).toBeUndefined();
     expect(invalid.weather.cached?.precipitationChance).toBeUndefined();
     expect(invalid.weather.cached?.windGustKph).toBeUndefined();
