@@ -38,6 +38,9 @@ let {
   onreset: () => Promise<void>;
 } = $props();
 
+/** Only saved profiles get a button, so an untouched slot leaves no dead control on the page. */
+const savedProfiles = $derived(PROFILE_IDS.filter((id) => profiles[id] !== undefined));
+
 let dialog: HTMLDialogElement | undefined = $state();
 let trigger: HTMLButtonElement | undefined = $state();
 /** Today, refreshed on open so a panel left mounted overnight shows the right date. */
@@ -116,20 +119,21 @@ function onTabKeydown(event: KeyboardEvent) {
   ⚙
 </button>
 
-<div class="profiles reveal" role="group" aria-label={t("profiles")}>
-  {#each PROFILE_IDS as id (id)}
-    <button
-      type="button"
-      class="profile"
-      disabled={profiles[id] === undefined}
-      aria-label={t("profile", [String(id)])}
-      title={t("profile", [String(id)])}
-      onclick={() => onloadprofile(id)}
-    >
-      {id}
-    </button>
-  {/each}
-</div>
+{#if savedProfiles.length > 0}
+  <div class="profiles reveal" role="group" aria-label={t("profiles")}>
+    {#each savedProfiles as id (id)}
+      <button
+        type="button"
+        class="profile"
+        aria-label={t("profile", [String(id)])}
+        title={t("profile", [String(id)])}
+        onclick={() => onloadprofile(id)}
+      >
+        {id}
+      </button>
+    {/each}
+  </div>
+{/if}
 
 <dialog
   bind:this={dialog}
