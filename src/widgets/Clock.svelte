@@ -25,7 +25,7 @@ const sweepStart = $derived(now.getSeconds() + now.getMilliseconds() / 1000);
 const time = $derived(formatTime(now, settings));
 const words = $derived(formatTextTime(now));
 const date = $derived(settings.date !== "none" ? formatDate(now, settings.date) : "");
-const style = $derived(`--flicker-duration: ${NEON_FLICKER_MS}ms; ${widgetStyle(parseHex(background), 60)}`);
+const style = $derived(`--flicker-duration: ${NEON_FLICKER_MS}ms; ${widgetStyle(parseHex(background))}`);
 
 const LED_SEGMENTS = ["a", "b", "c", "d", "e", "f", "g"] as const;
 type LedSegment = (typeof LED_SEGMENTS)[number];

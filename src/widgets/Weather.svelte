@@ -45,7 +45,7 @@ let {
 
 let now = $state(new Date());
 
-const style = $derived(widgetStyle(parseHex(background), 60));
+const style = $derived(widgetStyle(parseHex(background)));
 const source = $derived(
   settings.latitude !== undefined && settings.longitude !== undefined
     ? `https://open-meteo.com/en/docs?latitude=${settings.latitude}&longitude=${settings.longitude}&timezone=auto`
@@ -401,7 +401,6 @@ $effect(() => {
 .weekday {
   min-width: 2.4em;
   text-align: right;
-  opacity: 0.8;
 }
 
 .range {
