@@ -140,7 +140,12 @@ async function display(record: WallpaperRecord, area: SampleRegion, cancelled: (
     logger.debug("background", "wallpaper sample failed", error);
     return null;
   });
-  if (cancelled() || !sample) return;
+  if (cancelled()) return;
+  if (!sample) {
+    // An unreadable picture must not keep the previous one's colours on the widgets.
+    onsample(null);
+    return;
+  }
   onsample(sample);
   rememberWallpaperSample(record.id, region, sample.widgets);
 }
