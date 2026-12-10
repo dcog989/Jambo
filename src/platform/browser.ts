@@ -113,16 +113,19 @@ function backgroundOrigins(background: Background): string[] {
 }
 
 /** Releases hosts the new settings and no saved profile still use. */
-export async function releaseUnusedAccess(previous: Settings, next: Settings, profiles: Profiles = {}): Promise<void> {
+export async function releaseUnusedAccess(
+  previous: Settings,
+  next: Settings,
+  profiles: Profiles = {},
+  previousProfiles: Profiles = {},
+): Promise<void> {
   const api = browserApi<BrowserApi>();
   if (!api?.permissions) return;
 
-  const keep = new Set(settingsOrigins(next));
-  for (const profile of Object.values(profiles)) {
-    if (!profile) continue;
-    for (const origin of settingsOrigins(profile)) keep.add(origin);
-  }
-  const origins = settingsOrigins(previous).filter((origin) => !keep.has(origin));
+  const keep = new Set([...settingsOrigins(next), ...profileOrigins(profiles)]);
+  const origins = [...new Set([...settingsOrigins(previous), ...profileOrigins(previousProfiles)])].filter(
+    (origin) => !keep.has(origin),
+  );
   if (origins.length === 0) return;
 
   try {
@@ -130,6 +133,11 @@ export async function releaseUnusedAccess(previous: Settings, next: Settings, pr
   } catch (error) {
     logger.warn("permissions", "could not release unused host access", error);
   }
+}
+
+/** Hosts every saved profile needs, including the ones a restore replaced. */
+function profileOrigins(profiles: Profiles): string[] {
+  return Object.values(profiles).flatMap((profile) => (profile ? settingsOrigins(profile) : []));
 }
 
 /** Revokes optional hosts and icon consent; used by Reset, which keeps no settings. */

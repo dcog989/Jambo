@@ -6,6 +6,7 @@ import { type ImportFolder, mergeImports } from "../import/bookmarks";
 import { possibleIconUrls } from "../model/icon";
 import { starterBoard, starterSettings } from "../model/starter";
 import {
+  type Background,
   type Backup,
   type Board,
   defaultSettings,
@@ -43,7 +44,7 @@ import {
   saveSettings,
   saveState,
 } from "../storage/state";
-import { clearWallpapers, deleteWallpaper } from "../storage/wallpapers";
+import { clearWallpapers, deleteWallpaper, unusedWallpaperKeys } from "../storage/wallpapers";
 
 interface ReplaceBoardOptions {
   /** Explicit replace/start/reset actions clear old messages; tab adoption keeps them. */
@@ -72,6 +73,8 @@ export class Session {
   private readonly storage = pageStorage();
   /** Icon URLs depend only on the links' hrefs, so a rename or reorder can skip the whole scan. */
   private prunedHrefs: string | null = null;
+  /** Another tab's profile write was adopted, so the late first read must not undo it. */
+  private profilesAdopted = false;
 
   constructor(theme: CachedTheme | null) {
     if (theme) this.settings = { ...defaultSettings(), uiColor: theme.uiColor };
@@ -111,7 +114,9 @@ export class Session {
 
       // Off the first-paint path: the profile read and icon cache are not needed to draw the board.
       try {
-        this.profiles = await loadProfiles(this.storage);
+        const profiles = await loadProfiles(this.storage);
+        // A write adopted while the read was in flight is newer than its result.
+        if (!this.profilesAdopted) this.profiles = profiles;
       } catch (error) {
         logger.warn("storage", "could not load profiles", error);
       }
@@ -170,6 +175,7 @@ export class Session {
 
     const profilesChange = changes[STORAGE_KEYS.profiles];
     if (profilesChange) {
+      this.profilesAdopted = true;
       this.profiles = profilesChange.newValue === undefined ? {} : parseProfiles(profilesChange.newValue);
     }
   }
@@ -256,19 +262,13 @@ export class Session {
     if (!persist) return;
     try {
       await saveSettings(this.storage, next);
-      await this.discardUnusedWallpapers(previous.background, next.background);
+      await this.discardUnusedWallpapers([previous.background]);
       await releaseUnusedAccess(previous, next, this.profiles);
     } catch (error) {
       this.addError(t("couldNotSaveSettings"));
       logger.error("storage", "save settings failed", error);
     }
   };
-
-  /** Wallpaper store keys a background keeps: local image ids or the cached daily picture. */
-  private wallpaperKeys(background: Settings["background"]): string[] {
-    if (background.type !== "image") return [];
-    return background.source === "local" ? background.imageIds : background.cached ? [background.cached.url] : [];
-  }
 
   /** Stores the current settings under a numbered profile. */
   saveProfile = async (id: ProfileId): Promise<boolean> => {
@@ -280,7 +280,7 @@ export class Session {
       this.profiles = next;
       // The replaced profile no longer keeps its own wallpapers or host access alive.
       if (previous) {
-        await this.discardUnusedWallpapers(previous.background, this.settings.background);
+        await this.discardUnusedWallpapers([previous.background]);
         await releaseUnusedAccess(previous, this.settings, next);
       }
       return true;
@@ -302,16 +302,15 @@ export class Session {
     await this.updateSettings(await this.settingsForDevice(profile));
   };
 
-  /** Deletes blobs the saved background and profiles no longer use; only after a successful save. */
-  private async discardUnusedWallpapers(previous: Settings["background"], next: Settings["background"]): Promise<void> {
-    const kept = new Set(this.wallpaperKeys(next));
-    for (const profile of Object.values(this.profiles)) {
-      if (!profile) continue;
-      for (const key of this.wallpaperKeys(profile.background)) kept.add(key);
-    }
-    const stale = this.wallpaperKeys(previous).filter((key) => !kept.has(key));
+  /** Deletes blobs no saved background uses any more; only after a successful save. */
+  private async discardUnusedWallpapers(candidates: Background[]): Promise<void> {
+    // Every profile can pin an image the current settings no longer show.
+    const keep = [
+      this.settings.background,
+      ...Object.values(this.profiles).flatMap((profile) => (profile ? [profile.background] : [])),
+    ];
     await Promise.all(
-      stale.map((key) =>
+      unusedWallpaperKeys(candidates, keep).map((key) =>
         deleteWallpaper(key).catch((error) => {
           logger.warn("wallpaper", "could not delete a replaced image", error);
         }),
@@ -415,6 +414,7 @@ export class Session {
 
   restoreBackup = async (backup: Backup, mode: RestoreMode, offerAccess = false): Promise<string> => {
     const previousSettings = this.settings;
+    const previousProfiles = this.profiles;
     this.restoreAccess = false;
     const merged = mode === "merge" ? mergeBoard(this.board, backup.board) : null;
     const nextBoard = merged?.board ?? backup.board;
@@ -440,8 +440,12 @@ export class Session {
       this.profiles = nextProfiles;
       setLoggingEnabled(nextSettings.debugLog);
       this.wallpaperSample = null;
-      await this.discardUnusedWallpapers(previousSettings.background, nextSettings.background);
-      await releaseUnusedAccess(previousSettings, nextSettings, nextProfiles);
+      // The replaced profiles take their images and host access with them.
+      await this.discardUnusedWallpapers([
+        previousSettings.background,
+        ...Object.values(previousProfiles).flatMap((profile) => (profile ? [profile.background] : [])),
+      ]);
+      await releaseUnusedAccess(previousSettings, nextSettings, nextProfiles, previousProfiles);
       // Firefox only prompts from a click, and the file picker's change event is not one.
       this.restoreAccess = offerAccess && (await this.needsIconConsent(backup.settings));
     }

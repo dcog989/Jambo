@@ -1,6 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { nextRotationDelay, wallpaperIndex } from "../src/bg/wallpaper";
 import { MAX_PERIOD_MINUTES, MIN_PERIOD_MINUTES, normalisePeriodMinutes } from "../src/model/period";
+import type { Background } from "../src/model/types";
+import { unusedWallpaperKeys } from "../src/storage/wallpapers";
 
 const PERIOD_MS = 60_000;
 
@@ -42,5 +44,28 @@ describe("nextRotationDelay", () => {
     expect(normalisePeriodMinutes(2)).toBe(MIN_PERIOD_MINUTES);
     expect(normalisePeriodMinutes(10.9)).toBe(10);
     expect(normalisePeriodMinutes(MAX_PERIOD_MINUTES + 1)).toBe(MAX_PERIOD_MINUTES);
+  });
+});
+
+describe("unusedWallpaperKeys", () => {
+  const local = (imageIds: string[]): Background => ({ type: "image", source: "local", imageIds, periodMinutes: 0 });
+  const daily = (url: string): Background => ({ type: "image", source: "bing", cached: { url, fetchedAt: 1 } });
+
+  it("deletes only the images the background stopped showing", () => {
+    expect(unusedWallpaperKeys([local(["a", "b"])], [local(["b"])])).toEqual(["a"]);
+  });
+
+  it("keeps an image a saved profile still shows", () => {
+    expect(unusedWallpaperKeys([local(["a", "b"])], [local(["b"]), local(["a"])])).toEqual([]);
+  });
+
+  it("deletes the cached picture a new day replaced", () => {
+    expect(unusedWallpaperKeys([daily("https://img.test/old")], [daily("https://img.test/new")])).toEqual([
+      "https://img.test/old",
+    ]);
+  });
+
+  it("ignores backgrounds with no stored image", () => {
+    expect(unusedWallpaperKeys([{ type: "none" }], [local(["a"])])).toEqual([]);
   });
 });
