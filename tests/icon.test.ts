@@ -41,6 +41,11 @@ describe("linkIcon", () => {
     expect(linkIcon("Router", "http://192.168.0.1").label).toBe("R");
   });
 
+  it("badges a host that starts with a digit", () => {
+    expect(linkIcon("Image board", "https://4chan.org").label).toBe("4C");
+    expect(linkIcon("News", "https://9to5google.com").label).toBe("9T");
+  });
+
   it("badges local files with their extension", () => {
     const icon = linkIcon("Report", "file:///home/user/report.pdf");
     expect(icon.label).toBe("PDF");
@@ -80,6 +85,21 @@ describe("icon services", () => {
 
   it("uses DuckDuckGo first for other sites", () => {
     expect(duckDuckGoIconUrl("example.com")).toBe("https://icons.duckduckgo.com/ip3/example.com.ico");
+  });
+
+  it("keeps local and private hosts off the icon services", () => {
+    expect(possibleIconUrls("http://192.168.1.1")).toEqual([
+      "http://192.168.1.1/favicon.svg",
+      "http://192.168.1.1/favicon.ico",
+    ]);
+    expect(possibleIconUrls("http://nas.home.lan")).toEqual([
+      "http://nas.home.lan/favicon.svg",
+      "http://nas.home.lan/favicon.ico",
+    ]);
+    expect(possibleIconUrls("http://localhost:3000")).toEqual([
+      "http://localhost:3000/favicon.svg",
+      "http://localhost:3000/favicon.ico",
+    ]);
   });
 
   it("lists every icon URL in fetch order for the page and cache pruning", () => {

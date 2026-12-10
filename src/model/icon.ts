@@ -3,6 +3,9 @@ const HOST_BADGE_LENGTH = 2;
 const GOOGLE_HOST = /(^|\.)google\.com$/;
 const GITHUB_HOST = /(^|\.)github\.com$/;
 const GOOGLE_EDITOR_SECTIONS = new Set(["document", "spreadsheets", "presentation", "forms", "drawings"]);
+// Names that only resolve on the local network, where a public icon service has nothing to find.
+const LOCAL_SUFFIXES = [".local", ".lan", ".home", ".internal", ".home.arpa"];
+const IPV4_HOST = /^\d{1,3}(?:\.\d{1,3}){3}$/;
 // GitHub serves a near-black mark by default; the dark variant is white.
 const GITHUB_ICON = "https://github.githubassets.com/favicons/favicon-dark.svg";
 
@@ -68,16 +71,14 @@ export function possibleIconUrls(href: string): string[] {
   if (!host) return [];
 
   const urls = new Set<string>();
-  if (isGitHubHost(host)) {
-    for (const icon of siteIconUrlsFor(host, url)) urls.add(icon);
-    return [...urls];
-  }
-  if (isGoogleHost(host)) {
-    urls.add(googleIconUrlFor(host, url));
-    urls.add(duckDuckGoIconUrl(host));
-  } else {
-    urls.add(duckDuckGoIconUrl(host));
-    urls.add(googleIconUrlFor(host, url));
+  if (!isGitHubHost(host) && !isLocalHost(host)) {
+    if (isGoogleHost(host)) {
+      urls.add(googleIconUrlFor(host, url));
+      urls.add(duckDuckGoIconUrl(host));
+    } else {
+      urls.add(duckDuckGoIconUrl(host));
+      urls.add(googleIconUrlFor(host, url));
+    }
   }
   for (const icon of siteIconUrlsFor(host, url)) urls.add(icon);
   return [...urls];
@@ -87,6 +88,11 @@ function hostFrom(url: URL | undefined): string | undefined {
   return url && (url.protocol === "http:" || url.protocol === "https:")
     ? url.hostname.replace(/^www\./, "")
     : undefined;
+}
+
+/** A host only the local machine or network can reach, so the icon services cannot know it. */
+function isLocalHost(host: string): boolean {
+  return !host.includes(".") || IPV4_HOST.test(host) || LOCAL_SUFFIXES.some((suffix) => host.endsWith(suffix));
 }
 
 function parseHref(href: string): URL | undefined {
@@ -119,8 +125,8 @@ function hostBadge(host: string, url: URL | undefined): string {
     return section.slice(0, MAX_BADGE_LENGTH - 1).toUpperCase();
   }
   const label = (host.split(".")[0] ?? "").replace(/[^a-z0-9]/gi, "");
-  // An IP address or a missing host has no word to badge, so the title initial wins.
-  if (!/[a-z]/i.test(label[0] ?? "")) return "";
+  // An IP address has no word to badge, so the title initial wins.
+  if (!/[a-z]/i.test(label)) return "";
   return label.slice(0, HOST_BADGE_LENGTH).toUpperCase();
 }
 
