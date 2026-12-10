@@ -7,7 +7,7 @@ import { onVisibilityChange } from "../platform/visibility";
 import { cachedWallpaperSample, rememberWallpaperSample } from "../storage/samples";
 import type { WallpaperRecord } from "../storage/wallpapers";
 import { getWallpaper, newestCached, putWallpaper } from "../storage/wallpapers";
-import { DAILY_REFRESH_MS, fetchDaily } from "./daily";
+import { DAILY_REFRESH_MS, DAILY_RETRY_MS, fetchDaily, nextDailyDelay } from "./daily";
 import { nextRotationDelay, wallpaperIndex } from "./wallpaper";
 
 /** Sets the wallpaper fade duration as well as the prune delay, so the two never drift. */
@@ -91,9 +91,15 @@ $effect(() => {
   const schedule = () => {
     clear();
     if (cancelled || document.visibilityState !== "visible") return;
-    const delay = daily ? dailyDelay(background.cached?.fetchedAt) : nextRotationDelay(Date.now(), period);
-    if (delay <= 0) return;
-    timer = setTimeout(() => (now = Date.now()), delay);
+    const delay = daily
+      ? nextDailyDelay(Date.now(), background.cached?.fetchedAt)
+      : nextRotationDelay(Date.now(), period);
+    if (delay > 0) {
+      timer = setTimeout(() => (now = Date.now()), delay);
+    } else if (daily) {
+      // A stale cache means the refresh failed or is still in flight, so retry on the shorter beat.
+      timer = setTimeout(() => (now = Date.now()), DAILY_RETRY_MS);
+    }
   };
 
   const stopVisibility = onVisibilityChange((visible) => {
@@ -204,12 +210,6 @@ function forget(url: string): void {
   URL.revokeObjectURL(url);
 }
 
-/** Waits out the polling interval from the last fetch, so refocusing does not postpone the next one. */
-function dailyDelay(fetchedAt: number | undefined): number {
-  if (fetchedAt === undefined) return DAILY_REFRESH_MS;
-  return Math.max(0, DAILY_REFRESH_MS - (Date.now() - fetchedAt));
-}
-
 async function resolve(background: Background, at: number, cancelled: () => boolean): Promise<Loaded | null> {
   if (background.type !== "image") return null;
   if (background.source === "local") {
@@ -248,6 +248,7 @@ async function loadDaily(background: DailyBackground, cancelled: () => boolean):
 
     if (previous && picture.url === previous.url) {
       const record = await getWallpaper(previous.url);
+      if (cancelled()) return null;
       if (record) {
         // The service still serves the same picture; only record that it was checked.
         onupdate({ ...background, cached: { ...picture, credit: picture.credit ?? previous.credit } });
@@ -257,6 +258,8 @@ async function loadDaily(background: DailyBackground, cancelled: () => boolean):
     const record = await download(picture.url);
     if (cancelled()) return null;
     await putWallpaper(record);
+    // A source switch made while the blob was written must not be undone by this refresh.
+    if (cancelled()) return null;
     // Persist only once the picture is stored, so a failed download keeps the previous image.
     onupdate({ ...background, cached: picture });
     return record;

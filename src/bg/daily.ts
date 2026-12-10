@@ -30,6 +30,16 @@ const HUBBLE_FEED = "https://esahubble.org/images/feed/";
 
 /** How often a service is polled. Pictures change on their own schedule, never per render. */
 export const DAILY_REFRESH_MS = 6 * 60 * 60 * 1000;
+/** A failed refresh is retried on this shorter beat, so one bad request does not stop the poll. */
+export const DAILY_RETRY_MS = 15 * 60 * 1000;
+/** Longest a feed or JSON request may run before it counts as failed. */
+const REQUEST_TIMEOUT_MS = 15_000;
+
+/** Waits out the polling interval from the last fetch, so refocusing does not postpone the next one. */
+export function nextDailyDelay(now: number, fetchedAt: number | undefined): number {
+  if (fetchedAt === undefined) return DAILY_REFRESH_MS;
+  return Math.max(0, DAILY_REFRESH_MS - (now - fetchedAt));
+}
 
 /** Wikimedia rotates at UTC midnight, so request its calendar day rather than the local one. */
 function utcPath(now: Date): string {
@@ -64,13 +74,13 @@ export async function fetchDaily(source: DailySource, key?: string, now = new Da
 }
 
 async function getJson(url: string): Promise<unknown> {
-  const response = await fetch(url, { cache: "no-cache" });
+  const response = await fetch(url, { cache: "no-cache", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
   if (!response.ok) throw new Error(t("imageRequestFailed"));
   return response.json();
 }
 
 async function getText(url: string): Promise<string> {
-  const response = await fetch(url, { cache: "no-cache" });
+  const response = await fetch(url, { cache: "no-cache", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
   if (!response.ok) throw new Error(t("imageRequestFailed"));
   return response.text();
 }

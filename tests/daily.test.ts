@@ -1,5 +1,14 @@
 import { describe, expect, it } from "bun:test";
-import { parseApod, parseBing, parseEarth, parseEpic, parseHubble, parseWikimedia } from "../src/bg/daily";
+import {
+  DAILY_REFRESH_MS,
+  nextDailyDelay,
+  parseApod,
+  parseBing,
+  parseEarth,
+  parseEpic,
+  parseHubble,
+  parseWikimedia,
+} from "../src/bg/daily";
 
 describe("parseBing", () => {
   it("builds the fixed rendition from the returned base", () => {
@@ -28,6 +37,18 @@ describe("parseApod", () => {
       thumbnail_url: "https://img.youtube.com/x.jpg",
     };
     expect(parseApod(data)).toBe("https://img.youtube.com/x.jpg");
+  });
+});
+
+describe("nextDailyDelay", () => {
+  it("waits a full interval when nothing has been fetched", () => {
+    expect(nextDailyDelay(1_000, undefined)).toBe(DAILY_REFRESH_MS);
+  });
+
+  it("counts from the last fetch, and reports a stale cache as due now", () => {
+    expect(nextDailyDelay(DAILY_REFRESH_MS - 60_000, 0)).toBe(60_000);
+    expect(nextDailyDelay(DAILY_REFRESH_MS, 0)).toBe(0);
+    expect(nextDailyDelay(DAILY_REFRESH_MS * 2, 0)).toBe(0);
   });
 });
 
