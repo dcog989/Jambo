@@ -41,6 +41,8 @@ export function serializeBackup(backup: Backup): string {
 export function mergeBoard(local: Board, incoming: Board): MergeResult {
   const groups = local.groups.map((group) => ({ ...group, links: [...group.links] }));
   const seenUrls = boardUrlKeys(local);
+  // Ids must stay unique across the whole board, so a collision in another group gets a new id.
+  const seenIds = new Set(local.groups.flatMap((group) => group.links.map((link) => link.id)));
 
   let added = 0;
   let skipped = 0;
@@ -48,24 +50,19 @@ export function mergeBoard(local: Board, incoming: Board): MergeResult {
   for (const source of incoming.groups) {
     const existing =
       groups.find((group) => group.id === source.id) ?? groups.find((group) => group.name === source.name);
-    const knownIds = new Set(existing?.links.map((link) => link.id) ?? []);
     const links: Link[] = [];
 
     for (const link of source.links) {
       const url = normaliseUrlOrNull(link.href);
-      if (!url) {
+      if (!url || seenUrls.has(url)) {
         skipped += 1;
         continue;
       }
 
-      if (knownIds.has(link.id) || seenUrls.has(url)) {
-        skipped += 1;
-        continue;
-      }
-
-      knownIds.add(link.id);
+      const id = seenIds.has(link.id) ? crypto.randomUUID() : link.id;
+      seenIds.add(id);
       seenUrls.add(url);
-      links.push({ ...link });
+      links.push({ ...link, id });
       added += 1;
     }
 

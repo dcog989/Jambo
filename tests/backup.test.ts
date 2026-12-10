@@ -89,6 +89,39 @@ describe("mergeBoard", () => {
     expect(result.skipped).toBe(0);
     expect(result.board.groups.map((group) => group.name)).toEqual(["Docs", "New"]);
   });
+
+  it("gives a link from another group a new id when the old one is taken", () => {
+    const board = parseBoard({
+      groups: [{ id: "c1", name: "Docs", links: [{ id: "l1", title: "Old", href: "https://old.test/" }] }],
+    });
+    const incoming = parseBoard({
+      groups: [{ id: "c2", name: "Elsewhere", links: [{ id: "l1", title: "Moved", href: "https://moved.test/" }] }],
+    });
+
+    const result = mergeBoard(board, incoming);
+    const ids = result.board.groups.flatMap((group) => group.links.map((link) => link.id));
+
+    expect(result.added).toBe(1);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(result.board.groups[1]?.links[0]).toMatchObject({ title: "Moved", href: "https://moved.test/" });
+  });
+
+  it("keeps a distinct link whose id matches one in the same group", () => {
+    const board = parseBoard({
+      groups: [{ id: "c1", name: "Docs", links: [{ id: "l1", title: "Edited", href: "https://edited.test/" }] }],
+    });
+    const incoming = parseBoard({
+      groups: [{ id: "c1", name: "Docs", links: [{ id: "l1", title: "Old", href: "https://old.test/" }] }],
+    });
+
+    const result = mergeBoard(board, incoming);
+    const links = result.board.groups[0]?.links ?? [];
+
+    expect(result.added).toBe(1);
+    expect(result.skipped).toBe(0);
+    expect(links).toHaveLength(2);
+    expect(new Set(links.map((link) => link.id)).size).toBe(2);
+  });
 });
 
 describe("restorableSettings", () => {
