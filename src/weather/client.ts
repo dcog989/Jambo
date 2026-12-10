@@ -17,7 +17,10 @@ export interface Place {
   place: string;
 }
 
-const defaultFetcher: Fetcher = (url) => fetch(url);
+/** Abandon a request that never answers, as the icon loader does. */
+const REQUEST_TIMEOUT_MS = 15_000;
+
+const defaultFetcher: Fetcher = (url) => fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
 
 /** Open-Meteo returns its own region names, so common country spellings need aliases. */
 const COUNTRY_ALIASES: Record<string, string[]> = {
@@ -333,5 +336,7 @@ function toTemperature(celsius: number, unit: TemperatureUnit): number {
 }
 
 function formatNumber(value: number, locale: string, maximumFractionDigits = 0): string {
-  return new Intl.NumberFormat(locale, { maximumFractionDigits }).format(value);
+  // A value that rounds to zero keeps its minus sign, which would show as "-0°C".
+  const roundsToZero = Math.abs(value) < 0.5 * 10 ** -maximumFractionDigits;
+  return new Intl.NumberFormat(locale, { maximumFractionDigits }).format(roundsToZero ? 0 : value);
 }

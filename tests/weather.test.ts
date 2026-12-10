@@ -262,6 +262,11 @@ describe("units", () => {
     expect(formatTemperature(0, "k", "en-GB")).toBe("273K");
   });
 
+  it("does not show a minus sign on a value that rounds to zero", () => {
+    expect(formatTemperature(-0.4, "c", "en-GB")).toBe("0°C");
+    expect(formatTemperatureShort(-17.79, "f", "en-GB")).toBe("0°");
+  });
+
   it("formats compact temperatures for the outlook", () => {
     expect(formatTemperatureShort(4.2, "c", "en-GB")).toBe("4°");
     expect(formatTemperatureShort(4.2, "f", "en-GB")).toBe("40°");
