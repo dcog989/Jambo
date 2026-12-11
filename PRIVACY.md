@@ -64,6 +64,8 @@ settings or browsing history, and none are sent to the developer.
 - `bookmarks` (optional) — requested only when you import bookmarks.
 - Host access to `https://*/*` (optional) — requested per feature, from your click, for weather,
   fetched icons and remote wallpapers. It is released when you switch the feature off.
+- File URL access to `file:///*` (optional) — lets local file links open; grant it from the
+  add-on’s permissions if you use them.
 
 ## Backup and restore
 
