@@ -3,6 +3,14 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.9.1 - 2026-12-11
+#### Bug Fixes
+- (**background**) decode local TIFF images with geotiff - (e120b5f) - dcog989
+#### Documentation
+- agents + readme.md refined, new screenshots - (dbc53c4) - dcog989
+
+- - -
+
 ## v0.9.0 - 2026-12-11
 #### Features
 - (**profiles**) increase saved profiles to four - (d9397b9) - dcog989
