@@ -36,7 +36,7 @@ let {
   onupdate,
 }: {
   settings: WeatherSettings;
-  background: string;
+  background: string | null;
   hour12: boolean;
   onupdate: (next: WeatherSettings) => void;
 } = $props();
@@ -45,7 +45,7 @@ let now = $state(new Date());
 /** Set by a failed request so the widget can say why it has no reading. */
 let failed = $state(false);
 
-const style = $derived(widgetStyle(parseHex(background)));
+const style = $derived(background ? widgetStyle(parseHex(background)) : "");
 const source = $derived(
   settings.latitude !== undefined && settings.longitude !== undefined
     ? `https://open-meteo.com/en/docs?latitude=${settings.latitude}&longitude=${settings.longitude}&timezone=auto`

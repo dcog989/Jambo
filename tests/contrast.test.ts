@@ -7,8 +7,9 @@ import {
   parseHex,
   readableAccent,
   readableForeground,
+  rgbCss,
 } from "../src/contrast/apca";
-import { uiTheme } from "../src/contrast/theme";
+import { uiTheme, uiThemeStyle } from "../src/contrast/theme";
 
 describe("apcaLc", () => {
   it("is positive for dark text on a light background", () => {
@@ -63,27 +64,72 @@ describe("readableAccent", () => {
     const result = readableAccent(parseHex("#000000"), surface);
     expect(Math.abs(apcaLc(result, surface))).toBeGreaterThanOrEqual(60);
   });
+
+  it("darkens a light accent on a light page", () => {
+    const surface = parseHex("#f5f5f5");
+    const result = readableAccent(parseHex("#ffff00"), surface);
+    expect(Math.abs(apcaLc(result, surface))).toBeGreaterThanOrEqual(60);
+    expect(result.r).toBeLessThan(parseHex("#ffff00").r);
+  });
 });
 
 describe("uiTheme", () => {
-  it("keeps the picked hue on every surface", () => {
+  it("uses the picked colour as the page background", () => {
+    expect(uiTheme("#ff0000").background).toEqual(parseHex("#ff0000"));
+    expect(uiTheme("#123abc").background).toEqual(parseHex("#123abc"));
+  });
+
+  it("keeps text readable on a dark page", () => {
+    const theme = uiTheme("#1b1b1b");
+    expect(theme.scheme).toBe("dark");
+    expect(Math.abs(apcaLc(theme.text, theme.background))).toBeGreaterThanOrEqual(90);
+    expect(Math.abs(apcaLc(theme.textMuted, theme.background))).toBeGreaterThanOrEqual(75);
+    expect(Math.abs(apcaLc(theme.textFaint, theme.background))).toBeGreaterThanOrEqual(35);
+    expect(Math.abs(apcaLc(theme.text, theme.surface))).toBeGreaterThanOrEqual(
+      Math.abs(apcaLc(theme.text, theme.background)),
+    );
+    expect(Math.abs(apcaLc(theme.text, theme.surfaceActive))).toBeLessThanOrEqual(
+      Math.abs(apcaLc(theme.text, theme.background)),
+    );
+  });
+
+  it("keeps text readable on a light page", () => {
+    const theme = uiTheme("#f5f5f5");
+    expect(theme.scheme).toBe("light");
+    expect(apcaLc(theme.text, theme.background)).toBeGreaterThanOrEqual(90);
+    expect(apcaLc(theme.textMuted, theme.background)).toBeGreaterThanOrEqual(75);
+    expect(Math.abs(apcaLc(theme.textFaint, theme.background))).toBeGreaterThanOrEqual(35);
+    expect(Math.abs(apcaLc(theme.text, theme.surface))).toBeGreaterThanOrEqual(
+      Math.abs(apcaLc(theme.text, theme.background)),
+    );
+    expect(Math.abs(apcaLc(theme.text, theme.surfaceActive))).toBeLessThanOrEqual(
+      Math.abs(apcaLc(theme.text, theme.background)),
+    );
+  });
+
+  it("keeps the picked hue on the surfaces", () => {
     const red = uiTheme("#ff0000");
     const blue = uiTheme("#0000ff");
 
-    expect(red.background.r).toBeGreaterThan(red.background.b);
-    expect(blue.background.b).toBeGreaterThan(blue.background.r);
-    expect(red.text.r).toBeGreaterThan(red.text.b);
-    expect(blue.text.b).toBeGreaterThan(blue.text.r);
+    expect(red.surface.r).toBeGreaterThan(red.surface.b);
+    expect(blue.surface.b).toBeGreaterThan(blue.surface.r);
   });
 
-  it("keeps surfaces dark and text readable at every hue", () => {
-    for (const hex of ["#1b1b1b", "#ff0000", "#00ff00", "#0000ff", "#ffff00", "#ff00ff"]) {
-      const theme = uiTheme(hex);
-      expect(Math.max(theme.background.r, theme.background.g, theme.background.b)).toBeLessThan(80);
-      expect(Math.abs(apcaLc(theme.text, theme.background))).toBeGreaterThanOrEqual(90);
-      expect(Math.abs(apcaLc(theme.textMuted, theme.background))).toBeGreaterThanOrEqual(75);
-      expect(Math.abs(apcaLc(theme.textFaint, theme.background))).toBeGreaterThanOrEqual(35);
-    }
+  it("keeps the hue on a mid-tone page that caps contrast", () => {
+    const theme = uiTheme("#cdab8f");
+    expect(theme.text.r).toBeGreaterThan(theme.text.b);
+    expect(theme.danger.r).toBeGreaterThan(theme.danger.b);
+  });
+
+  it("gives the strongest contrast it can on a mid-tone page", () => {
+    const theme = uiTheme("#808080");
+    expect(Math.abs(apcaLc(theme.text, theme.background))).toBeGreaterThan(30);
+  });
+
+  it("gives the shell the page text colour", () => {
+    const theme = uiTheme("#cdab8f");
+    expect(uiThemeStyle(theme)).toContain(`color: ${rgbCss(theme.text)};`);
+    expect(apcaLc(theme.text, theme.background)).toBeGreaterThan(0);
   });
 
   it("leaves a neutral pick neutral", () => {

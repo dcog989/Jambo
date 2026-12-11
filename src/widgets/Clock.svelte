@@ -5,7 +5,7 @@ import type { ClockSettings } from "../model/types";
 import { onVisibilityChange } from "../platform/visibility";
 import { clockAngles, formatDate, formatTextTime, formatTime } from "./format";
 
-let { settings, background }: { settings: ClockSettings; background: string } = $props();
+let { settings, background }: { settings: ClockSettings; background: string | null } = $props();
 
 let now = $state(new Date());
 let lastHour = new Date().getHours();
@@ -26,7 +26,9 @@ const sweepStart = $derived(now.getSeconds() + now.getMilliseconds() / 1000);
 const time = $derived(formatTime(now, settings));
 const words = $derived(formatTextTime(now));
 const date = $derived(settings.date !== "none" ? formatDate(now, settings.date) : "");
-const style = $derived(`--flicker-duration: ${NEON_FLICKER_MS}ms; ${widgetStyle(parseHex(background))}`);
+const style = $derived(
+  `--flicker-duration: ${NEON_FLICKER_MS}ms;${background ? ` ${widgetStyle(parseHex(background))}` : ""}`,
+);
 
 const LED_SEGMENTS = ["a", "b", "c", "d", "e", "f", "g"] as const;
 type LedSegment = (typeof LED_SEGMENTS)[number];

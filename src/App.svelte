@@ -39,9 +39,10 @@ let noHover = $state(hoverQuery.matches);
 
 const theme = $derived(uiTheme(settings.uiColor));
 const themeStyle = $derived(uiThemeStyle(theme));
-const widgetColour = $derived(wallpaperSample?.widgets ?? settings.uiColor);
+/** Widgets over a wallpaper take their contrast from the sample; on the page they inherit the theme text. */
+const widgetColour = $derived(wallpaperSample?.widgets ?? null);
 
-/** Mirrors the shell colour to localStorage so the next new tab paints it before settings load. */
+/** Mirrors the shell palette to localStorage so the next new tab paints it before settings load. */
 let rememberedTheme = initialTheme;
 $effect(() => {
   const next = { uiColor: settings.uiColor, background: rgbCss(theme.background) };
@@ -55,6 +56,7 @@ $effect(() => {
   const background = rgbCss(theme.background);
   document.documentElement.style.backgroundColor = background;
   document.body.style.backgroundColor = background;
+  document.documentElement.style.colorScheme = theme.scheme;
 });
 
 const currentCounts = $derived({

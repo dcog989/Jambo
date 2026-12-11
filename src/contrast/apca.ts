@@ -87,16 +87,18 @@ export function widgetStyle(background: Rgb, target = 75): string {
 }
 
 /**
- * Lightens the accent until it reaches the target over the dark surface.
- * The page is always dark, so blending towards white is the only direction needed.
+ * Moves the accent towards the far end of the page until it reaches the target.
+ * The direction follows the page, so a dark accent is lightened on a dark page
+ * and darkened on a light one.
  */
 export function readableAccent(accent: Rgb, background: Rgb, target = 60): Rgb {
+  const towards = Math.abs(apcaLc(WHITE, background)) >= Math.abs(apcaLc(BLACK, background)) ? WHITE : BLACK;
   for (let step = 0; step <= 20; step += 1) {
-    const candidate = step === 0 ? accent : blend(accent, WHITE, step * 0.05);
+    const candidate = step === 0 ? accent : blend(accent, towards, step * 0.05);
     if (Math.abs(apcaLc(candidate, background)) >= target) return candidate;
   }
 
-  return WHITE;
+  return towards;
 }
 
 /** Scrim declaration for text over a sampled background; empty when no scrim is needed. */

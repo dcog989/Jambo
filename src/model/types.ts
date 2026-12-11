@@ -228,7 +228,7 @@ export interface Settings {
   groupWidth: number;
   /** Accent colour for link text, focus rings and native controls. */
   accent: string;
-  /** Hue that drives every UI surface, border and text colour. */
+  /** Page background; every UI surface, border and text colour derives from it. */
   uiColor: string;
   iconSource: IconSource;
   debugLog: boolean;
