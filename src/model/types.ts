@@ -241,7 +241,7 @@ export interface Settings {
   search: SearchSettings;
 }
 
-export const PROFILE_IDS = [1, 2, 3] as const;
+export const PROFILE_IDS = [1, 2, 3, 4] as const;
 export type ProfileId = (typeof PROFILE_IDS)[number];
 /** Saved settings snapshots, one per numbered page button. */
 export type Profiles = Partial<Record<ProfileId, Settings>>;
