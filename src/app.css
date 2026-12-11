@@ -270,6 +270,24 @@ dialog::backdrop {
   backdrop-filter: blur(8px);
 }
 
+/* A form dialog anchored to the button that opened it. */
+.form-dialog {
+  position: fixed;
+  inset: auto;
+  top: anchor(top);
+  left: anchor(left);
+  margin: 0;
+  width: min(26rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  position-try-fallbacks: flip-block, flip-inline;
+}
+
+.form-dialog[open] {
+  display: grid;
+  gap: 0.5rem;
+}
+
 dialog h2 {
   margin: 0;
   font-size: 1.05rem;

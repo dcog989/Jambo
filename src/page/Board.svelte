@@ -18,7 +18,6 @@ import {
   updateLink,
 } from "./boardOps";
 import type { DragItem } from "./drag";
-import { focusOnMount } from "./focus";
 import GroupCard from "./GroupCard.svelte";
 
 let {
@@ -35,9 +34,8 @@ let {
 
 let dragging = $state<DragItem | null>(null);
 let newGroup = $state("");
-let addingGroup = $state(false);
-let addGroupPanel = $state<HTMLDivElement>();
-let addGroupToggle: HTMLButtonElement | undefined = $state();
+let addGroupDialog: HTMLDialogElement | undefined = $state();
+let addGroupInput: HTMLInputElement | undefined = $state();
 let boardElement: HTMLElement | undefined = $state();
 
 const view = $derived<LinkView>({
@@ -66,25 +64,6 @@ const actions: BoardActions = {
   importFolders: (folders) => onimport(folders),
 };
 
-$effect(() => {
-  const panel = addGroupPanel;
-  if (!addingGroup) return;
-
-  const closeOnPointerDown = (event: PointerEvent) => {
-    if (event.target instanceof Node && panel?.contains(event.target)) return;
-    addingGroup = false;
-  };
-  const closeOnEscape = (event: KeyboardEvent) => {
-    if (event.key === "Escape") closeNewGroup();
-  };
-  document.addEventListener("pointerdown", closeOnPointerDown);
-  document.addEventListener("keydown", closeOnEscape);
-  return () => {
-    document.removeEventListener("pointerdown", closeOnPointerDown);
-    document.removeEventListener("keydown", closeOnEscape);
-  };
-});
-
 function message(error: unknown): string {
   return error instanceof Error ? error.message : t("couldNotUpdateBoard");
 }
@@ -97,10 +76,23 @@ function addGroupFromForm(event: SubmitEvent) {
   closeNewGroup();
 }
 
-/** Escape, Cancel and Add return to the toggle that opened the panel; a click outside already moved focus. */
+function startAddGroup() {
+  addGroupDialog?.showModal();
+  addGroupInput?.select();
+}
+
 function closeNewGroup() {
-  addingGroup = false;
-  addGroupToggle?.focus();
+  addGroupDialog?.close();
+}
+
+/** The dialog is modal; a click on the backdrop outside its box closes it. */
+function closeAddGroupOnBackdrop(event: PointerEvent) {
+  const target = addGroupDialog;
+  if (!target || event.target !== target) return;
+  const rect = target.getBoundingClientRect();
+  const outside =
+    event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+  if (outside) target.close();
 }
 
 function dropOnGroup(groupId: string, after: boolean) {
@@ -211,38 +203,43 @@ $effect(() => {
   {#each board.groups as group (group.id)}
     <GroupCard {group} groups={board.groups} {view} {actions} />
   {/each}
-  <div class="new-group reveal" bind:this={addGroupPanel}>
-    {#if addingGroup}
-      <div class="new-group-panel">
-        <form class="new-group-form" onsubmit={addGroupFromForm}>
-          <input
-            use:focusOnMount
-            bind:value={newGroup}
-            placeholder={t("newGroup")}
-            aria-label={t("newGroup")}
-            autocomplete="off"
-          >
-          <button type="submit">{t("add")}</button>
-          <button type="button" aria-label={t("cancelNewGroup")} onclick={closeNewGroup}>×</button>
-        </form>
-        <div class="new-group-import">
-          <p class="import-title">{t("importBookmarks")}</p>
-          <BookmarkImport {onimport} />
-        </div>
-      </div>
-    {/if}
+  <div class="new-group reveal">
     <button
       class="add-group-toggle"
       type="button"
-      bind:this={addGroupToggle}
+      style="anchor-name: --add-group;"
       aria-label={t("newGroup")}
       title={t("newGroup")}
-      aria-expanded={addingGroup}
-      onclick={() => (addingGroup = !addingGroup)}
+      onclick={startAddGroup}
     >
       +
     </button>
   </div>
+
+  <dialog
+    class="form-dialog"
+    bind:this={addGroupDialog}
+    style="position-anchor: --add-group;"
+    aria-labelledby="add-group-title"
+    onpointerdown={closeAddGroupOnBackdrop}
+  >
+    <h2 id="add-group-title">{t("newGroup")}</h2>
+    <form class="new-group-form" onsubmit={addGroupFromForm}>
+      <input
+        bind:this={addGroupInput}
+        bind:value={newGroup}
+        placeholder={t("newGroup")}
+        aria-label={t("newGroup")}
+        autocomplete="off"
+      >
+      <button type="submit">{t("add")}</button>
+      <button type="button" aria-label={t("cancelNewGroup")} onclick={closeNewGroup}>×</button>
+    </form>
+    <div class="new-group-import">
+      <p class="import-title">{t("importBookmarks")}</p>
+      <BookmarkImport {onimport} />
+    </div>
+  </dialog>
 </main>
 
 <style>
@@ -274,20 +271,6 @@ $effect(() => {
   align-items: flex-start;
   gap: 0.5rem;
   --reveal: var(--reveal-groups, 1);
-}
-
-.new-group-panel {
-  display: grid;
-  gap: 0.75rem;
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 22rem;
-  padding: 0.5rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-large);
-  background: var(--surface);
-  /* Match the settings panel and menus, not the 16px page default. */
-  font-size: var(--font-ui);
 }
 
 .new-group-form {

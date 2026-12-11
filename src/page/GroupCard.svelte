@@ -24,38 +24,16 @@ let {
 
 let renaming = $state(false);
 let draftName = $state("");
-let addingLink = $state(false);
-let addLinkPanel = $state<HTMLDivElement>();
+let addLinkDialog: HTMLDialogElement | undefined = $state();
+let addTitleInput: HTMLInputElement | undefined = $state();
 let newTitle = $state("");
 let newHref = $state("");
 let addError = $state<string | null>(null);
 let nameButton: HTMLButtonElement | undefined = $state();
 
-$effect(() => {
-  const panel = addLinkPanel;
-  if (!addingLink) return;
-
-  const closeOnPointerDown = (event: PointerEvent) => {
-    if (event.target instanceof Node && panel?.contains(event.target)) return;
-    closeAddLink();
-  };
-  const closeOnEscape = (event: KeyboardEvent) => {
-    if (event.key === "Escape") void cancelAddLink();
-  };
-  document.addEventListener("pointerdown", closeOnPointerDown);
-  document.addEventListener("keydown", closeOnEscape);
-  return () => {
-    document.removeEventListener("pointerdown", closeOnPointerDown);
-    document.removeEventListener("keydown", closeOnEscape);
-  };
-});
-
 const links = $derived(visibleLinks(group, view.sort, usage));
 const iconColumns = $derived(
-  Math.min(
-    view.maxIconColumns,
-    Math.max(1, Math.ceil(Math.sqrt(links.length + (view.showIcons && !addingLink ? 1 : 0)))),
-  ),
+  Math.min(view.maxIconColumns, Math.max(1, Math.ceil(Math.sqrt(links.length + (view.showIcons ? 1 : 0))))),
 );
 
 function startRename() {
@@ -125,19 +103,26 @@ function drop(event: DragEvent) {
 
 function startAddLink() {
   addError = null;
-  addingLink = true;
+  addLinkDialog?.showModal();
+  addTitleInput?.select();
 }
 
-function closeAddLink() {
-  addingLink = false;
+function onAddLinkClose() {
   addError = null;
 }
 
-/** Escape and Cancel return to the toggle the form replaced; a click outside already moved focus. */
-async function cancelAddLink() {
-  closeAddLink();
-  await tick();
-  section?.querySelector<HTMLButtonElement>(".add-link-toggle")?.focus();
+function cancelAddLink() {
+  addLinkDialog?.close();
+}
+
+/** The dialog is modal; a click on the backdrop outside its box closes it, as in the settings panel. */
+function closeAddLinkOnBackdrop(event: PointerEvent) {
+  const target = addLinkDialog;
+  if (!target || event.target !== target) return;
+  const rect = target.getBoundingClientRect();
+  const outside =
+    event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+  if (outside) target.close();
 }
 
 function addLinkFromForm(event: SubmitEvent) {
@@ -162,6 +147,7 @@ function confirmRemove() {
     class="add-link-toggle"
     class:icon={view.showIcons}
     type="button"
+    style="anchor-name: --add-link-{group.id};"
     aria-label={t("addLinkTo", [group.name])}
     title={t("addLink")}
     onclick={startAddLink}
@@ -252,42 +238,50 @@ function confirmRemove() {
     {#each links as link (link.id)}
       <LinkItem {link} groupId={group.id} {groups} {view} {actions} />
     {/each}
-    {#if view.showIcons && !addingLink}
+    {#if view.showIcons}
       <li class="icon-slot">{@render addToggle()}</li>
     {/if}
   </ul>
 
-  {#if addingLink}
-    <div class="add-link-panel" bind:this={addLinkPanel}>
-      <form class="add-link" onsubmit={addLinkFromForm}>
-        <input
-          use:focusOnMount={{ select: true }}
-          bind:value={newTitle}
-          placeholder={t("titleLabel")}
-          aria-label={t("linkTitleLabel")}
-          autocomplete="off"
-        >
-        <input
-          bind:value={newHref}
-          placeholder={t("linkAddressPlaceholder")}
-          aria-label={t("linkAddressLabel")}
-          required
-          autocomplete="off"
-        >
-        <button type="submit" aria-label={t("addLinkTo", [group.name])}>{t("add")}</button>
-        <button type="button" aria-label={t("cancelNewLink")} onclick={cancelAddLink}>×</button>
-        {#if addError}
-          <p class="error" role="alert">{addError}</p>
-        {/if}
-      </form>
-      <div class="add-link-import">
-        <p class="import-title">{t("importBookmarks")}</p>
-        <BookmarkImport onimport={actions.importFolders} />
-      </div>
-    </div>
-  {:else if !view.showIcons}
+  {#if !view.showIcons}
     {@render addToggle()}
   {/if}
+
+  <dialog
+    class="form-dialog"
+    bind:this={addLinkDialog}
+    style="position-anchor: --add-link-{group.id};"
+    aria-labelledby="add-link-title-{group.id}"
+    onpointerdown={closeAddLinkOnBackdrop}
+    onclose={onAddLinkClose}
+  >
+    <h2 id="add-link-title-{group.id}">{t("addLinkTo", [group.name])}</h2>
+    <form class="add-link" onsubmit={addLinkFromForm}>
+      <input
+        bind:this={addTitleInput}
+        bind:value={newTitle}
+        placeholder={t("titleLabel")}
+        aria-label={t("linkTitleLabel")}
+        autocomplete="off"
+      >
+      <input
+        bind:value={newHref}
+        placeholder={t("linkAddressPlaceholder")}
+        aria-label={t("linkAddressLabel")}
+        required
+        autocomplete="off"
+      >
+      <button type="submit" aria-label={t("addLinkTo", [group.name])}>{t("add")}</button>
+      <button type="button" aria-label={t("cancelNewLink")} onclick={cancelAddLink}>×</button>
+      {#if addError}
+        <p class="error" role="alert">{addError}</p>
+      {/if}
+    </form>
+    <div class="add-link-import">
+      <p class="import-title">{t("importBookmarks")}</p>
+      <BookmarkImport onimport={actions.importFolders} />
+    </div>
+  </dialog>
 </section>
 
 <style>
@@ -307,7 +301,6 @@ function confirmRemove() {
 .group.icons {
   --icon-gap: 0.375rem;
   --card-min: 8.5rem;
-  --card-editing: 22rem;
   box-sizing: border-box;
   flex: none;
   width: max(
@@ -315,11 +308,6 @@ function confirmRemove() {
     calc(var(--card-cols) * var(--icon-size, 2rem) + (var(--card-cols) - 1) * var(--icon-gap) + 1.5rem + 2px)
   );
   max-width: 100%;
-}
-
-/* The add form needs room, not the icon row. */
-.group.icons:has(.add-link-panel) {
-  width: min(var(--card-editing), 100%);
 }
 
 .group::before {
@@ -433,20 +421,6 @@ header {
   margin-inline: auto;
 }
 
-.add-link-panel {
-  display: grid;
-  box-sizing: border-box;
-  gap: 0.5rem;
-  padding: 0.5rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-large);
-  /* Raised above the group card's surface so the form reads as its own panel. */
-  background: var(--surface-raised);
-  font-size: var(--font-ui);
-  opacity: var(--group-opacity);
-  transition: opacity var(--fade-duration) ease;
-}
-
 .add-link {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -522,7 +496,6 @@ header {
 @media (prefers-reduced-motion: reduce) {
   .group::before,
   header,
-  .add-link-panel,
   .add-link-toggle.icon {
     transition: none;
   }
