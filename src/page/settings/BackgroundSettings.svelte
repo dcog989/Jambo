@@ -6,7 +6,7 @@ import { requestDailyAccess } from "../../platform/browser";
 import { logger } from "../../platform/log";
 import { deleteWallpaper, putWallpaper } from "../../storage/wallpapers";
 
-const DEFAULT_SLIDESHOW_PERIOD_MINUTES = 60;
+const DEFAULT_SLIDESHOW_PERIOD_MINUTES = 20;
 
 let { settings, onchange }: { settings: Settings; onchange: (next: Settings, persist?: boolean) => void } = $props();
 
