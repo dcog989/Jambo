@@ -435,15 +435,26 @@ header {
 
 .add-link-panel {
   display: grid;
+  box-sizing: border-box;
   gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-large);
+  /* Raised above the group card's surface so the form reads as its own panel. */
+  background: var(--surface-raised);
+  font-size: var(--font-small);
   opacity: var(--group-opacity);
   transition: opacity var(--fade-duration) ease;
 }
 
 .add-link {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   gap: 0.375rem;
+}
+
+.add-link input {
+  min-width: 0;
 }
 
 .add-link input:first-child {
