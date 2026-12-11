@@ -490,39 +490,33 @@ header {
 
 .icon-slot {
   display: flex;
-  aspect-ratio: 1;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  height: 3rem;
 }
 
 .add-link-toggle.icon {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
   padding: 0;
-  border: 0;
-  border-radius: calc(var(--icon-size, 2rem) * 0.25);
-  background: var(--overlay);
-  font-size: calc(var(--icon-size, 2rem) * 0.625);
-  transition:
-    transform var(--hover-duration) ease,
-    opacity var(--fade-duration) ease;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: 1.75rem;
 }
 
 .add-link-toggle.icon:hover,
 .add-link-toggle.icon:focus-visible {
-  background: var(--overlay-active);
-  transform: scale(1.15);
+  border-color: var(--control-border-hover);
+  background: var(--surface-active);
 }
 
 .error {
   grid-column: 1 / -1;
-}
-
-@media (hover: none) {
-  /* The taller touch link cell (icon plus its edit row) must not stretch the square add tile. */
-  .icon-slot {
-    align-self: start;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
