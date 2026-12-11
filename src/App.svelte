@@ -180,6 +180,7 @@ onMount(() => session.start());
         {#if settings.search.enabled}
           <SearchBar
             settings={settings.search}
+            reveal={reveal(settings.reveal.search)}
             onchange={(search) => session.updateSettings({ ...settings, search })}
           />
         {/if}

@@ -6,11 +6,16 @@ import { loadEngines, runSearch, type SearchEngine } from "../search/engines";
 
 let {
   settings,
+  reveal,
   onchange,
 }: {
   settings: SearchSettings;
+  reveal: number;
   onchange: (next: SearchSettings) => void;
 } = $props();
+
+/** The floor `.reveal:hover, .reveal:focus-within` applies in app.css. */
+const FOCUS_REVEAL_FLOOR = 0.9;
 
 let engines = $state<SearchEngine[]>([]);
 let query = $state("");
@@ -35,6 +40,7 @@ function chooseEngine(event: Event) {
   const next = { ...settings };
   if (engine) next.engine = engine;
   else delete next.engine;
+  error = null;
   onchange(next);
 }
 
@@ -70,11 +76,12 @@ async function submit(event: SubmitEvent) {
       class="query"
       type="search"
       bind:value={query}
+      oninput={() => (error = null)}
       placeholder={t("searchPlaceholder")}
       aria-label={t("search")}
       autocomplete="off"
       spellcheck="false"
-      use:focusOnMount={{ skipInDialog: true }}
+      use:focusOnMount={{ skipInDialog: true, skip: reveal < FOCUS_REVEAL_FLOOR }}
     >
     <button type="submit" disabled={busy} aria-label={t("search")} title={t("search")}>
       <svg viewBox="0 0 16 16" aria-hidden="true">
