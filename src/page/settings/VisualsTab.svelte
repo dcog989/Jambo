@@ -15,7 +15,7 @@ import {
   type SortMode,
   type VerticalAlignment,
 } from "../../model/types";
-import { releaseIconAccess, requestIconAccess } from "../../platform/browser";
+import { requestIconAccess } from "../../platform/browser";
 import BackgroundSettings from "./BackgroundSettings.svelte";
 import { commitChange, type SettingsChange } from "./change";
 import Radio from "./Radio.svelte";
@@ -103,8 +103,6 @@ async function setIconSource(source: IconSource) {
     iconError = t("iconAccessDenied");
     return;
   }
-  if (token !== iconRequest) return;
-  if (source === "monogram") await releaseIconAccess();
   if (token !== iconRequest) return;
   onchange({ ...settings, iconSource: source });
   pendingIconSource = null;

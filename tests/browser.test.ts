@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { DAILY_ORIGINS } from "../src/bg/daily";
 import { defaultSettings } from "../src/model/types";
-import { releaseUnusedAccess, requestDailyAccess, requestSettingsAccess } from "../src/platform/browser";
+import {
+  releaseIconAccess,
+  releaseUnusedAccess,
+  releaseWeatherAccess,
+  requestDailyAccess,
+  requestSettingsAccess,
+} from "../src/platform/browser";
 
 interface PermissionRequest {
   origins?: string[];
@@ -83,6 +89,33 @@ describe("requestSettingsAccess", () => {
   it("reports a declined prompt", async () => {
     stubBrowser(async () => false);
     expect(await requestSettingsAccess(defaultSettings(), true)).toBe(false);
+  });
+});
+
+describe("releaseIconAccess", () => {
+  it("removes the browsing-activity consent and every icon host", async () => {
+    stubBrowser();
+    await releaseIconAccess();
+
+    expect(removals).toHaveLength(1);
+    expect(removals[0]?.data_collection).toEqual(["browsingActivity"]);
+    expect(removals[0]?.origins).toEqual(
+      expect.arrayContaining([
+        "https://icons.duckduckgo.com/*",
+        "https://www.google.com/*",
+        "https://*.gstatic.com/*",
+        "https://github.githubassets.com/*",
+      ]),
+    );
+  });
+});
+
+describe("releaseWeatherAccess", () => {
+  it("removes both Open-Meteo hosts", async () => {
+    stubBrowser();
+    await releaseWeatherAccess();
+
+    expect(removals).toEqual([{ origins: ["https://api.open-meteo.com/*", "https://geocoding-api.open-meteo.com/*"] }]);
   });
 });
 

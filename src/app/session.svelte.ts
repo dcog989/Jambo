@@ -277,6 +277,10 @@ export class Session {
       await saveSettings(this.storage, next);
       await this.discardUnusedWallpapers([previous.background]);
       await releaseUnusedAccess(previous, next, this.profiles);
+      // A newer change may already have switched remote icons back on.
+      if (previous.iconSource === "remote" && next.iconSource !== "remote" && this.settings.iconSource !== "remote") {
+        await releaseIconAccess();
+      }
     } catch (error) {
       this.addError(t("couldNotSaveSettings"));
       logger.error("storage", "save settings failed", error);

@@ -10,7 +10,7 @@ import {
   type WindUnit,
 } from "../../model/types";
 import { httpsUrl } from "../../model/url";
-import { requestWeatherAccess } from "../../platform/browser";
+import { releaseWeatherAccess, requestWeatherAccess } from "../../platform/browser";
 import { logger } from "../../platform/log";
 import { geocodeCity } from "../../weather/client";
 import { commitChange, type SettingsChange } from "./change";
@@ -52,6 +52,10 @@ async function submitCity(event: SubmitEvent) {
     if (token !== searchToken) return;
     logger.warn("weather", "city search failed", error);
     weatherError = error instanceof Error ? error.message : t("citySearchFailed");
+    // The prompt may have granted access for a place that was never saved.
+    if (settings.weather.latitude === undefined || settings.weather.longitude === undefined) {
+      await releaseWeatherAccess();
+    }
   } finally {
     if (token === searchToken) searching = false;
   }

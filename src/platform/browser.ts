@@ -72,6 +72,18 @@ export async function requestWeatherAccess(): Promise<boolean> {
   }
 }
 
+/** Drops weather access that a failed city search asked for but the settings never used. */
+export async function releaseWeatherAccess(): Promise<void> {
+  const api = browserApi<BrowserApi>();
+  if (!api?.permissions) return;
+
+  try {
+    await api.permissions.remove({ origins: WEATHER_ORIGINS });
+  } catch (error) {
+    logger.warn("permissions", "could not release weather access", error);
+  }
+}
+
 /** Requests access to a daily picture service, from the settings change that selects it. */
 export async function requestDailyAccess(source: DailySource): Promise<boolean> {
   const api = browserApi<BrowserApi>();
