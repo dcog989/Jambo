@@ -507,6 +507,13 @@ header {
   grid-column: 1 / -1;
 }
 
+@media (hover: none) {
+  /* The taller touch link cell (icon plus its edit row) must not stretch the square add tile. */
+  .icon-slot {
+    align-self: start;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .group::before,
   header,

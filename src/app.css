@@ -333,6 +333,15 @@ dialog h2 {
   background: var(--overlay-hover);
 }
 
+/* Desktop hit areas are 24px; a finger needs the larger target. */
+@media (pointer: coarse) {
+  .icon-button,
+  .menu-items button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fade-in {
     animation: none;

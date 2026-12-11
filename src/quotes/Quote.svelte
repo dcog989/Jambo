@@ -145,6 +145,14 @@ header {
   stroke-linejoin: round;
 }
 
+/* The desktop buttons are 24px; a finger needs the larger target. */
+@media (pointer: coarse) {
+  .steps button {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
 cite {
   font-size: 0.85rem;
   font-style: normal;

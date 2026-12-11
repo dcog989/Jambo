@@ -383,10 +383,38 @@ function markUsed(event: MouseEvent) {
   background: var(--surface-active);
 }
 
+/* A finger cannot hit a corner overlay without opening the link, so the edit button gets its own row. */
 @media (hover: none) {
   .actions {
     opacity: 1;
     pointer-events: auto;
+  }
+
+  .link.icons {
+    aspect-ratio: auto;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  .icon-link {
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .icons .actions {
+    position: static;
+  }
+
+  .icons .actions button {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-width: 0;
+    height: 2rem;
+    min-height: 2rem;
+    border-color: transparent;
+    border-radius: var(--radius-small);
+    background: transparent;
   }
 }
 
