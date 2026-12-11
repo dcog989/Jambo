@@ -337,10 +337,6 @@ function markUsed(event: MouseEvent) {
   z-index: var(--layer-popover);
 }
 
-.link.icons:hover {
-  background: transparent;
-}
-
 .icon-link {
   display: grid;
   flex: none;

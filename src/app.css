@@ -209,28 +209,6 @@ input[type="color"] {
   background: var(--control-surface);
 }
 
-input[type="file"] {
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-input[type="file"]::file-selector-button {
-  margin-right: 0.5rem;
-  padding: 0.25rem 0.5rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-small);
-  background: var(--control-surface);
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-}
-
-input[type="file"]::file-selector-button:hover {
-  border-color: var(--control-border-hover);
-  background: var(--surface-active);
-}
-
 /* A label wrapping a hidden file input: it wears the button surface but opens the native picker. */
 .file-action {
   position: relative;
