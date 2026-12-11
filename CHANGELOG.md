@@ -3,6 +3,28 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.8.2 - 2026-12-11
+#### Bug Fixes
+- (**clock**) clear the neon flicker after the hour changes - (59196e1) - dcog989
+- (**i18n**) correct icon revocation and restore wording - (8d07446) - dcog989
+- (**layout**) stack the bottom chrome before the search can cover the quote - (a6b0415) - dcog989
+- (**log**) clear startup entries and report removal failures - (23d5c0f) - dcog989
+- (**manifest**) request optional file URL access for local links - (1a24586) - dcog989
+- (**permissions**) release unused icon and weather access - (64635d6) - dcog989
+- (**quotes**) drop contextless entries and stray hyphens - (4c9ddef) - dcog989
+- (**quotes**) announce quote changes and expose clipped notes - (7756038) - dcog989
+- (**quotes**) keep working corpora when one fails to load - (14cb8cc) - dcog989
+- (**search**) respect reveal and cover the engine fallback - (29cdec6) - dcog989
+- (**touch**) keep the icon edit button out of the link and enlarge small targets - (05a7adb) - dcog989
+- (**weather**) time out requests and drop a rounded minus zero - (a91c0ae) - dcog989
+- (**weather**) refresh a missing reading and tidy the poll path - (9a23b63) - dcog989
+#### Refactoring
+- (**quotes**) move repeated corpus notes into the loader - (a16f444) - dcog989
+#### Miscellaneous Chores
+- (**css**) remove unused file-picker styles and a duplicate rule - (a0a6d2c) - dcog989
+
+- - -
+
 ## v0.8.1 - 2026-12-10
 #### Bug Fixes
 - (**background**) fall back to the theme colour when sampling fails - (c12a829) - dcog989
