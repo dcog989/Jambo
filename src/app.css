@@ -145,8 +145,9 @@ textarea {
     transform var(--hover-duration) ease;
 }
 
+/* A click focuses the clock but must not hold the hover zoom; only keyboard focus reveals it. */
 .widget:hover,
-.widget:focus-within {
+.widget:focus-visible {
   opacity: max(0.9, var(--reveal, 1));
   transform: scale(1.15);
 }

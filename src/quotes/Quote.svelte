@@ -48,7 +48,7 @@ function move(step: number) {
 </script>
 
 {#if quote}
-  <aside class="quote fade-in reveal" class:verse={quote.text.includes("\n")}>
+  <aside class="quote fade-in" class:verse={quote.text.includes("\n")}>
     <header>
       <cite>{quote.attribution}</cite>
       {#if quote.note}
@@ -97,14 +97,17 @@ function move(step: number) {
   border-radius: var(--radius-large);
   background: var(--surface);
   --reveal: var(--reveal-quote, 1);
+  opacity: var(--reveal);
   transform-origin: var(--quote-origin, left bottom);
   transition:
     opacity var(--fade-duration) ease,
     transform var(--hover-duration) ease;
 }
 
+/* A click on a step button focuses it but must not hold the hover state; only keyboard focus does. */
 .quote:hover,
-.quote:focus-within {
+.quote:has(:focus-visible) {
+  opacity: max(0.9, var(--reveal));
   transform: scale(1.15);
 }
 
