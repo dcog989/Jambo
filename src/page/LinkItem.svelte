@@ -446,8 +446,6 @@ form select {
 
 .edit-dialog {
   width: min(26rem, 92vw);
-  /* Match the settings panel and menus, not the 16px page default. */
-  font-size: var(--font-small);
 }
 
 .edit-dialog form {

@@ -302,8 +302,6 @@ async function saveProfile(id: ProfileId) {
 .confirm {
   box-sizing: border-box;
   width: min(30rem, calc(100vw - 4rem));
-  /* The dialog sits inside the panel now but keeps the page's body text size. */
-  font-size: 1rem;
 }
 
 .confirm[open] {

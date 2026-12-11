@@ -442,7 +442,7 @@ header {
   border-radius: var(--radius-large);
   /* Raised above the group card's surface so the form reads as its own panel. */
   background: var(--surface-raised);
-  font-size: var(--font-small);
+  font-size: var(--font-ui);
   opacity: var(--group-opacity);
   transition: opacity var(--fade-duration) ease;
 }

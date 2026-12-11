@@ -253,7 +253,7 @@ function onTabKeydown(event: KeyboardEvent) {
   border-radius: 50%;
   background: var(--surface);
   color: var(--text);
-  font-size: 0.85rem;
+  font-size: var(--font-ui);
 }
 
 .settings {
@@ -313,8 +313,6 @@ function onTabKeydown(event: KeyboardEvent) {
   align-content: start;
   gap: 0.9rem;
   padding: 1.25rem;
-  /* Match Firefox's menu text instead of the 16px page default. */
-  font-size: var(--font-small);
 }
 
 header {
