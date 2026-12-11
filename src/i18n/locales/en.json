@@ -7,7 +7,7 @@
   "couldNotSaveBoard": { "message": "Could not save groups and links." },
   "couldNotSaveSettings": { "message": "Could not save settings." },
   "couldNotSaveRestored": { "message": "Could not save the restored backup." },
-  "iconAccessRevoked": { "message": "DuckDuckGo icon access was revoked; showing monograms." },
+  "iconAccessRevoked": { "message": "Remote icon access was revoked; showing monograms." },
   "linkCount_one": { "message": "$1 link" },
   "linkCount_other": { "message": "$1 links" },
   "folderCount_one": { "message": "$1 folder" },
@@ -19,7 +19,7 @@
   "restoredGroups": { "message": "Restored $1." },
   "backupSummary": { "message": "Backup: $1, $2." },
   "replaceConfirm": {
-    "message": "Replace deletes the current $1 and $2 and restores the backup settings. Merge adds the backup groups and links and keeps your settings."
+    "message": "Replace deletes the current $1 and $2 and restores the backup settings. Merge adds the backup groups and links and keeps the current settings."
   },
   "onboardingHeading": { "message": "Welcome to Jambo homepage" },
   "startDefaultPage": { "message": "Start with default page" },
