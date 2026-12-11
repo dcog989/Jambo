@@ -3,6 +3,28 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.10.0 - 2026-12-11
+#### Features
+- (**profiles**) restore groups and links with a profile - (92e52ad) - dcog989
+#### Bug Fixes
+- (**board**) open the add forms in anchored dialogs - (7908a9d) - dcog989
+- (**clock**) stop a click from holding the hover zoom - (155c76c) - dcog989
+- (**permissions**) keep image service consent across provider switches - (f31adf1) - dcog989
+- (**settings**) let the gear reveal on hover after a pointer close - (33b4469) - dcog989
+#### Build system
+- (**vite**) drop the LERC and Zstd TIFF decoders from the bundle - (81a248b) - dcog989
+#### Refactoring
+- (**css**) rename --font-small to --font-ui - (f529f45) - dcog989
+#### Miscellaneous Chores
+- update screenshots, app description - (d206500) - dcog989
+#### Style
+- (**background**) default the slideshow period to 20 minutes - (d185b89) - dcog989
+- (**board**) size the icon-view add-link button like add-group - (7ec3bbd) - dcog989
+- (**board**) give the add-link form a panel surface - (477d8d9) - dcog989
+- (**settings**) space the icon size value from its unit - (785ed66) - dcog989
+
+- - -
+
 ## v0.9.1 - 2026-12-11
 #### Bug Fixes
 - (**background**) decode local TIFF images with geotiff - (e120b5f) - dcog989
