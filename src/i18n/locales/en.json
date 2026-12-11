@@ -1,7 +1,7 @@
 {
   "extensionName": { "message": "Jambo" },
   "extensionDescription": {
-    "message": "A feature-packed new tab page for Firefox - choose links, groups, clocks, weather, quotes, more. Low resource use."
+    "message": "A feature-rich homepage - custom links, groups, clocks, weather, quotes, images, UI colors and opacity."
   },
   "pageTitle": { "message": "Jambo homepage" },
   "couldNotSaveBoard": { "message": "Could not save groups and links." },

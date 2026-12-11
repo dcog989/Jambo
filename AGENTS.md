@@ -3,7 +3,7 @@
 ## Project Specifics
 
 - Name: Jambo
-- Description: A feature-packed new tab page for Firefox - choose links, groups, clocks, weather, quotes, more. Low resource use.
+- Description: A feature-rich homepage - custom links, groups, clocks, weather, quotes, images, UI colors and opacity.
 - Tech: TypeScript, Svelte 5, Vite 6, WebExtension MV3; Bun tests.
 
 ### Environment
