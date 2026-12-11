@@ -1,6 +1,6 @@
 # Jambo
 
-A feature-rich new tab page for Firefox - customise links, groups, clocks, detailed weather, quotes, images, UI opacity.
+A feature-rich homepage for Firefox - customise links, groups, clocks, weather, quotes, images, UI colors and opacity.
 
 ![screenshot 1](assets/screen-1.webp)
 ![screenshot 2](assets/screen-2.webp)
