@@ -11,6 +11,9 @@ import { DEFAULT_UI_COLOR } from "./src/model/types";
 const LOCALES_DIR = fileURLToPath(new URL("./src/i18n/locales", import.meta.url));
 const JSON_SUFFIX = ".json";
 
+// geotiff bundles a decoder per compression; wallpapers never use these two GIS codecs.
+const TIFF_CODEC_STUB = fileURLToPath(new URL("./src/platform/tiff-codec-stub.ts", import.meta.url));
+
 // The manifest lives with the source; Firefox needs it at the root of dist.
 function copyManifest(): Plugin {
   return {
@@ -54,4 +57,10 @@ function defaultUiColor(): Plugin {
 export default defineConfig({
   base: "./",
   plugins: [svelte(), copyManifest(), copyLocales(), defaultUiColor()],
+  resolve: {
+    alias: [
+      { find: /^lerc$/, replacement: TIFF_CODEC_STUB },
+      { find: /^zstddec(\/stream)?$/, replacement: TIFF_CODEC_STUB },
+    ],
+  },
 });

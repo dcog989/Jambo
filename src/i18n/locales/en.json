@@ -1,7 +1,7 @@
 {
   "extensionName": { "message": "Jambo" },
   "extensionDescription": {
-    "message": "A feature-rich homepage - custom links, groups, clocks, weather, quotes, images, UI colors and opacity."
+    "message": "A feature-rich browser homepage - custom links, groups, clocks, weather, quotes, images, UI colors and opacity."
   },
   "pageTitle": { "message": "Jambo homepage" },
   "couldNotSaveBoard": { "message": "Could not save groups and links." },

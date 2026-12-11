@@ -1,6 +1,6 @@
 # Jambo
 
-A feature-rich homepage - custom links, groups, clocks, weather, quotes, images, UI colors and opacity.
+A feature-rich browser homepage - custom links, groups, clocks, weather, quotes, images, UI colors and opacity.
 
 ![screenshot 1](assets/screen-1.webp)
 ![screenshot 2](assets/screen-2.webp)
