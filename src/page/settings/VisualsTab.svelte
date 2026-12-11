@@ -253,7 +253,7 @@ function revealSteps(value: number): number[] {
       oninput={setIconSize}
       onchange={commit}
     >
-    <output for="icon-size">{settings.iconSize}rem</output>
+    <output for="icon-size">{settings.iconSize} rem</output>
   </label>
   {#if iconError}
     <p class="error" role="alert">{iconError}</p>
