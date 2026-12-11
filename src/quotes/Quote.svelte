@@ -176,8 +176,8 @@ blockquote {
   white-space: pre-line;
 }
 
-/* The fixed chrome stacks below 1500px, where this panel no longer owns a corner. */
-@media (max-width: 1500px) {
+/* The fixed chrome stacks below 2000px, where a wide quote would reach the centred search. */
+@media (max-width: 2000px) {
   .quote {
     position: static;
     inset: auto;

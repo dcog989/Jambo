@@ -368,8 +368,8 @@ onMount(() => session.start());
   gap: 0.5rem;
 }
 
-/* Below this the fixed corners no longer clear the board; the blocks flow at the bottom and share a line while they fit. */
-@media (max-width: 1500px) {
+/* Below this the fixed corners no longer clear the board or keep the search clear of the quote; the blocks flow at the bottom and share a line while they fit. */
+@media (max-width: 2000px) {
   .chrome {
     position: fixed;
     right: var(--page-inset);

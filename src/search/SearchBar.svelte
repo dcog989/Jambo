@@ -187,8 +187,8 @@ button:hover:not(:disabled) {
   text-shadow: var(--text-shadow);
 }
 
-/* The fixed chrome stacks below 1500px, where this bar no longer owns the centre. */
-@media (max-width: 1500px) {
+/* The fixed chrome stacks below 2000px, where a wide quote would reach this bar. */
+@media (max-width: 2000px) {
   .search-bar {
     position: static;
     inset: auto;
