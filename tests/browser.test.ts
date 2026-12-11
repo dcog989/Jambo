@@ -138,7 +138,7 @@ describe("releaseUnusedAccess", () => {
     const replaced = defaultSettings();
     replaced.background = { type: "image", source: "bing" };
 
-    await releaseUnusedAccess(settings, settings, {}, { 1: replaced });
+    await releaseUnusedAccess(settings, settings, {}, { 1: { settings: replaced } });
 
     expect(removals).toEqual([]);
   });
@@ -150,7 +150,7 @@ describe("releaseUnusedAccess", () => {
     replaced.weather.latitude = 51.5;
     replaced.weather.longitude = -0.1;
 
-    await releaseUnusedAccess(settings, settings, {}, { 1: replaced });
+    await releaseUnusedAccess(settings, settings, {}, { 1: { settings: replaced } });
 
     expect(removals).toEqual([{ origins: ["https://api.open-meteo.com/*", "https://geocoding-api.open-meteo.com/*"] }]);
   });
@@ -162,7 +162,7 @@ describe("releaseUnusedAccess", () => {
     const replaced = defaultSettings();
     replaced.background = { type: "image", source: "bing" };
 
-    await releaseUnusedAccess(settings, settings, {}, { 1: replaced });
+    await releaseUnusedAccess(settings, settings, {}, { 1: { settings: replaced } });
 
     expect(removals).toEqual([]);
   });

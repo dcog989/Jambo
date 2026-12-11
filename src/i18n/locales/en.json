@@ -166,7 +166,7 @@
   "noBonjourrLinks": { "message": "No links found in that file." },
   "backup": { "message": "Backup/Restore" },
   "profiles": { "message": "Profiles" },
-  "saveCurrentSettingsTo": { "message": "Save current settings to" },
+  "saveCurrentSettingsTo": { "message": "Save current page to" },
   "savedProfile": { "message": "Saved to Profile $1." },
   "profile": { "message": "Profile $1" },
   "exportSettings": { "message": "Export settings" },

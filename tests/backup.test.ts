@@ -16,7 +16,7 @@ describe("backup file", () => {
     });
     const profile = defaultSettings();
     profile.clock.seconds = "sweep";
-    const profiles = { 2: profile };
+    const profiles = { 2: { settings: profile, board } };
     const text = serializeBackup(buildBackup(defaultSettings(), board, profiles));
     const restored = parseBackup(JSON.parse(text));
     expect(restored.board).toEqual(board);

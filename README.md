@@ -20,10 +20,9 @@ A feature-rich browser homepage - custom links, groups, clocks, weather, quotes,
 ### Look and feel
 
 - Plain colour, image or a day-and-night diorama background; images rotate automatically.
-- Control the opacity of all elements, paints at 90% on hover.
 - Ambient effects: dust, matrix, rain, snow or spotlights.
 - Multiple alignments for the link groups and other UI auto-aligns to suit.
-- Highly customizable opacity for all UI elements, revealed on hover.
+- Customizable opacity for all UI elements, revealed on hover.
 
 ### Clock and weather
 
@@ -38,28 +37,20 @@ A feature-rich browser homepage - custom links, groups, clocks, weather, quotes,
 
 ### Backup, profiles, privacy and extras
 
-- Save up to four settings profiles and switch between them from the page.
-- Backup settings and restore by merging or replacing; or full reset.
+- Save up to four page profiles and switch between them from the page.
+- Back up the page and restore by merging or replacing; or full reset.
 - Local-only: no account, no tracking, no remote code. See [PRIVACY.md](PRIVACY.md).
 - Translatable interface.
 
 ## Install
 
+### Firefox
+
 Install from [Add-ons for Firefox](https://addons.mozilla.org/en-US/firefox/addon/jambo/).
 
-To run the current source in a temporary Firefox profile:
+### Chrome
 
-```bash
-git clone https://github.com/dcog989/jambo.git
-cd jambo
-just init
-just run
-```
-
-`just run` builds the extension and opens it with a temporary profile; the add-on is removed when Firefox closes.
-
-> [!NOTE]
-> Jambo targets Firefox 153 or newer on desktop and Android. On desktop it sets the homepage and new tab. Firefox for Android has no homepage or new-tab override, so Jambo redirects a blank new tab to its page. Local file links also need file URL access granted in the add-on's permissions.
+Coming soon!
 
 ### Homepage (optional)
 
@@ -74,7 +65,25 @@ Jambo sets the homepage on desktop. If Firefox does not keep it, set it manually
 2. Add a link or import bookmark folders on the first-run panel.
 3. Use the top-right settings button for layout, backgrounds, clock, weather, quotes, backup and reset.
 
+> [!NOTE]
+> Jambo targets Firefox 153 or newer on desktop and Android. On desktop it sets the homepage and new tab. Firefox for Android has no homepage or new-tab override, so Jambo redirects a blank new tab to its page. Local file links also need file URL access granted in the add-on's permissions.
+
 ---
+
+## Project Structure
+
+- `.github/` — CI, tag-driven release and Dependabot
+- `.docs/` — local architecture and planning notes, not committed
+- `public/` — static extension files, including icons and the Android new-tab redirect
+- `scripts/` — setup and utility scripts
+- `src/` — source code
+  - `i18n/` — locale messages and translation helpers
+  - `model/`, `storage/` — schema, validation and persistence
+  - `page/`, `widgets/`, `quotes/`, `search/` — Svelte UI
+  - `backup/`, `import/` — JSON backup and bookmark import
+  - `bg/`, `scene/`, `contrast/`, `weather/`, `platform/` — supporting modules
+- `tests/` — unit tests
+- `assets/` — source artwork
 
 ## Development
 
@@ -95,15 +104,6 @@ UI strings live in `src/i18n/locales/en.json`. The build copies every locale fil
 
 #### Quick Start
 
-```bash
-git clone https://github.com/dcog989/jambo.git
-cd jambo
-just init      # install or lock dependencies
-just doctor    # report missing tools
-just setup     # install git hooks
-just check     # type check, lint, format check, tests, build and workflow lint
-```
-
 `just check` needs `bun`, `typos`, `shfmt`, `taplo`, `yamlfmt`, `actionlint` and `zizmor`; `just setup` also needs `lefthook`.
 
 Common recipes:
@@ -117,6 +117,19 @@ Common recipes:
 
 Upload the packaged zip to AMO with `dist/jambo-source.zip`; AMO signs it and returns the installable `.xpi`.
 
+#### Run from source
+
+To run the current source in a temporary Firefox profile:
+
+```bash
+git clone https://github.com/dcog989/jambo.git
+cd jambo
+just init
+just doctor    # report missing tools
+just setup     # install git hooks
+just run
+```
+
 ### Building from source
 
 The source archive holds every tracked file plus the lockfile, so a reviewer can rebuild the upload:
@@ -125,21 +138,6 @@ The source archive holds every tracked file plus the lockfile, so a reviewer can
 bun install --frozen-lockfile
 just package
 ```
-
-## Project Structure
-
-- `.github/` — CI, tag-driven release and Dependabot
-- `.docs/` — local architecture and planning notes, not committed
-- `public/` — static extension files, including icons and the Android new-tab redirect
-- `scripts/` — setup and utility scripts
-- `src/` — source code
-  - `i18n/` — locale messages and translation helpers
-  - `model/`, `storage/` — schema, validation and persistence
-  - `page/`, `widgets/`, `quotes/`, `search/` — Svelte UI
-  - `backup/`, `import/` — JSON backup and bookmark import
-  - `bg/`, `scene/`, `contrast/`, `weather/`, `platform/` — supporting modules
-- `tests/` — unit tests
-- `assets/` — source artwork
 
 ---
 

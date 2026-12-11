@@ -175,7 +175,7 @@ export async function releaseUnusedAccess(
 
 /** Hosts every saved profile needs, including the ones a restore replaced. */
 function profileOrigins(profiles: Profiles): string[] {
-  return Object.values(profiles).flatMap((profile) => (profile ? settingsOrigins(profile) : []));
+  return Object.values(profiles).flatMap((profile) => (profile ? settingsOrigins(profile.settings) : []));
 }
 
 /** Revokes optional hosts and icon consent; used by Reset, which keeps no settings. */

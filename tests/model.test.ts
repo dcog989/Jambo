@@ -443,12 +443,12 @@ describe("parseBackup", () => {
       app: "jambo",
       schema: SCHEMA_VERSION,
       settings: defaultSettings(),
-      profiles: { 1: profile },
+      profiles: { 1: { settings: profile, board } },
       board,
     });
     const older = parseBackup({ app: "jambo", schema: SCHEMA_VERSION, settings: defaultSettings(), board });
 
-    expect(backup.profiles).toEqual({ 1: profile });
+    expect(backup.profiles).toEqual({ 1: { settings: profile, board } });
     expect(older.profiles).toEqual({});
   });
 

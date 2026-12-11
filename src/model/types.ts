@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const HORIZONTAL_ALIGNMENTS = ["left", "centre", "right"] as const;
 export type HorizontalAlignment = (typeof HORIZONTAL_ALIGNMENTS)[number];
@@ -243,8 +243,15 @@ export interface Settings {
 
 export const PROFILE_IDS = [1, 2, 3, 4] as const;
 export type ProfileId = (typeof PROFILE_IDS)[number];
-/** Saved settings snapshots, one per numbered page button. */
-export type Profiles = Partial<Record<ProfileId, Settings>>;
+
+/** A saved page. `board` is absent in profiles saved before boards were kept. */
+export interface Profile {
+  settings: Settings;
+  board?: Board;
+}
+
+/** Saved page snapshots, one per numbered page button. */
+export type Profiles = Partial<Record<ProfileId, Profile>>;
 
 export interface Link {
   id: string;
@@ -275,7 +282,7 @@ export interface Backup {
   app: "jambo";
   schema: number;
   settings: Settings;
-  /** Saved settings snapshots; absent in files written before profiles were exported. */
+  /** Saved page snapshots; absent in files written before profiles were exported. */
   profiles: Profiles;
   board: Board;
 }

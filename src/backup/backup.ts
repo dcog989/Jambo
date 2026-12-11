@@ -24,7 +24,8 @@ export function buildBackup(settings: Settings, board: Board, profiles: Profiles
 /** True when these settings, or any saved profile, would load remote icons. */
 export function usesRemoteIconsIn(settings: Settings, profiles: Profiles): boolean {
   return (
-    settings.iconSource === "remote" || Object.values(profiles).some((profile) => profile?.iconSource === "remote")
+    settings.iconSource === "remote" ||
+    Object.values(profiles).some((profile) => profile?.settings.iconSource === "remote")
   );
 }
 

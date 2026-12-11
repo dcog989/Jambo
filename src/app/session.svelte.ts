@@ -292,19 +292,19 @@ export class Session {
     }
   };
 
-  /** Stores the current settings under a numbered profile. */
+  /** Stores the current page under a numbered profile. */
   saveProfile = async (id: ProfileId): Promise<boolean> => {
     const previous = this.profiles[id];
     const hadRemoteIcons = usesRemoteIconsIn(this.settings, this.profiles);
     const next: Profiles = { ...this.profiles };
-    next[id] = this.settings;
+    next[id] = { settings: this.settings, board: this.board };
     try {
       await saveProfiles(this.storage, next);
       this.profiles = next;
       // The replaced profile no longer keeps its own wallpapers or host access alive.
       if (previous) {
-        await this.discardUnusedWallpapers([previous.background]);
-        await releaseUnusedAccess(previous, this.settings, next);
+        await this.discardUnusedWallpapers([previous.settings.background]);
+        await releaseUnusedAccess(previous.settings, this.settings, next);
       }
       // The overwritten profile may have been the last one loading remote icons.
       if (hadRemoteIcons && !usesRemoteIconsIn(this.settings, next)) {
@@ -318,14 +318,44 @@ export class Session {
     }
   };
 
-  /** Applies a saved profile as the current settings, with the same device checks as a restore. */
+  /** Applies a saved profile, with the same device checks as a restore. */
   applyProfile = async (id: ProfileId): Promise<void> => {
     const profile = this.profiles[id];
     if (!profile) return;
 
     // The profile button's click is the gesture; ask once before any await loses it.
-    await requestSettingsAccess(profile, profile.iconSource === "remote");
-    await this.updateSettings(await this.settingsForDevice(profile));
+    await requestSettingsAccess(profile.settings, profile.settings.iconSource === "remote");
+    const next = await this.settingsForDevice(profile.settings);
+    // Profiles saved before boards were kept only restore their settings.
+    if (!profile.board) {
+      await this.updateSettings(next);
+      return;
+    }
+
+    const previous = this.settings;
+    try {
+      await saveState(this.storage, next, profile.board);
+    } catch (error) {
+      this.addError(t("couldNotSaveBoard"));
+      logger.error("storage", "apply profile failed", error);
+      return;
+    }
+
+    this.replaceBoard(profile.board);
+    this.firstRun = false;
+    this.settings = next;
+    setLoggingEnabled(next.debugLog);
+    const failedDeletes = await this.discardUnusedWallpapers([previous.background]);
+    if (failedDeletes > 0) this.addError(t("couldNotDeleteImage"));
+    await releaseUnusedAccess(previous, next, this.profiles);
+    // Keep consent while any saved profile still loads remote icons, or switching back re-prompts.
+    if (
+      this.settings.iconSource !== "remote" &&
+      usesRemoteIconsIn(previous, this.profiles) &&
+      !usesRemoteIconsIn(next, this.profiles)
+    ) {
+      await releaseIconAccess();
+    }
   };
 
   /** Deletes blobs no saved background uses any more; only after a successful save. Reports the failures. */
@@ -333,7 +363,7 @@ export class Session {
     // Every profile can pin an image the current settings no longer show.
     const keep = [
       this.settings.background,
-      ...Object.values(this.profiles).flatMap((profile) => (profile ? [profile.background] : [])),
+      ...Object.values(this.profiles).flatMap((profile) => (profile ? [profile.settings.background] : [])),
     ];
     const failures = await Promise.all(
       unusedWallpaperKeys(candidates, keep).map((key) =>
@@ -438,7 +468,11 @@ export class Session {
     const restored: Profiles = {};
     for (const id of PROFILE_IDS) {
       const profile = source[id];
-      if (profile) restored[id] = restorableSettings(profile);
+      if (!profile) continue;
+      restored[id] = {
+        settings: restorableSettings(profile.settings),
+        ...(profile.board ? { board: profile.board } : {}),
+      };
     }
     return restored;
   }
@@ -479,7 +513,7 @@ export class Session {
       // The replaced profiles take their images and host access with them.
       const failedDeletes = await this.discardUnusedWallpapers([
         previousSettings.background,
-        ...Object.values(previousProfiles).flatMap((profile) => (profile ? [profile.background] : [])),
+        ...Object.values(previousProfiles).flatMap((profile) => (profile ? [profile.settings.background] : [])),
       ]);
       if (failedDeletes > 0) this.addError(t("couldNotDeleteImage"));
       await releaseUnusedAccess(previousSettings, nextSettings, nextProfiles, previousProfiles);

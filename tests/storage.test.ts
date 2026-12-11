@@ -48,17 +48,19 @@ describe("storage", () => {
     expect(loaded.board).toEqual(board);
   });
 
-  it("saves and loads numbered profiles", async () => {
+  it("saves and loads numbered profiles with their boards", async () => {
     const area = new MemoryStorage();
     const one = defaultSettings();
     one.clock.seconds = "tick";
-    await saveProfiles(area, { 1: one, 3: defaultSettings() });
+    const board = emptyBoard();
+    await saveProfiles(area, { 1: { settings: one, board }, 3: { settings: defaultSettings() } });
 
     const profiles = await loadProfiles(area);
 
-    expect(profiles[1]?.clock.seconds).toBe("tick");
+    expect(profiles[1]?.settings.clock.seconds).toBe("tick");
+    expect(profiles[1]?.board).toEqual(board);
     expect(profiles[2]).toBeUndefined();
-    expect(profiles[3]).toEqual(defaultSettings());
+    expect(profiles[3]).toEqual({ settings: defaultSettings() });
   });
 
   it("saves restored profiles in the same write as the state", async () => {
@@ -66,19 +68,19 @@ describe("storage", () => {
     const profile = defaultSettings();
     profile.clock.seconds = "sweep";
 
-    await saveState(area, defaultSettings(), emptyBoard(), { 2: profile });
+    await saveState(area, defaultSettings(), emptyBoard(), { 2: { settings: profile } });
 
-    expect((await loadProfiles(area))[2]?.clock.seconds).toBe("sweep");
+    expect((await loadProfiles(area))[2]?.settings.clock.seconds).toBe("sweep");
   });
 
-  it("skips a profile that is not an object", async () => {
+  it("skips a profile that is not an object and upgrades a legacy settings snapshot", async () => {
     const area = new MemoryStorage();
     await area.set({ [STORAGE_KEYS.profiles]: { 1: "nope", 2: defaultSettings() } });
 
     const profiles = await loadProfiles(area);
 
     expect(profiles[1]).toBeUndefined();
-    expect(profiles[2]).toEqual(defaultSettings());
+    expect(profiles[2]).toEqual({ settings: defaultSettings() });
   });
 
   it("saves proxied state from the UI", async () => {

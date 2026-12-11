@@ -198,9 +198,26 @@ export function parseProfiles(value: unknown): Profiles {
   const profiles: Profiles = {};
   for (const id of PROFILE_IDS) {
     const entry = value[id];
-    if (isRecord(entry)) profiles[id] = parseSettings(entry);
+    if (!isRecord(entry)) continue;
+    // Profiles saved before schema 3 store the settings object itself and carry no board.
+    if (!isRecord(entry.settings)) {
+      profiles[id] = { settings: parseSettings(entry) };
+      continue;
+    }
+    const board = parseProfileBoard(entry.board);
+    profiles[id] = { settings: parseSettings(entry.settings), ...(board ? { board } : {}) };
   }
   return profiles;
+}
+
+/** A malformed board drops the board, keeping the profile's settings. */
+function parseProfileBoard(value: unknown): Board | undefined {
+  if (value === undefined) return undefined;
+  try {
+    return parseBoard(value);
+  } catch {
+    return undefined;
+  }
 }
 
 function parseAlignment(value: unknown): Alignment {
