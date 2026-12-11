@@ -120,7 +120,19 @@ describe("releaseWeatherAccess", () => {
 });
 
 describe("releaseUnusedAccess", () => {
-  it("releases a host only the replaced profile used", async () => {
+  it("keeps an image service host after switching providers", async () => {
+    stubBrowser();
+    const previous = defaultSettings();
+    previous.background = { type: "image", source: "bing" };
+    const next = defaultSettings();
+    next.background = { type: "image", source: "nasa" };
+
+    await releaseUnusedAccess(previous, next);
+
+    expect(removals).toEqual([]);
+  });
+
+  it("keeps an image service host only the replaced profile used", async () => {
     stubBrowser();
     const settings = defaultSettings();
     const replaced = defaultSettings();
@@ -128,7 +140,19 @@ describe("releaseUnusedAccess", () => {
 
     await releaseUnusedAccess(settings, settings, {}, { 1: replaced });
 
-    expect(removals).toEqual([{ origins: DAILY_ORIGINS.bing }]);
+    expect(removals).toEqual([]);
+  });
+
+  it("releases a weather host only the replaced profile used", async () => {
+    stubBrowser();
+    const settings = defaultSettings();
+    const replaced = defaultSettings();
+    replaced.weather.latitude = 51.5;
+    replaced.weather.longitude = -0.1;
+
+    await releaseUnusedAccess(settings, settings, {}, { 1: replaced });
+
+    expect(removals).toEqual([{ origins: ["https://api.open-meteo.com/*", "https://geocoding-api.open-meteo.com/*"] }]);
   });
 
   it("keeps a host the new settings still use", async () => {

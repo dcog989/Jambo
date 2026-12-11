@@ -40,6 +40,8 @@ const ICON_ORIGINS = [
   "https://github.githubassets.com/*",
 ];
 const ICON_DATA = "browsingActivity";
+/** Every image service host; a service stays granted once approved, so switching back never re-prompts. */
+const DAILY_ACCESS_ORIGINS = new Set(Object.values(DAILY_ORIGINS).flat());
 
 /** Firefox exposes `browser` in extension pages; `vite dev` has no extension API. */
 export function pageStorage(): StorageArea {
@@ -148,7 +150,7 @@ function backgroundOrigins(background: Background): string[] {
   return DAILY_ORIGINS[background.source];
 }
 
-/** Releases hosts the new settings and no saved profile still use. */
+/** Releases weather hosts the new settings and no saved profile still use; image service consent lasts until Reset. */
 export async function releaseUnusedAccess(
   previous: Settings,
   next: Settings,
@@ -160,7 +162,7 @@ export async function releaseUnusedAccess(
 
   const keep = new Set([...settingsOrigins(next), ...profileOrigins(profiles)]);
   const origins = [...new Set([...settingsOrigins(previous), ...profileOrigins(previousProfiles)])].filter(
-    (origin) => !keep.has(origin),
+    (origin) => !keep.has(origin) && !DAILY_ACCESS_ORIGINS.has(origin),
   );
   if (origins.length === 0) return;
 

@@ -35,7 +35,7 @@
 - Settings change: `src/model/types.ts` → `src/model/validate.ts` → `src/page/settings/<Tab>.svelte` → `src/i18n/locales/en.json`.
 - New widget: `src/widgets/<Name>.svelte` → `src/App.svelte` → `src/model/types.ts`, `src/model/validate.ts`, `src/i18n/locales/en.json`.
 - Saved profiles: `PROFILE_IDS` in `src/model/types.ts` → `src/app/session.svelte.ts` → `src/page/settings/DataTab.svelte` and `src/page/SettingsPanel.svelte`.
-- Optional permissions are device-wide: keep consent while any active or saved profile uses it, and release it only when none do.
+- Optional permissions are device-wide: keep consent while any active or saved profile uses it; an image service stays granted once approved, until Reset.
 - Follow these only if they apply.
 
 ### File System Access
