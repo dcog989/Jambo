@@ -277,8 +277,13 @@ export class Session {
       await saveSettings(this.storage, next);
       await this.discardUnusedWallpapers([previous.background]);
       await releaseUnusedAccess(previous, next, this.profiles);
+      // Keep consent while any saved profile still loads remote icons, or switching back re-prompts.
       // A newer change may already have switched remote icons back on.
-      if (previous.iconSource === "remote" && next.iconSource !== "remote" && this.settings.iconSource !== "remote") {
+      if (
+        this.settings.iconSource !== "remote" &&
+        usesRemoteIconsIn(previous, this.profiles) &&
+        !usesRemoteIconsIn(next, this.profiles)
+      ) {
         await releaseIconAccess();
       }
     } catch (error) {
@@ -290,6 +295,7 @@ export class Session {
   /** Stores the current settings under a numbered profile. */
   saveProfile = async (id: ProfileId): Promise<boolean> => {
     const previous = this.profiles[id];
+    const hadRemoteIcons = usesRemoteIconsIn(this.settings, this.profiles);
     const next: Profiles = { ...this.profiles };
     next[id] = this.settings;
     try {
@@ -299,6 +305,10 @@ export class Session {
       if (previous) {
         await this.discardUnusedWallpapers([previous.background]);
         await releaseUnusedAccess(previous, this.settings, next);
+      }
+      // The overwritten profile may have been the last one loading remote icons.
+      if (hadRemoteIcons && !usesRemoteIconsIn(this.settings, next)) {
+        await releaseIconAccess();
       }
       return true;
     } catch (error) {
