@@ -15,6 +15,8 @@
 ### Key Files
 
 - `src/main.ts` — entry point
+- `src/app/session.svelte.ts` — board, settings and profile lifecycle, permissions
+- `src/model/types.ts` — schema, defaults and `PROFILE_IDS`
 - `src/storage/state.ts` — persisted board, settings and schema version
 - `src/manifest.json` — extension manifest
 - `tests/` — Bun unit tests
@@ -32,6 +34,8 @@
 
 - Settings change: `src/model/types.ts` → `src/model/validate.ts` → `src/page/settings/<Tab>.svelte` → `src/i18n/locales/en.json`.
 - New widget: `src/widgets/<Name>.svelte` → `src/App.svelte` → `src/model/types.ts`, `src/model/validate.ts`, `src/i18n/locales/en.json`.
+- Saved profiles: `PROFILE_IDS` in `src/model/types.ts` → `src/app/session.svelte.ts` → `src/page/settings/DataTab.svelte` and `src/page/SettingsPanel.svelte`.
+- Optional permissions are device-wide: keep consent while any active or saved profile uses it, and release it only when none do.
 - Follow these only if they apply.
 
 ### File System Access

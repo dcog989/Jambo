@@ -1,8 +1,12 @@
 # Jambo
 
-A feature-packed new tab page for Firefox - choose links, groups, clocks, weather, quotes, more. Low resource use.
+A feature-rich new tab page for Firefox - customise links, groups, clocks, detailed weather, quotes, images, UI opacity.
 
-![Jambo screenshot 1](assets/screen-1.webp)
+![screenshot 1](assets/screen-1.webp)
+![screenshot 2](assets/screen-2.webp)
+![screenshot 3](assets/screen-3.webp)
+![screenshot 4](assets/screen-4.webp)
+![screenshot 5](assets/screen-5.webp)
 
 ## Features
 
@@ -16,24 +20,26 @@ A feature-packed new tab page for Firefox - choose links, groups, clocks, weathe
 ### Look and feel
 
 - Plain colour, image or a day-and-night diorama background; images rotate automatically.
+- Control the opacity of all elements, paints at 90% on hover.
 - Ambient effects: dust, matrix, rain, snow or spotlights.
-- Nine board alignments for the groups and the dock.
+- Multiple alignments for the link groups and other UI auto-aligns to suit.
 - Highly customizable opacity for all UI elements, revealed on hover.
 
 ### Clock and weather
 
 - Analog, digital or spoken-text clock, or none, with adjustable size.
 - 12/24-hour time, various date formats, ticking or sweeping seconds.
-- Current weather with conditions and wind, sunrise and sunset, in °C, °F or K.
+- Current and forecast weather with detailed conditions, sunrise and sunset, moonrise and moonset.
 
 ### Search and quotes
 
 - Optional search bar using Firefox's own search engines.
 - Optional quotes from included public-domain sources.
 
-### Backup, privacy and extras
+### Backup, profiles, privacy and extras
 
-- Backup settings; restore by merging or replacing; full reset.
+- Save up to four settings profiles and switch between them from the page.
+- Backup settings and restore by merging or replacing; or full reset.
 - Local-only: no account, no tracking, no remote code. See [PRIVACY.md](PRIVACY.md).
 - Translatable interface.
 
@@ -103,7 +109,7 @@ just check     # type check, lint, format check, tests, build and workflow lint
 Common recipes:
 
 - `just typecheck` — check TypeScript and Svelte component types.
-- `just dev` — Vite preview without extension APIs.
+- `just dev` — Vite dev server without extension APIs.
 - `just icons` — regenerate the PNG icons from `assets/logo.svg`.
 - `just run` — build and load a temporary add-on in Firefox.
 - `just package` — write `dist/jambo-<version>.zip` and the AMO source archive `dist/jambo-source.zip`.
