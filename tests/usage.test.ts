@@ -27,7 +27,10 @@ stored.set(
   }),
 );
 
-const { pruneUsage, recordUse, resetUsage, usage } = await import("../src/model/usage.svelte");
+// Bun shares one module cache across test files, so whichever file is read first may have
+// loaded the store before the fixture exists. The query gives this file its own instance.
+const loadFresh = (specifier: string) => import(specifier) as Promise<typeof import("../src/model/usage.svelte")>;
+const { pruneUsage, recordUse, resetUsage, usage } = await loadFresh("../src/model/usage.svelte?usage-test");
 
 describe("usage", () => {
   it("keeps valid entries and drops corrupt ones", () => {
