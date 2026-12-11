@@ -1,5 +1,26 @@
-import { describe, expect, it } from "bun:test";
-import { logger, readLog, redactLogText, setLoggingEnabled } from "../src/platform/log";
+import { afterEach, describe, expect, it } from "bun:test";
+import { clearLog, logger, readLog, redactLogText, setLoggingEnabled } from "../src/platform/log";
+
+function stubLogStorage(remove?: (keys: string[]) => Promise<void>): Record<string, unknown> {
+  const data: Record<string, unknown> = {};
+  const local = {
+    get: async (keys: string[]) => Object.fromEntries(keys.filter((key) => key in data).map((key) => [key, data[key]])),
+    set: async (items: Record<string, unknown>) => {
+      Object.assign(data, items);
+    },
+    remove:
+      remove ??
+      (async (keys: string[]) => {
+        for (const key of keys) delete data[key];
+      }),
+  };
+  (globalThis as { browser?: unknown }).browser = { storage: { local } };
+  return data;
+}
+
+afterEach(() => {
+  delete (globalThis as { browser?: unknown }).browser;
+});
 
 describe("redactLogText", () => {
   it("removes URLs", () => {
@@ -27,6 +48,36 @@ describe("logger", () => {
         message: "store failed",
         detail: "Error: boom",
       });
+    } finally {
+      setLoggingEnabled(false);
+    }
+  });
+});
+
+describe("clearLog", () => {
+  it("removes the stored entries", async () => {
+    const data = stubLogStorage();
+    setLoggingEnabled(true);
+    try {
+      logger.info("test", "stored");
+      expect(await readLog()).toHaveLength(1);
+
+      await clearLog();
+
+      expect(data.log).toBeUndefined();
+      expect(await readLog()).toEqual([]);
+    } finally {
+      setLoggingEnabled(false);
+    }
+  });
+
+  it("reports a failed removal", async () => {
+    stubLogStorage(async () => {
+      throw new Error("boom");
+    });
+    setLoggingEnabled(true);
+    try {
+      await expect(clearLog()).rejects.toThrow("boom");
     } finally {
       setLoggingEnabled(false);
     }

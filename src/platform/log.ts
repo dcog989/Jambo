@@ -75,10 +75,11 @@ export async function readLog(): Promise<LogEntry[]> {
 
 export async function clearLog(): Promise<void> {
   memory = [];
+  startup = [];
   const store = storage();
   if (!store) return;
 
-  pending = pending.then(() => store.remove([LOG_STORAGE_KEY])).catch(() => {});
+  pending = pending.catch(() => {}).then(() => store.remove([LOG_STORAGE_KEY]));
   await pending;
 }
 
@@ -112,6 +113,7 @@ function append(entries: LogEntry[]): void {
   }
 
   pending = pending
+    .catch(() => {})
     .then(async () => {
       const values = await store.get([LOG_STORAGE_KEY]);
       const all = [...readEntries(values[LOG_STORAGE_KEY]), ...entries].slice(-MAX_ENTRIES);

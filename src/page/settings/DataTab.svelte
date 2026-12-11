@@ -43,6 +43,7 @@ let resetting = $state(false);
 let resetMessage = $state<string | null>(null);
 let resetError = $state<string | null>(null);
 let logStatus = $state<string | null>(null);
+let logError = $state<string | null>(null);
 let profileMessage = $state<string | null>(null);
 
 const pendingLinks = $derived(pendingBackup?.board.groups.reduce((total, group) => total + group.links.length, 0) ?? 0);
@@ -64,6 +65,7 @@ function toggleDebugLog(event: Event) {
 
 async function exportLog() {
   logStatus = null;
+  logError = null;
 
   try {
     const entries = await readLog();
@@ -82,8 +84,15 @@ async function exportLog() {
 
 async function clearLogEntries() {
   logStatus = null;
-  await clearLog();
-  logStatus = t("logCleared");
+  logError = null;
+
+  try {
+    await clearLog();
+    logStatus = t("logCleared");
+  } catch (error) {
+    logger.warn("diagnostics", "could not clear the log", error);
+    logError = t("couldNotClearLog");
+  }
 }
 
 function exportBackup() {
@@ -170,6 +179,7 @@ async function reset() {
   backupMessage = null;
   backupError = null;
   logStatus = null;
+  logError = null;
   profileMessage = null;
   pendingBackup = null;
   try {
@@ -202,6 +212,9 @@ async function saveProfile(id: ProfileId) {
   <p class="hint">{t("logHint")}</p>
   {#if logStatus}
     <p class="hint" role="status">{logStatus}</p>
+  {/if}
+  {#if logError}
+    <p class="error" role="alert">{logError}</p>
   {/if}
 </fieldset>
 

@@ -191,6 +191,7 @@
   "logExported": { "message": "Log downloaded." },
   "logCleared": { "message": "Log cleared." },
   "couldNotExportLog": { "message": "Could not export the log." },
+  "couldNotClearLog": { "message": "Could not clear the log." },
   "reset": { "message": "Reset" },
   "resetJambo": { "message": "Reset Jambo" },
   "resetHint": {
