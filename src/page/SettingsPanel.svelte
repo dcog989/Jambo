@@ -221,8 +221,9 @@ function onTabKeydown(event: KeyboardEvent) {
   --reveal: var(--reveal-settings, 1);
 }
 
-/* Returning focus to the gear after a mouse close must not hold it at full opacity. */
-.trigger:focus-within {
+/* Returning focus to the gear after a mouse close must not hold it at full opacity,
+   but hover still has to lift it, so the pin yields while the pointer is over the gear. */
+.trigger:focus-within:not(:hover) {
   opacity: var(--reveal);
 }
 
