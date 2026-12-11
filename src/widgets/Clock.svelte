@@ -246,7 +246,8 @@ $effect(() => {
   font-family: "Tilt Neon";
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
+  /* No late swap: the fallback's metrics would move the digits up out of the date. */
+  font-display: optional;
   src: url("/fonts/tilt-neon-latin.woff2") format("woff2");
 }
 
@@ -264,6 +265,9 @@ $effect(() => {
   font-weight: 300;
   letter-spacing: 0.02em;
   line-height: 1.1;
+  /* End on the baseline: a late font swap can move the digits within the line box, not the gap. */
+  text-box-trim: trim-end;
+  text-box-edge: cap alphabetic;
 }
 
 .words {
@@ -281,6 +285,8 @@ $effect(() => {
   isolation: isolate;
   display: flex;
   align-items: baseline;
+  /* A flex container ignores text-align, so the digits must be pushed to the right edge. */
+  justify-content: flex-end;
   color: color-mix(in srgb, var(--accent) 30%, #fff);
   font-family: "Tilt Neon", "Monoton", "Trebuchet MS", "Segoe UI", ui-rounded, sans-serif;
   font-weight: 400;
@@ -422,6 +428,16 @@ $effect(() => {
 
 .date {
   font-size: 0.9em;
+}
+
+/* The time's trimmed end sits on its baseline, so this margin is the whole visible gap. */
+.time + .date {
+  margin-top: 0.55em;
+}
+
+/* Neon is a flex container and cannot trim its end edge, so it keeps a smaller gap. */
+.neon + .date {
+  margin-top: 0.2em;
 }
 
 .analog {
