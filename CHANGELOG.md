@@ -3,6 +3,18 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.9.0 - 2026-12-11
+#### Features
+- (**profiles**) increase saved profiles to four - (d9397b9) - dcog989
+- (**theme**) derive the palette from the UI colour - (8bcfdab) - dcog989
+#### Bug Fixes
+- (**clock**) anchor the date gap to the time baseline - (7d2d5cf) - dcog989
+- (**permissions**) keep icon consent across profile switches - (ff29228) - dcog989
+#### Style
+- (**board**) double the gap between groups - (1a773ec) - dcog989
+
+- - -
+
 ## v0.8.2 - 2026-12-11
 #### Bug Fixes
 - (**clock**) clear the neon flicker after the hour changes - (59196e1) - dcog989
