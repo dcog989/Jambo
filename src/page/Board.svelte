@@ -252,7 +252,7 @@ $effect(() => {
   max-width: 100%;
   grid-template-columns: repeat(auto-fit, minmax(260px, var(--board-track-max, 1fr)));
   align-items: start;
-  gap: 1rem;
+  gap: 2rem;
 }
 
 /* Icon cards size themselves to their icons, so a grid would leave their tracks empty. */
