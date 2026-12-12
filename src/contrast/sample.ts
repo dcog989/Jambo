@@ -1,3 +1,4 @@
+import type { WallpaperEffects } from "../model/types";
 import type { Rgb } from "./apca";
 
 export interface WallpaperSample {
@@ -55,6 +56,20 @@ export async function sampleWallpaper(blob: Blob, region: SampleRegion): Promise
   };
 }
 
+/**
+ * Applies the picture adjustments to a sampled colour, so contrast follows what is on screen.
+ * The stored sample stays neutral, so changing a slider never decodes the image again.
+ */
+export function applyWallpaperEffects(sample: WallpaperSample, effects: WallpaperEffects): WallpaperSample {
+  if (effects.dim === 0 && effects.grayscale === 0) return sample;
+
+  const colour = fromHex(sample.widgets);
+  // Rec. 709 luma, the basis of the CSS grayscale filter.
+  const luma = 0.2126 * colour.r + 0.7152 * colour.g + 0.0722 * colour.b;
+  const adjust = (channel: number) => Math.round((channel + effects.grayscale * (luma - channel)) * (1 - effects.dim));
+  return { widgets: toHex({ r: adjust(colour.r), g: adjust(colour.g), b: adjust(colour.b) }) };
+}
+
 /** Draw rect that fills a size×size canvas the way `background-size: cover` does. */
 export function coverRect(
   width: number,
@@ -98,4 +113,9 @@ function average(context: CanvasRenderingContext2D, region: SampleRegion): Rgb {
 function toHex(color: Rgb): string {
   const channel = (value: number) => value.toString(16).padStart(2, "0");
   return `#${channel(color.r)}${channel(color.g)}${channel(color.b)}`;
+}
+
+function fromHex(hex: string): Rgb {
+  const value = Number.parseInt(hex.slice(1), 16);
+  return { r: (value >> 16) & 0xff, g: (value >> 8) & 0xff, b: value & 0xff };
 }

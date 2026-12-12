@@ -9,6 +9,7 @@ import {
   ICON_COLUMNS_MAX,
   QUOTE_SOURCES,
   SCHEMA_VERSION,
+  WALLPAPER_BLUR_MAX,
   WIDGET_SIZE_MAX,
   WIDGET_SIZE_MIN,
 } from "../src/model/types";
@@ -266,6 +267,26 @@ describe("parseSettings", () => {
   it("keeps the diorama and logo backgrounds", () => {
     expect(parseSettings({ background: { type: "diorama" } }).background).toEqual({ type: "diorama" });
     expect(parseSettings({ background: { type: "logo" } }).background).toEqual({ type: "logo" });
+  });
+
+  it("keeps wallpaper adjustments in range and drops a neutral set", () => {
+    const settings = parseSettings({
+      background: {
+        type: "image",
+        source: "local",
+        imageIds: [],
+        periodMinutes: 0,
+        effects: { dim: 2, blur: 99, grayscale: 4 },
+      },
+    });
+    expect(settings.background).toMatchObject({
+      effects: { dim: 1, blur: WALLPAPER_BLUR_MAX, grayscale: 1 },
+    });
+
+    const neutral = parseSettings({
+      background: { type: "image", source: "bing", effects: { dim: 0, blur: 0, grayscale: 0 } },
+    });
+    expect(neutral.background).toEqual({ type: "image", source: "bing" });
   });
 
   it("raises short rotation periods to five minutes", () => {

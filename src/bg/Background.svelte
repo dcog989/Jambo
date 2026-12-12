@@ -1,7 +1,13 @@
 <script lang="ts">
 import { onDestroy } from "svelte";
-import { regionKey, type SampleRegion, sampleWallpaper, type WallpaperSample } from "../contrast/sample";
-import type { Background, DailyBackground } from "../model/types";
+import {
+  applyWallpaperEffects,
+  regionKey,
+  type SampleRegion,
+  sampleWallpaper,
+  type WallpaperSample,
+} from "../contrast/sample";
+import { type Background, type DailyBackground, type WallpaperEffects, wallpaperEffects } from "../model/types";
 import { logger } from "../platform/log";
 import { onVisibilityChange } from "../platform/visibility";
 import { cachedWallpaperSample, rememberWallpaperSample } from "../storage/samples";
@@ -12,6 +18,8 @@ import { nextRotationDelay, wallpaperIndex } from "./wallpaper";
 
 /** Sets the wallpaper fade duration as well as the prune delay, so the two never drift. */
 const FADE_MS = 600;
+/** A blur bleeds past the layer edges; overscan this multiple of its radius to keep them covered. */
+const BLUR_BLEED = 3;
 
 interface Layer {
   id: number;
@@ -42,6 +50,15 @@ let {
 let layers = $state<Layer[]>([]);
 let now = $state(Date.now());
 
+const effects = $derived(wallpaperEffects(settings));
+const filter = $derived(
+  [effects.blur > 0 ? `blur(${effects.blur}px)` : "", effects.grayscale > 0 ? `grayscale(${effects.grayscale})` : ""]
+    .filter(Boolean)
+    .join(" ") || "none",
+);
+/** Keeps the blurred edges outside the viewport instead of showing the page colour through them. */
+const bleed = $derived(Math.ceil(effects.blur * BLUR_BLEED));
+
 let nextId = 0;
 let shownKey: string | null = null;
 let pruneTimer: ReturnType<typeof setTimeout> | undefined;
@@ -69,12 +86,12 @@ $effect(() => {
       return;
     }
 
-    await display(loaded.record, area, () => cancelled);
+    await display(loaded.record, area, effects, () => cancelled);
     if (cancelled || !loaded.refresh) return;
 
     const fresh = await loaded.refresh();
     if (cancelled || !fresh) return;
-    await display(fresh, area, () => cancelled);
+    await display(fresh, area, effects, () => cancelled);
   })().catch((error) => logger.debug("background", "could not load the wallpaper", error));
 
   const period = background.type === "image" && background.source === "local" ? background.periodMinutes : 0;
@@ -121,7 +138,12 @@ $effect(() => {
 });
 
 /** Shows a record unless it is already on screen, so refocusing a tab no longer repaints it. */
-async function display(record: WallpaperRecord, area: SampleRegion, cancelled: () => boolean): Promise<void> {
+async function display(
+  record: WallpaperRecord,
+  area: SampleRegion,
+  effects: WallpaperEffects,
+  cancelled: () => boolean,
+): Promise<void> {
   const key = `${record.id}:${record.fetchedAt}`;
   if (key !== shownKey) {
     if (!(await present(record.blob, cancelled)) || cancelled()) return;
@@ -132,7 +154,7 @@ async function display(record: WallpaperRecord, area: SampleRegion, cancelled: (
   const region = regionKey(area);
   const remembered = cachedWallpaperSample(record.id, region);
   if (remembered) {
-    onsample({ widgets: remembered });
+    onsample(applyWallpaperEffects({ widgets: remembered }, effects));
     return;
   }
 
@@ -146,7 +168,8 @@ async function display(record: WallpaperRecord, area: SampleRegion, cancelled: (
     onsample(null);
     return;
   }
-  onsample(sample);
+  onsample(applyWallpaperEffects(sample, effects));
+  // Cache the neutral sample, so an adjustment change reuses it instead of decoding the picture again.
   rememberWallpaperSample(record.id, region, sample.widgets);
 }
 
@@ -290,10 +313,17 @@ async function download(target: string): Promise<WallpaperRecord> {
 {#each layers as layer (layer.id)}
   <div
     class="backdrop wallpaper"
+    class:blurred={bleed > 0}
     style:--wallpaper-fade={`${FADE_MS}ms`}
+    style:--wallpaper-bleed={`${bleed}px`}
     style:background-image={`url("${layer.url}")`}
+    style:filter={filter}
   ></div>
 {/each}
+
+{#if effects.dim > 0}
+  <div class="backdrop dim" style:opacity={effects.dim}></div>
+{/if}
 
 <style>
 .logo {
@@ -311,6 +341,17 @@ async function download(target: string): Promise<WallpaperRecord> {
   background-repeat: no-repeat;
   background-size: cover;
   animation: wallpaper-in var(--wallpaper-fade, 600ms) ease;
+}
+
+/* Blur samples past the edges, so the layer covers the bleed instead of showing the page under it. */
+.wallpaper.blurred {
+  inset: calc(-1 * var(--wallpaper-bleed, 0px));
+  width: auto;
+  height: auto;
+}
+
+.dim {
+  background: #000;
 }
 
 @keyframes wallpaper-in {

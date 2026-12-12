@@ -51,6 +51,10 @@ import {
   type TemperatureUnit,
   VERTICAL_ALIGNMENTS,
   type VerticalAlignment,
+  WALLPAPER_BLUR_MAX,
+  WALLPAPER_DIM_MAX,
+  WALLPAPER_GRAYSCALE_MAX,
+  type WallpaperEffects,
   type WeatherCache,
   type WeatherSettings,
   WIDGET_SIZE_MAX,
@@ -249,11 +253,13 @@ function parseBackground(value: unknown, fallback: Background): Background {
     if (DAILY_SOURCES.includes(value.source as DailySource)) {
       const key = parseDailyKey(value.key);
       const cached = parseDailyImage(value.cached);
+      const effects = parseWallpaperEffects(value.effects);
       return {
         type: "image",
         source: value.source as DailySource,
         ...(key ? { key } : {}),
         ...(cached ? { cached } : {}),
+        ...(effects ? { effects } : {}),
       };
     }
     if (value.source === "remote") {
@@ -267,11 +273,13 @@ function parseBackground(value: unknown, fallback: Background): Background {
 }
 
 function localImage(value: Record<string, unknown>): Background {
+  const effects = parseWallpaperEffects(value.effects);
   return {
     type: "image",
     source: "local",
     imageIds: parseImageIds(value.imageIds),
     periodMinutes: parsePeriodMinutes(value.periodMinutes),
+    ...(effects ? { effects } : {}),
   };
 }
 
@@ -317,6 +325,18 @@ function parseDailyCredit(value: unknown): DailyImageCredit | undefined {
   if (!text) return undefined;
   const href = typeof value.href === "string" ? httpsUrl(value.href) : undefined;
   return { text, ...(href ? { href } : {}) };
+}
+
+/** Keeps adjustments in range; an all-neutral set is not stored, so old data stays byte-identical. */
+function parseWallpaperEffects(value: unknown): WallpaperEffects | undefined {
+  if (!isRecord(value)) return undefined;
+
+  const effects: WallpaperEffects = {
+    dim: clamp(value.dim, 0, WALLPAPER_DIM_MAX, 0),
+    blur: clamp(value.blur, 0, WALLPAPER_BLUR_MAX, 0),
+    grayscale: clamp(value.grayscale, 0, WALLPAPER_GRAYSCALE_MAX, 0),
+  };
+  return effects.dim === 0 && effects.blur === 0 && effects.grayscale === 0 ? undefined : effects;
 }
 
 function parseClock(value: unknown, fallback: ClockSettings): ClockSettings {

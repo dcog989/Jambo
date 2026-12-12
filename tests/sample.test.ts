@@ -1,7 +1,24 @@
 import { describe, expect, it } from "bun:test";
-import { coverRect } from "../src/contrast/sample";
+import { applyWallpaperEffects, coverRect } from "../src/contrast/sample";
 
 const SIZE = 64;
+
+describe("applyWallpaperEffects", () => {
+  it("leaves a neutral sample untouched", () => {
+    const sample = { widgets: "#336699" };
+    expect(applyWallpaperEffects(sample, { dim: 0, blur: 12, grayscale: 0 })).toBe(sample);
+  });
+
+  it("dims towards black", () => {
+    const sample = { widgets: "#ffffff" };
+    expect(applyWallpaperEffects(sample, { dim: 0.5, blur: 0, grayscale: 0 })).toEqual({ widgets: "#808080" });
+  });
+
+  it("desaturates towards Rec. 709 luma", () => {
+    const sample = { widgets: "#ff0000" };
+    expect(applyWallpaperEffects(sample, { dim: 0, blur: 0, grayscale: 1 })).toEqual({ widgets: "#363636" });
+  });
+});
 
 describe("coverRect", () => {
   it("fills the canvas for a square image", () => {

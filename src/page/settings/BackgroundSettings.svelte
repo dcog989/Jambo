@@ -1,10 +1,25 @@
 <script lang="ts">
 import { t, uiLocale } from "../../i18n";
 import { MAX_PERIOD_MINUTES, normalisePeriodMinutes } from "../../model/period";
-import { type Background, DAILY_SOURCES, type DailySource, type Effect, type Settings } from "../../model/types";
+import {
+  type Background,
+  DAILY_SOURCES,
+  type DailySource,
+  type Effect,
+  type Settings,
+  WALLPAPER_BLUR_MAX,
+  WALLPAPER_BLUR_STEP,
+  WALLPAPER_DIM_MAX,
+  WALLPAPER_DIM_STEP,
+  WALLPAPER_GRAYSCALE_MAX,
+  WALLPAPER_GRAYSCALE_STEP,
+  type WallpaperEffects,
+  wallpaperEffects,
+} from "../../model/types";
 import { requestDailyAccess } from "../../platform/browser";
 import { logger } from "../../platform/log";
 import { deleteWallpaper, putWallpaper } from "../../storage/wallpapers";
+import { commitChange } from "./change";
 
 const DEFAULT_SLIDESHOW_PERIOD_MINUTES = 20;
 
@@ -24,6 +39,7 @@ const IMAGE_SOURCES = DAILY_SOURCES.map((source) => ({ source, label: t("dailyLa
 
 /** The dropdown value: a background kind, or the image source when the kind is an image. */
 const imageType = $derived(backgroundKind(settings.background));
+const effects = $derived(wallpaperEffects(settings.background));
 const localCount = $derived(
   settings.background.type === "image" && settings.background.source === "local"
     ? settings.background.imageIds.length
@@ -119,7 +135,7 @@ async function storeLocalFiles(files: File[], emptyMessage: string) {
         : 0;
     onchange({
       ...settings,
-      background: { type: "image", source: "local", imageIds: [...kept, ...ids], periodMinutes: period },
+      background: { ...background, imageIds: [...kept, ...ids], periodMinutes: period },
     });
   } catch (error) {
     await deleteStored(ids);
@@ -154,6 +170,9 @@ async function setImageType(event: Event) {
   const value = input.value;
   const token = ++imageTypeRequest;
   imageError = null;
+  // Picture adjustments follow the choice to another image source; they do not apply to the others.
+  const carried = settings.background.type === "image" ? settings.background.effects : undefined;
+  const carriedEffects = carried ? { effects: carried } : {};
 
   if (value === "none") {
     onchange({ ...settings, background: { type: "none" } });
@@ -170,7 +189,10 @@ async function setImageType(event: Event) {
   if (value === "local") {
     const background = settings.background;
     if (background.type === "image" && background.source === "local") return;
-    onchange({ ...settings, background: { type: "image", source: "local", imageIds: [], periodMinutes: 0 } });
+    onchange({
+      ...settings,
+      background: { type: "image", source: "local", imageIds: [], periodMinutes: 0, ...carriedEffects },
+    });
     return;
   }
 
@@ -187,7 +209,7 @@ async function setImageType(event: Event) {
   const key = source === "nasa" ? nasaKey.trim() : "";
   onchange({
     ...settings,
-    background: { type: "image", source, ...(key ? { key } : {}) },
+    background: { type: "image", source, ...(key ? { key } : {}), ...carriedEffects },
   });
 }
 
@@ -195,12 +217,26 @@ function applyNasaKey() {
   const background = settings.background;
   if (background.type !== "image" || background.source !== "nasa") return;
   const key = nasaKey.trim();
+  const carried = background.effects;
   // Dropping the cached picture makes a new key fetch at once instead of waiting for the poll.
   onchange({
     ...settings,
-    background: { type: "image", source: "nasa", ...(key ? { key } : {}) },
+    background: { type: "image", source: "nasa", ...(key ? { key } : {}), ...(carried ? { effects: carried } : {}) },
   });
 }
+
+function setImageEffect(key: keyof WallpaperEffects, event: Event) {
+  const background = settings.background;
+  if (background.type !== "image") return;
+  const value = Number((event.currentTarget as HTMLInputElement).value);
+  // Dragging previews; releasing the slider persists the value.
+  onchange(
+    { ...settings, background: { ...background, effects: { ...wallpaperEffects(background), [key]: value } } },
+    false,
+  );
+}
+
+const commitEffects = () => commitChange(settings, onchange);
 
 function setEffect(event: Event) {
   onchange({ ...settings, effect: (event.currentTarget as HTMLSelectElement).value as Effect });
@@ -235,6 +271,53 @@ function setEffect(event: Event) {
       {/each}
     </select>
   </label>
+  {#if settings.background.type === "image"}
+    <label class="row">
+      <span>{t("dim")}</span>
+      <input
+        id="wallpaper-dim"
+        type="range"
+        min="0"
+        max={WALLPAPER_DIM_MAX}
+        step={WALLPAPER_DIM_STEP}
+        value={effects.dim}
+        aria-label={t("dim")}
+        oninput={(event) => setImageEffect("dim", event)}
+        onchange={commitEffects}
+      >
+      <output for="wallpaper-dim">{Math.round(effects.dim * 100)}%</output>
+    </label>
+    <label class="row">
+      <span>{t("blur")}</span>
+      <input
+        id="wallpaper-blur"
+        type="range"
+        min="0"
+        max={WALLPAPER_BLUR_MAX}
+        step={WALLPAPER_BLUR_STEP}
+        value={effects.blur}
+        aria-label={t("blur")}
+        oninput={(event) => setImageEffect("blur", event)}
+        onchange={commitEffects}
+      >
+      <output for="wallpaper-blur">{effects.blur}px</output>
+    </label>
+    <label class="row">
+      <span>{t("greyscale")}</span>
+      <input
+        id="wallpaper-greyscale"
+        type="range"
+        min="0"
+        max={WALLPAPER_GRAYSCALE_MAX}
+        step={WALLPAPER_GRAYSCALE_STEP}
+        value={effects.grayscale}
+        aria-label={t("greyscale")}
+        oninput={(event) => setImageEffect("grayscale", event)}
+        onchange={commitEffects}
+      >
+      <output for="wallpaper-greyscale">{Math.round(effects.grayscale * 100)}%</output>
+    </label>
+  {/if}
   {#if settings.background.type === "image" && settings.background.source === "local"}
     <div class="row">
       <span>

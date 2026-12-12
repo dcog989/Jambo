@@ -1,6 +1,6 @@
 # Jambo
 
-A feature-rich browser homepage - custom links, groups, clocks, weather, quotes, images, UI colors and opacity.
+A feature-rich browser homepage - custom links, groups, clocks, quotes, images, UI colors and opacity. Extensive weather information with real-time diorama.
 
 ![screenshot 1](assets/screen-1.webp)
 ![screenshot 2](assets/screen-2.webp)
@@ -15,11 +15,12 @@ A feature-rich browser homepage - custom links, groups, clocks, weather, quotes,
 - Add links manually, import from Firefox bookmarks or HTML file.
 - Sort links manually (drag/drop), A–Z, most-used or recently-used.
 - Resize and reorder groups (drag/drop) or keyboard.
-- Optional icons: letters, fetched site icons or the site's own icon.
+- Optional icons: letters or fetched site icons.
 
 ### Look and feel
 
-- Plain colour, image or a day-and-night diorama background; images rotate automatically.
+- Plain color, static images or slideshow, images can be dimmed, blurred or desaturated.
+- Real-time diorama depicts day / night cycle and current weather.
 - Ambient effects: dust, matrix, rain, snow or spotlights.
 - Multiple alignments for the link groups and other UI auto-aligns to suit.
 - Customizable opacity for all UI elements, revealed on hover.

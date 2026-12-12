@@ -101,11 +101,32 @@ export interface DailyImage {
   fetchedAt: number;
 }
 
+/** Picture adjustments applied before a wallpaper is shown and sampled. */
+export interface WallpaperEffects {
+  /** Black scrim over the picture, 0–1. */
+  dim: number;
+  /** CSS blur radius in px. */
+  blur: number;
+  /** Desaturation, 0–1. */
+  grayscale: number;
+}
+
+export const WALLPAPER_DIM_MAX = 1;
+export const WALLPAPER_BLUR_MAX = 24;
+export const WALLPAPER_GRAYSCALE_MAX = 1;
+export const WALLPAPER_DIM_STEP = 0.05;
+export const WALLPAPER_BLUR_STEP = 1;
+export const WALLPAPER_GRAYSCALE_STEP = 0.05;
+
+/** Neutral adjustments; also what a background without any parses to. */
+const NO_WALLPAPER_EFFECTS: WallpaperEffects = { dim: 0, blur: 0, grayscale: 0 };
+
 export interface LocalImageBackground {
   type: "image";
   source: "local";
   imageIds: string[];
   periodMinutes: number;
+  effects?: WallpaperEffects;
 }
 
 export interface DailyBackground {
@@ -114,6 +135,7 @@ export interface DailyBackground {
   /** NASA API key; absent uses the shared demo key. */
   key?: string;
   cached?: DailyImage;
+  effects?: WallpaperEffects;
 }
 
 export type Background =
@@ -122,6 +144,11 @@ export type Background =
   | { type: "diorama" }
   | LocalImageBackground
   | DailyBackground;
+
+/** The picture's adjustments; only image backgrounds can carry any. */
+export function wallpaperEffects(background: Background): WallpaperEffects {
+  return background.type === "image" ? (background.effects ?? NO_WALLPAPER_EFFECTS) : NO_WALLPAPER_EFFECTS;
+}
 
 export interface RevealSettings {
   /** Group card and its links, so a group fades as one block. */
