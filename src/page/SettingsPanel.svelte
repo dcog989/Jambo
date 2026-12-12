@@ -12,6 +12,7 @@ const TABS = [
   { id: "visuals", label: "visuals" },
   { id: "content", label: "content" },
   { id: "data", label: "data" },
+  { id: "about", label: "about" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -185,10 +186,16 @@ function onTabKeydown(event: KeyboardEvent) {
               <ContentTab {settings} {onchange} {previewDate} {engines} />
             </div>
           {/await}
-        {:else}
+        {:else if activeTab === "data"}
           {#await import("./settings/DataTab.svelte") then { default: DataTab }}
             <div class="tab-panel" role="tabpanel" id="settings-panel-data" aria-labelledby="settings-tab-data">
               <DataTab {settings} {current} {onchange} {onsaveprofile} {onimport} {onexport} {onrestore} {onreset} />
+            </div>
+          {/await}
+        {:else}
+          {#await import("./settings/AboutTab.svelte") then { default: AboutTab }}
+            <div class="tab-panel" role="tabpanel" id="settings-panel-about" aria-labelledby="settings-tab-about">
+              <AboutTab />
             </div>
           {/await}
         {/if}
