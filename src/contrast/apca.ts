@@ -11,6 +11,8 @@ export const NEAR_WHITE: Rgb = { r: 245, g: 245, b: 245 };
 
 const FALLBACK: Rgb = { r: 27, g: 27, b: 31 };
 const BLACK_CLAMP = 0.022;
+const SHADOW_ALPHA = 0.65;
+const SHADOW_HALO_ALPHA = 0.35;
 
 export function parseHex(value: string): Rgb {
   const match = /^#([0-9a-f]{6})$/i.exec(value.trim());
@@ -51,39 +53,27 @@ export function apcaLc(text: Rgb, background: Rgb): number {
   return sapc > -0.1 ? 0 : (sapc + 0.027) * 100;
 }
 
-export interface ReadableForeground {
-  text: Rgb;
-  scrim: number;
-  scrimColor: Rgb;
+/** Near-black or near-white: whichever is further from the background. */
+export function readableForeground(background: Rgb): Rgb {
+  const lightLc = Math.abs(apcaLc(NEAR_WHITE, background));
+  const darkLc = Math.abs(apcaLc(NEAR_BLACK, background));
+  return lightLc >= darkLc ? NEAR_WHITE : NEAR_BLACK;
 }
 
 /**
- * Picks near-black or near-white text and raises a scrim over the background
- * until the pair reaches the APCA target. The scrim never exceeds 0.9.
+ * Inline colour and shadow for text drawn over a sampled background colour.
+ * The shadow sits on the far side of the text, so it keeps the pair apart where
+ * a mid-tone background caps the contrast the colour alone can reach.
  */
-export function readableForeground(background: Rgb, target = 75): ReadableForeground {
-  const lightLc = Math.abs(apcaLc(NEAR_WHITE, background));
-  const darkLc = Math.abs(apcaLc(NEAR_BLACK, background));
-  const useLight = lightLc >= darkLc;
-  const text = useLight ? NEAR_WHITE : NEAR_BLACK;
-  const scrimColor = useLight ? BLACK : WHITE;
-
-  if (Math.max(lightLc, darkLc) >= target) return { text, scrim: 0, scrimColor };
-
-  for (let step = 1; step <= 18; step += 1) {
-    const scrim = Math.round(step * 5) / 100;
-    const adjusted = blend(background, scrimColor, scrim);
-    if (Math.abs(apcaLc(text, adjusted)) >= target) return { text, scrim, scrimColor };
-  }
-
-  return { text, scrim: 0.9, scrimColor };
+export function widgetStyle(background: Rgb): string {
+  const text = readableForeground(background);
+  const shadow = text === NEAR_WHITE ? BLACK : WHITE;
+  return `color: ${rgbCss(text)}; text-shadow: ${widgetShadow(shadow)};`;
 }
 
-/** Inline colour and scrim for text drawn over a sampled background colour. */
-export function widgetStyle(background: Rgb, target = 75): string {
-  const readable = readableForeground(background, target);
-  const scrim = scrimBackground(readable);
-  return `color: ${rgbCss(readable.text)};${scrim ? ` ${scrim}` : ""}`;
+/** A tight edge shadow plus a soft halo, so small rows still read over a busy picture. */
+function widgetShadow(color: Rgb): string {
+  return `0 0.06em 0.2em ${rgbaCss(color, SHADOW_ALPHA)}, 0 0 0.75em ${rgbaCss(color, SHADOW_HALO_ALPHA)}`;
 }
 
 /**
@@ -99,11 +89,6 @@ export function readableAccent(accent: Rgb, background: Rgb, target = 60): Rgb {
   }
 
   return towards;
-}
-
-/** Scrim declaration for text over a sampled background; empty when no scrim is needed. */
-function scrimBackground(readable: ReadableForeground): string {
-  return readable.scrim > 0 ? `background-color: ${rgbaCss(readable.scrimColor, readable.scrim)};` : "";
 }
 
 function screenY(color: Rgb): number {

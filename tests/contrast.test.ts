@@ -1,13 +1,13 @@
 import { describe, expect, it } from "bun:test";
 import {
   apcaLc,
-  blend,
   NEAR_BLACK,
   NEAR_WHITE,
   parseHex,
   readableAccent,
   readableForeground,
   rgbCss,
+  widgetStyle,
 } from "../src/contrast/apca";
 import { uiTheme, uiThemeStyle } from "../src/contrast/theme";
 
@@ -26,31 +26,32 @@ describe("apcaLc", () => {
 });
 
 describe("readableForeground", () => {
-  it("picks dark text on white without a scrim", () => {
-    const result = readableForeground(parseHex("#ffffff"));
-    expect(result.text).toEqual(NEAR_BLACK);
-    expect(result.scrim).toBe(0);
+  it("picks dark text on white", () => {
+    expect(readableForeground(parseHex("#ffffff"))).toEqual(NEAR_BLACK);
   });
 
-  it("picks light text on black without a scrim", () => {
-    const result = readableForeground(parseHex("#000000"));
-    expect(result.text).toEqual(NEAR_WHITE);
-    expect(result.scrim).toBe(0);
+  it("picks light text on black", () => {
+    expect(readableForeground(parseHex("#000000"))).toEqual(NEAR_WHITE);
   });
 
-  it("raises a scrim until mid grey reaches the target", () => {
-    const background = parseHex("#777777");
-    const result = readableForeground(background, 75);
-
-    expect(result.scrim).toBeGreaterThan(0);
-    expect(result.scrim).toBeLessThanOrEqual(0.9);
-
-    const adjusted = blend(background, result.scrimColor, result.scrim);
-    expect(Math.abs(apcaLc(result.text, adjusted))).toBeGreaterThanOrEqual(75);
+  it("picks the stronger side on mid grey", () => {
+    expect(readableForeground(parseHex("#777777"))).toEqual(NEAR_WHITE);
+    expect(readableForeground(parseHex("#dddddd"))).toEqual(NEAR_BLACK);
   });
 
   it("parses an invalid colour as the default surface", () => {
     expect(parseHex("nope")).toEqual({ r: 27, g: 27, b: 31 });
+  });
+});
+
+describe("widgetStyle", () => {
+  it("leaves the background untouched", () => {
+    expect(widgetStyle(parseHex("#777777"))).not.toContain("background");
+  });
+
+  it("puts the shadow on the far side of the text", () => {
+    expect(widgetStyle(parseHex("#000000"))).toContain("rgb(0 0 0 /");
+    expect(widgetStyle(parseHex("#ffffff"))).toContain("rgb(255 255 255 /");
   });
 });
 

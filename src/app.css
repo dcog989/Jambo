@@ -161,7 +161,6 @@ textarea {
   transition:
     opacity var(--fade-duration) ease,
     color var(--fade-duration) ease,
-    background-color var(--fade-duration) ease,
     transform var(--hover-duration) ease;
 }
 
