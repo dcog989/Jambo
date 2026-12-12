@@ -5,11 +5,9 @@ export interface CanvasPaint {
   init?(): void;
   resize(context: CanvasRenderingContext2D, width: number, height: number): void;
   draw(context: CanvasRenderingContext2D, dt: number): void;
-  /** Keeps the last frame under the next draw, for an effect that fades its own trail. */
-  persist?: boolean;
 }
 
-/** Runs a 2D canvas effect, resetting paint state each draw and clearing the frame unless it persists. */
+/** Runs a 2D canvas effect, resetting paint state and clearing the frame each draw. */
 export function runCanvasEffect(canvas: HTMLCanvasElement, paint: CanvasPaint): () => void {
   const context = canvas.getContext("2d");
   if (!context) return () => {};
@@ -21,6 +19,7 @@ export function runCanvasEffect(canvas: HTMLCanvasElement, paint: CanvasPaint): 
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.globalAlpha = 1;
     context.globalCompositeOperation = "source-over";
+    context.filter = "none";
   };
 
   return runCanvasLoop(canvas, {
@@ -34,7 +33,7 @@ export function runCanvasEffect(canvas: HTMLCanvasElement, paint: CanvasPaint): 
     },
     draw(dt) {
       reset();
-      if (!paint.persist) context.clearRect(0, 0, width, height);
+      context.clearRect(0, 0, width, height);
       paint.draw(context, dt);
     },
   });
