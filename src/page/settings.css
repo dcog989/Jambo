@@ -14,6 +14,13 @@
   gap: 0.75rem;
 }
 
+/* Short controls share a line while both keep their own label and control; a narrow panel falls back to one. */
+.panel .rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.6rem 1.5rem;
+}
+
 .panel output {
   min-width: 3ch;
   text-align: right;

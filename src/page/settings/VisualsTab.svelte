@@ -178,21 +178,29 @@ function revealSteps(value: number): number[] {
 
 <fieldset>
   <legend>{t("links")}</legend>
-  <div class="row">
-    <span>{t("linkFormat")}</span>
-    <span class="checks" role="radiogroup" aria-label={t("linkFormat")}>
-      <Radio name="link-format" value="text" label={t("text")} checked={!settings.showIcons} change={setLinkFormat} />
-      <Radio name="link-format" value="icons" label={t("icons")} checked={settings.showIcons} change={setLinkFormat} />
-    </span>
+  <div class="rows">
+    <div class="row">
+      <span>{t("linkFormat")}</span>
+      <span class="checks" role="radiogroup" aria-label={t("linkFormat")}>
+        <Radio name="link-format" value="text" label={t("text")} checked={!settings.showIcons} change={setLinkFormat} />
+        <Radio
+          name="link-format"
+          value="icons"
+          label={t("icons")}
+          checked={settings.showIcons}
+          change={setLinkFormat}
+        />
+      </span>
+    </div>
+    <label class="row">
+      <span>{t("sortLinks")}</span>
+      <select value={settings.sort} onchange={setSort}>
+        {#each SORT_OPTIONS as option (option.mode)}
+          <option value={option.mode}>{t(option.label)}</option>
+        {/each}
+      </select>
+    </label>
   </div>
-  <label class="row">
-    <span>{t("sortLinks")}</span>
-    <select value={settings.sort} onchange={setSort}>
-      {#each SORT_OPTIONS as option (option.mode)}
-        <option value={option.mode}>{t(option.label)}</option>
-      {/each}
-    </select>
-  </label>
   <label class="row">
     <span>{t(settings.showIcons ? "maxIconColumns" : "maxGroupWidth")}</span>
     {#if settings.showIcons}
@@ -223,43 +231,45 @@ function revealSteps(value: number): number[] {
       <output for="group-width">{settings.groupWidth}rem</output>
     {/if}
   </label>
-  <div class="row" class:disabled={!settings.showIcons}>
-    <span>{t("iconSource")}</span>
-    <span class="checks" role="radiogroup" aria-label={t("iconSource")}>
-      <Radio
-        name="icon-source"
-        value="monogram"
-        label={t("monogram")}
-        checked={iconSourceChoice === "monogram"}
+  <div class="rows">
+    <div class="row" class:disabled={!settings.showIcons}>
+      <span>{t("iconSource")}</span>
+      <span class="checks" role="radiogroup" aria-label={t("iconSource")}>
+        <Radio
+          name="icon-source"
+          value="monogram"
+          label={t("monogram")}
+          checked={iconSourceChoice === "monogram"}
+          disabled={!settings.showIcons}
+          change={() => setIconSource("monogram")}
+        />
+        <Radio
+          name="icon-source"
+          value="remote"
+          label={t("remote")}
+          checked={iconSourceChoice === "remote"}
+          disabled={!settings.showIcons}
+          change={() => setIconSource("remote")}
+        />
+      </span>
+    </div>
+    <label class="row" class:disabled={!settings.showIcons}>
+      <span>{t("iconSize")}</span>
+      <input
+        id="icon-size"
+        type="range"
+        min={ICON_SIZE_MIN}
+        max={ICON_SIZE_MAX}
+        step={ICON_SIZE_STEP}
+        value={settings.iconSize}
+        aria-label={t("iconSize")}
         disabled={!settings.showIcons}
-        change={() => setIconSource("monogram")}
-      />
-      <Radio
-        name="icon-source"
-        value="remote"
-        label={t("remote")}
-        checked={iconSourceChoice === "remote"}
-        disabled={!settings.showIcons}
-        change={() => setIconSource("remote")}
-      />
-    </span>
+        oninput={setIconSize}
+        onchange={commit}
+      >
+      <output for="icon-size">{settings.iconSize} rem</output>
+    </label>
   </div>
-  <label class="row" class:disabled={!settings.showIcons}>
-    <span>{t("iconSize")}</span>
-    <input
-      id="icon-size"
-      type="range"
-      min={ICON_SIZE_MIN}
-      max={ICON_SIZE_MAX}
-      step={ICON_SIZE_STEP}
-      value={settings.iconSize}
-      aria-label={t("iconSize")}
-      disabled={!settings.showIcons}
-      oninput={setIconSize}
-      onchange={commit}
-    >
-    <output for="icon-size">{settings.iconSize} rem</output>
-  </label>
   {#if iconError}
     <p class="error" role="alert">{iconError}</p>
   {/if}
@@ -269,28 +279,32 @@ function revealSteps(value: number): number[] {
 
 <fieldset>
   <legend>{t("colours")}</legend>
-  <label class="row">
-    <span>{t("accentColour")}</span>
-    <input type="color" value={settings.accent} onchange={setAccent}>
-  </label>
-  <label class="row">
-    <span>{t("uiColour")}</span>
-    <input type="color" value={settings.uiColor} onchange={setUiColor}>
-  </label>
+  <div class="rows">
+    <label class="row">
+      <span>{t("accentColour")}</span>
+      <input type="color" value={settings.accent} onchange={setAccent}>
+    </label>
+    <label class="row">
+      <span>{t("uiColour")}</span>
+      <input type="color" value={settings.uiColor} onchange={setUiColor}>
+    </label>
+  </div>
 </fieldset>
 
 <fieldset>
   <legend>{t("opacityLegend")}</legend>
-  {#each SORTED_REVEAL_ROWS as row (row.key)}
-    <label class="row">
-      <span>{t(row.label)}</span>
-      <select value={settings.reveal[row.key]} onchange={(event) => setReveal(row.key, event)}>
-        {#each revealSteps(settings.reveal[row.key]) as step}
-          <option value={step}>{Math.round(step * 100)}%</option>
-        {/each}
-      </select>
-    </label>
-  {/each}
+  <div class="rows">
+    {#each SORTED_REVEAL_ROWS as row (row.key)}
+      <label class="row">
+        <span>{t(row.label)}</span>
+        <select value={settings.reveal[row.key]} onchange={(event) => setReveal(row.key, event)}>
+          {#each revealSteps(settings.reveal[row.key]) as step}
+            <option value={step}>{Math.round(step * 100)}%</option>
+          {/each}
+        </select>
+      </label>
+    {/each}
+  </div>
 </fieldset>
 
 <fieldset>
@@ -302,24 +316,26 @@ function revealSteps(value: number): number[] {
     <span>{t("bedtimeEnabled")}</span>
     <input type="checkbox" checked={settings.bedtime.enabled} onchange={setBedtimeEnabled}>
   </label>
-  <label class="row" class:disabled={!settings.bedtime.enabled}>
-    <span>{t("bedtimeStart")}</span>
-    <input
-      type="time"
-      value={timeValue(settings.bedtime.start)}
-      disabled={!settings.bedtime.enabled}
-      onchange={(event) => setBedtime("start", event)}
-    >
-  </label>
-  <label class="row" class:disabled={!settings.bedtime.enabled}>
-    <span>{t("bedtimeEnd")}</span>
-    <input
-      type="time"
-      value={timeValue(settings.bedtime.end)}
-      disabled={!settings.bedtime.enabled}
-      onchange={(event) => setBedtime("end", event)}
-    >
-  </label>
+  <div class="rows">
+    <label class="row" class:disabled={!settings.bedtime.enabled}>
+      <span>{t("bedtimeStart")}</span>
+      <input
+        type="time"
+        value={timeValue(settings.bedtime.start)}
+        disabled={!settings.bedtime.enabled}
+        onchange={(event) => setBedtime("start", event)}
+      >
+    </label>
+    <label class="row" class:disabled={!settings.bedtime.enabled}>
+      <span>{t("bedtimeEnd")}</span>
+      <input
+        type="time"
+        value={timeValue(settings.bedtime.end)}
+        disabled={!settings.bedtime.enabled}
+        onchange={(event) => setBedtime("end", event)}
+      >
+    </label>
+  </div>
 </fieldset>
 
 <style>

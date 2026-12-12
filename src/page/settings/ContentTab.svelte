@@ -162,47 +162,55 @@ const searchMode = $derived(!settings.search.enabled ? "none" : (settings.search
       />
     </span>
   </div>
-  <div class="row">
-    <span>{t("timeFormat")}</span>
-    <span class="checks" role="radiogroup" aria-label={t("timeFormat")}>
-      <Radio
-        name="time-format"
-        value="24"
-        label={t("hour24")}
-        checked={!settings.clock.hour12}
-        change={setTimeFormat}
-      />
-      <Radio name="time-format" value="12" label={t("hour12")} checked={settings.clock.hour12} change={setTimeFormat} />
-    </span>
-  </div>
-  <div class="row">
-    <span>{t("seconds")}</span>
-    <span class="checks" role="radiogroup" aria-label={t("seconds")}>
-      <Radio
-        name="clock-seconds"
-        value="none"
-        label={t("none")}
-        checked={settings.clock.seconds === "none"}
-        change={setClockSeconds}
-        disabled={settings.clock.face === "none" || settings.clock.face === "text"}
-      />
-      <Radio
-        name="clock-seconds"
-        value="tick"
-        label={t("tick")}
-        checked={settings.clock.seconds === "tick"}
-        change={setClockSeconds}
-        disabled={settings.clock.face === "none" || settings.clock.face === "text"}
-      />
-      <Radio
-        name="clock-seconds"
-        value="sweep"
-        label={t("sweep")}
-        checked={settings.clock.seconds === "sweep"}
-        change={setClockSeconds}
-        disabled={settings.clock.face === "none" || settings.clock.face === "text"}
-      />
-    </span>
+  <div class="rows">
+    <div class="row">
+      <span>{t("timeFormat")}</span>
+      <span class="checks" role="radiogroup" aria-label={t("timeFormat")}>
+        <Radio
+          name="time-format"
+          value="24"
+          label={t("hour24")}
+          checked={!settings.clock.hour12}
+          change={setTimeFormat}
+        />
+        <Radio
+          name="time-format"
+          value="12"
+          label={t("hour12")}
+          checked={settings.clock.hour12}
+          change={setTimeFormat}
+        />
+      </span>
+    </div>
+    <div class="row">
+      <span>{t("seconds")}</span>
+      <span class="checks" role="radiogroup" aria-label={t("seconds")}>
+        <Radio
+          name="clock-seconds"
+          value="none"
+          label={t("none")}
+          checked={settings.clock.seconds === "none"}
+          change={setClockSeconds}
+          disabled={settings.clock.face === "none" || settings.clock.face === "text"}
+        />
+        <Radio
+          name="clock-seconds"
+          value="tick"
+          label={t("tick")}
+          checked={settings.clock.seconds === "tick"}
+          change={setClockSeconds}
+          disabled={settings.clock.face === "none" || settings.clock.face === "text"}
+        />
+        <Radio
+          name="clock-seconds"
+          value="sweep"
+          label={t("sweep")}
+          checked={settings.clock.seconds === "sweep"}
+          change={setClockSeconds}
+          disabled={settings.clock.face === "none" || settings.clock.face === "text"}
+        />
+      </span>
+    </div>
   </div>
   <label class="row">
     <span>{t("date")}</span>
