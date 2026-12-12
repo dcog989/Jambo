@@ -2,6 +2,7 @@ import { t } from "../i18n";
 import { isSvgMarkup } from "./iconImage";
 import { MAX_PERIOD_MINUTES, normalisePeriodMinutes } from "./period";
 import {
+  type AirQuality,
   type Alignment,
   type Background,
   type Backup,
@@ -27,7 +28,9 @@ import {
   GROUP_WIDTH_MIN,
   type Group,
   HORIZONTAL_ALIGNMENTS,
+  HOURLY_HOURS,
   type HorizontalAlignment,
+  type HourlyForecast,
   ICON_COLUMNS_MAX,
   ICON_COLUMNS_MIN,
   ICON_SIZE_MAX,
@@ -62,6 +65,7 @@ import { compact, isRecord } from "./value";
 
 const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const HOUR_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 /** Ids reach HTML attributes and a CSS anchor name; keep them to the app's UUID alphabet. */
 const ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
 
@@ -350,6 +354,8 @@ function parseWeather(value: unknown, fallback: WeatherSettings): WeatherSetting
     showSunAngle: value.showSunAngle === true,
     showMoon: value.showMoon !== false,
     showExtras: value.showExtras === true,
+    showHourly: value.showHourly === true,
+    showAirQuality: value.showAirQuality === true,
     outlookDays: intInRange(value.outlookDays, fallback.outlookDays, 0, OUTLOOK_DAYS_MAX),
     wind: WIND_DISPLAYS.includes(value.wind as WindDisplay) ? (value.wind as WindDisplay) : "strong",
     windUnit: WIND_UNITS.includes(value.windUnit as WindUnit) ? (value.windUnit as WindUnit) : "auto",
@@ -370,6 +376,8 @@ function parseWeatherCache(value: unknown): WeatherCache | undefined {
   const moonrise = nonEmptyString(value.moonrise);
   const moonset = nonEmptyString(value.moonset);
   const daily = parseDailyForecast(value.daily);
+  const hourly = parseHourlyForecast(value.hourly);
+  const airQualityAt = finiteNumber(value.airQualityAt);
   return compact({
     temperatureC: finiteNumber(value.temperatureC) ?? 0,
     code: intInRange(value.code, 0, 0, 999),
@@ -388,8 +396,37 @@ function parseWeatherCache(value: unknown): WeatherCache | undefined {
     moonrise,
     moonset,
     daily: daily.length > 0 ? daily : undefined,
+    hourly: hourly.length > 0 ? hourly : undefined,
+    airQuality: parseAirQuality(value.airQuality),
+    airQualityAt: airQualityAt !== undefined && airQualityAt >= 0 ? airQualityAt : undefined,
     fetchedAt: finiteNumber(value.fetchedAt) ?? 0,
   });
+}
+
+function parseHourlyForecast(value: unknown): HourlyForecast[] {
+  if (!Array.isArray(value)) return [];
+
+  const hours: HourlyForecast[] = [];
+  for (const item of value) {
+    if (hours.length >= HOURLY_HOURS) break;
+    if (!isRecord(item) || typeof item.time !== "string" || !HOUR_PATTERN.test(item.time)) continue;
+    const code = item.code;
+    const temperatureC = finiteNumber(item.temperatureC);
+    if (typeof code !== "number" || !Number.isInteger(code) || temperatureC === undefined) continue;
+    hours.push({
+      time: item.time,
+      code,
+      temperatureC,
+      isDay: typeof item.isDay === "boolean" ? item.isDay : undefined,
+    });
+  }
+  return hours;
+}
+
+function parseAirQuality(value: unknown): AirQuality | undefined {
+  if (!isRecord(value)) return undefined;
+  const europeanAqi = finiteNumber(value.europeanAqi);
+  return europeanAqi !== undefined && europeanAqi >= 0 ? { europeanAqi } : undefined;
 }
 
 function parseDailyForecast(value: unknown): DailyForecast[] {

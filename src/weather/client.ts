@@ -1,5 +1,12 @@
 import { language, t, uiLocale } from "../i18n";
-import type { DailyForecast, TemperatureUnit, WeatherCache, WindUnit } from "../model/types";
+import {
+  type DailyForecast,
+  HOURLY_HOURS,
+  type HourlyForecast,
+  type TemperatureUnit,
+  type WeatherCache,
+  type WindUnit,
+} from "../model/types";
 import { compact, isRecord } from "../model/value";
 import { WEATHER_CODES } from "../model/weather";
 
@@ -20,7 +27,7 @@ export interface Place {
 /** Abandon a request that never answers, as the icon loader does. */
 const REQUEST_TIMEOUT_MS = 15_000;
 
-const defaultFetcher: Fetcher = (url) => fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+export const defaultFetcher: Fetcher = (url) => fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
 
 /** Open-Meteo returns its own region names, so common country spellings need aliases. */
 const COUNTRY_ALIASES: Record<string, string[]> = {
@@ -114,11 +121,13 @@ export async function fetchWeather(
     "current",
     "temperature_2m,weather_code,is_day,wind_speed_10m,apparent_temperature,uv_index,wind_gusts_10m",
   );
+  url.searchParams.set("hourly", "temperature_2m,weather_code,is_day");
   url.searchParams.set(
     "daily",
     "sunrise,sunset,daylight_duration,moonrise,moonset,weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
   );
-  url.searchParams.set("forecast_days", String(Math.max(1, outlookDays)));
+  // A second day lets the hourly strip run past midnight.
+  url.searchParams.set("forecast_days", String(Math.max(2, outlookDays)));
   url.searchParams.set("timezone", "auto");
 
   const response = await fetcher(url);
@@ -131,17 +140,19 @@ export async function fetchWeather(
   }
 
   const daily = isRecord(data) && isRecord(data.daily) ? data.daily : undefined;
-  const sunrise = dailyString(daily, "sunrise");
-  const sunset = dailyString(daily, "sunset");
-  const daylightSeconds = dailyNumber(daily, "daylight_duration");
-  const moonrise = dailyString(daily, "moonrise");
-  const moonset = dailyString(daily, "moonset");
+  const hourlyData = isRecord(data) && isRecord(data.hourly) ? data.hourly : undefined;
+  const sunrise = stringAt(daily, "sunrise");
+  const sunset = stringAt(daily, "sunset");
+  const daylightSeconds = numberAt(daily, "daylight_duration");
+  const moonrise = stringAt(daily, "moonrise");
+  const moonset = stringAt(daily, "moonset");
   const windKph = typeof current.wind_speed_10m === "number" ? current.wind_speed_10m : undefined;
   const apparentC = typeof current.apparent_temperature === "number" ? current.apparent_temperature : undefined;
   const uvIndex = typeof current.uv_index === "number" ? current.uv_index : undefined;
   const windGustKph = typeof current.wind_gusts_10m === "number" ? current.wind_gusts_10m : undefined;
-  const precipitationChance = dailyNumber(daily, "precipitation_probability_max");
+  const precipitationChance = numberAt(daily, "precipitation_probability_max");
   const forecast = parseForecast(daily, Math.max(1, outlookDays));
+  const hourly = parseHourly(hourlyData, typeof current.time === "string" ? current.time : undefined);
 
   return compact({
     temperatureC: current.temperature_2m,
@@ -158,6 +169,7 @@ export async function fetchWeather(
     moonrise,
     moonset,
     daily: forecast.length > 0 ? forecast : undefined,
+    hourly: hourly.length > 0 ? hourly : undefined,
     fetchedAt: Date.now(),
   });
 }
@@ -165,10 +177,10 @@ export async function fetchWeather(
 function parseForecast(daily: Record<string, unknown> | undefined, days: number): DailyForecast[] {
   const forecast: DailyForecast[] = [];
   for (let index = 0; index < days; index += 1) {
-    const date = dailyString(daily, "time", index);
-    const code = dailyNumber(daily, "weather_code", index);
-    const maxC = dailyNumber(daily, "temperature_2m_max", index);
-    const minC = dailyNumber(daily, "temperature_2m_min", index);
+    const date = stringAt(daily, "time", index);
+    const code = numberAt(daily, "weather_code", index);
+    const maxC = numberAt(daily, "temperature_2m_max", index);
+    const minC = numberAt(daily, "temperature_2m_min", index);
     if (date && code !== undefined && maxC !== undefined && minC !== undefined) {
       forecast.push({ date, code, minC, maxC });
     }
@@ -176,18 +188,38 @@ function parseForecast(daily: Record<string, unknown> | undefined, days: number)
   return forecast;
 }
 
-function dailyValue(daily: Record<string, unknown> | undefined, key: string, index = 0): unknown {
-  const values = daily?.[key];
-  return Array.isArray(values) ? values[index] : undefined;
+function parseHourly(hourly: Record<string, unknown> | undefined, now: string | undefined): HourlyForecast[] {
+  const times = hourly?.time;
+  if (!Array.isArray(times)) return [];
+
+  const start = now?.slice(0, 13) ?? "";
+  const forecast: HourlyForecast[] = [];
+  for (let index = 0; index < times.length && forecast.length < HOURLY_HOURS; index += 1) {
+    const time = stringAt(hourly, "time", index);
+    if (!time || (start && time.slice(0, 13) < start)) continue;
+
+    const code = numberAt(hourly, "weather_code", index);
+    const temperatureC = numberAt(hourly, "temperature_2m", index);
+    if (code === undefined || temperatureC === undefined) continue;
+
+    const isDay = numberAt(hourly, "is_day", index);
+    forecast.push({ time, code, temperatureC, ...(isDay === undefined ? {} : { isDay: isDay === 1 }) });
+  }
+  return forecast;
 }
 
-function dailyString(daily: Record<string, unknown> | undefined, key: string, index = 0): string | undefined {
-  const value = dailyValue(daily, key, index);
+function valueAt(values: Record<string, unknown> | undefined, key: string, index = 0): unknown {
+  const entry = values?.[key];
+  return Array.isArray(entry) ? entry[index] : undefined;
+}
+
+function stringAt(values: Record<string, unknown> | undefined, key: string, index = 0): string | undefined {
+  const value = valueAt(values, key, index);
   return typeof value === "string" ? value : undefined;
 }
 
-function dailyNumber(daily: Record<string, unknown> | undefined, key: string, index = 0): number | undefined {
-  const value = dailyValue(daily, key, index);
+function numberAt(values: Record<string, unknown> | undefined, key: string, index = 0): number | undefined {
+  const value = valueAt(values, key, index);
   return typeof value === "number" ? value : undefined;
 }
 
@@ -210,6 +242,8 @@ export interface WeatherNeeds {
   moon: boolean;
   dayLength: boolean;
   extras: boolean;
+  hourly: boolean;
+  airQuality: boolean;
   outlookDays: number;
 }
 
@@ -230,6 +264,9 @@ export function needsRefresh(cached: WeatherCache | undefined, needs?: WeatherNe
   ) {
     return true;
   }
+  if (needs?.hourly && (cached.hourly?.length ?? 0) === 0) return true;
+  // The timestamp is set even when a place has no coverage, so a missing index is not retried forever.
+  if (needs?.airQuality && cached.airQualityAt === undefined) return true;
   if (needs && needs.outlookDays > 0 && (cached.daily?.length ?? 0) < needs.outlookDays) return true;
   return false;
 }
@@ -303,14 +340,25 @@ export function formatAngle(degrees: number, locale = uiLocale()): string {
 
 /** Formats Open-Meteo's local wall-clock time without shifting it to the browser's timezone. */
 export function formatAstroTime(value: string | undefined, hour12: boolean, locale = uiLocale()): string | undefined {
-  const match = value?.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  const date = parseWallClock(value);
   // Open-Meteo reports 00:00 for both sun times on days without sunrise or sunset.
-  if (!match || (match[4] === "00" && match[5] === "00")) return undefined;
+  if (!date || (date.getUTCHours() === 0 && date.getUTCMinutes() === 0)) return undefined;
+  return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hour12, timeZone: "UTC" }).format(date);
+}
 
-  const date = new Date(
+/** Hour label for the hourly strip, in the location's wall-clock time. */
+export function formatHour(value: string, hour12: boolean, locale = uiLocale()): string {
+  const date = parseWallClock(value);
+  if (!date) return value;
+  return new Intl.DateTimeFormat(locale, { hour: "numeric", hour12, timeZone: "UTC" }).format(date);
+}
+
+function parseWallClock(value: string | undefined): Date | undefined {
+  const match = value?.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (!match) return undefined;
+  return new Date(
     Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5])),
   );
-  return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hour12, timeZone: "UTC" }).format(date);
 }
 
 /** Short weekday for an outlook date, in the location's calendar. */

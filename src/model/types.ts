@@ -164,7 +164,25 @@ export interface WeatherCache {
   moonset?: string;
   /** Today first, one entry per requested outlook day. */
   daily?: DailyForecast[];
+  /** The next hours from the reading, starting at the current local hour. */
+  hourly?: HourlyForecast[];
+  airQuality?: AirQuality;
+  /** When air quality was last attempted, so a place without coverage is not polled again. */
+  airQualityAt?: number;
   fetchedAt: number;
+}
+
+export interface HourlyForecast {
+  /** Open-Meteo's local wall-clock time, YYYY-MM-DDTHH:MM. */
+  time: string;
+  code: number;
+  temperatureC: number;
+  isDay?: boolean;
+}
+
+/** European AQI, the index Open-Meteo reports for every covered place. */
+export interface AirQuality {
+  europeanAqi: number;
 }
 
 export interface DailyForecast {
@@ -182,6 +200,8 @@ export const WIND_DISPLAYS = ["off", "strong", "always"] as const;
 export const WIND_UNITS = ["auto", "kmh", "mph", "ms", "kn"] as const;
 export const OUTLOOK_DAYS_MAX = 7;
 export const OUTLOOK_DAYS_DEFAULT = 3;
+/** Hours kept in the cached strip; enough for a glance without bloating the stored reading. */
+export const HOURLY_HOURS = 6;
 
 export interface WeatherSettings {
   latitude?: number;
@@ -201,6 +221,10 @@ export interface WeatherSettings {
   showMoon: boolean;
   /** UV, rain chance and gusts line. */
   showExtras: boolean;
+  /** The next hours under the current reading. */
+  showHourly: boolean;
+  /** European AQI from Open-Meteo's air-quality service. */
+  showAirQuality: boolean;
   outlookDays: number;
   wind: WindDisplay;
   windUnit: WindUnit;
@@ -316,6 +340,8 @@ export function defaultSettings(): Settings {
       showSunAngle: false,
       showMoon: true,
       showExtras: false,
+      showHourly: false,
+      showAirQuality: false,
       outlookDays: OUTLOOK_DAYS_DEFAULT,
       wind: "strong",
       windUnit: "auto",

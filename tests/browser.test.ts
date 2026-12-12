@@ -7,6 +7,7 @@ import {
   releaseWeatherAccess,
   requestDailyAccess,
   requestSettingsAccess,
+  requestWeatherAccess,
 } from "../src/platform/browser";
 
 interface PermissionRequest {
@@ -86,9 +87,38 @@ describe("requestSettingsAccess", () => {
     expect(requests).toEqual([]);
   });
 
+  it("adds the air-quality host when the reading is shown", async () => {
+    stubBrowser(async (permissions) => {
+      requests.push(permissions);
+      return true;
+    });
+    const settings = defaultSettings();
+    settings.weather.latitude = 51.5;
+    settings.weather.longitude = -0.1;
+    settings.weather.showAirQuality = true;
+
+    expect(await requestSettingsAccess(settings)).toBe(true);
+    expect(requests[0]?.origins).toEqual(expect.arrayContaining(["https://air-quality-api.open-meteo.com/*"]));
+  });
+
   it("reports a declined prompt", async () => {
     stubBrowser(async () => false);
     expect(await requestSettingsAccess(defaultSettings(), true)).toBe(false);
+  });
+});
+
+describe("requestWeatherAccess", () => {
+  it("adds the air-quality host only when asked", async () => {
+    stubBrowser(async (permissions) => {
+      requests.push(permissions);
+      return true;
+    });
+
+    await requestWeatherAccess();
+    await requestWeatherAccess(true);
+
+    expect(requests[0]?.origins).not.toContain("https://air-quality-api.open-meteo.com/*");
+    expect(requests[1]?.origins).toContain("https://air-quality-api.open-meteo.com/*");
   });
 });
 
@@ -111,11 +141,19 @@ describe("releaseIconAccess", () => {
 });
 
 describe("releaseWeatherAccess", () => {
-  it("removes both Open-Meteo hosts", async () => {
+  it("removes the Open-Meteo hosts", async () => {
     stubBrowser();
     await releaseWeatherAccess();
 
-    expect(removals).toEqual([{ origins: ["https://api.open-meteo.com/*", "https://geocoding-api.open-meteo.com/*"] }]);
+    expect(removals).toEqual([
+      {
+        origins: [
+          "https://api.open-meteo.com/*",
+          "https://geocoding-api.open-meteo.com/*",
+          "https://air-quality-api.open-meteo.com/*",
+        ],
+      },
+    ]);
   });
 });
 
@@ -153,6 +191,18 @@ describe("releaseUnusedAccess", () => {
     await releaseUnusedAccess(settings, settings, {}, { 1: { settings: replaced } });
 
     expect(removals).toEqual([{ origins: ["https://api.open-meteo.com/*", "https://geocoding-api.open-meteo.com/*"] }]);
+  });
+
+  it("releases the air-quality host with the weather hosts", async () => {
+    stubBrowser();
+    const previous = defaultSettings();
+    previous.weather.latitude = 51.5;
+    previous.weather.longitude = -0.1;
+    previous.weather.showAirQuality = true;
+
+    await releaseUnusedAccess(previous, defaultSettings());
+
+    expect(removals[0]?.origins).toEqual(expect.arrayContaining(["https://air-quality-api.open-meteo.com/*"]));
   });
 
   it("keeps a host the new settings still use", async () => {

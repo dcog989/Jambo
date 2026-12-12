@@ -6,12 +6,14 @@ import { LOCAL_KEYS, readLocal, writeLocal } from "../platform/local";
 import { logger } from "../platform/log";
 import { onVisibilityChange } from "../platform/visibility";
 import { sunAngles } from "../scene/solar";
+import { describeAirQuality, fetchAirQuality } from "../weather/air";
 import {
   describeCode,
   fetchWeather,
   formatAngle,
   formatAstroTime,
   formatDayLength,
+  formatHour,
   formatTemperature,
   formatTemperatureShort,
   formatWeekday,
@@ -55,6 +57,8 @@ const href = $derived(settings.link ?? source);
 const outlook = $derived(
   settings.outlookDays > 0 ? (settings.cached?.daily?.slice(0, settings.outlookDays) ?? []) : [],
 );
+const hourly = $derived(settings.showHourly ? (settings.cached?.hourly ?? []) : []);
+const airQuality = $derived(settings.showAirQuality ? settings.cached?.airQuality : undefined);
 
 /** Sun elevation now and at its highest today, in whole degrees. */
 const sunAngle = $derived.by(() => {
@@ -117,11 +121,20 @@ async function refresh(force = false) {
   rememberAttempt(latitude, longitude);
 
   try {
-    const cached = await fetchWeather(latitude, longitude, OUTLOOK_DAYS_MAX);
+    const [cached, airQuality] = await Promise.all([
+      fetchWeather(latitude, longitude, OUTLOOK_DAYS_MAX),
+      settings.showAirQuality
+        ? fetchAirQuality(latitude, longitude).catch((error) => {
+            logger.warn("weather", "air quality refresh failed", error);
+            return undefined;
+          })
+        : undefined,
+    ]);
     // A location change during the request makes this reading obsolete.
     if (settings.latitude !== latitude || settings.longitude !== longitude) return;
     failed = false;
-    onupdate({ ...settings, cached });
+    const air = settings.showAirQuality ? { airQuality, airQualityAt: Date.now() } : {};
+    onupdate({ ...settings, cached: { ...cached, ...air } });
   } catch (error) {
     failed = true;
     logger.warn("weather", "refresh failed", error);
@@ -155,12 +168,15 @@ $effect(() => {
           moon: settings.showMoon,
           dayLength: settings.showDayLength,
           extras: settings.showExtras,
+          hourly: settings.showHourly,
+          airQuality: settings.showAirQuality,
           outlookDays: settings.outlookDays,
         },
         interval,
       )
     ) {
-      refresh();
+      // A newly shown field is a direct need, so bypass the attempt throttle.
+      refresh(true);
     }
   };
   const stopVisibility = onVisibilityChange((visible) => {
@@ -234,6 +250,17 @@ $effect(() => {
     {#if settings.showPlace && settings.place}
       <span class="place">{settings.place}</span>
     {/if}
+    {#if hourly.length > 0}
+      <span class="hourly" role="group" aria-label={t("hourlyForecast")}>
+        {#each hourly as hour (hour.time)}
+          <span class="hour">
+            <span class="hour-time">{formatHour(hour.time, hour12)}</span>
+            <span class="hour-icon" aria-hidden="true">{weatherIcon(hour.code, hour.isDay ?? true)}</span>
+            <span class="hour-temperature">{formatTemperatureShort(hour.temperatureC, settings.unit)}</span>
+          </span>
+        {/each}
+      </span>
+    {/if}
     {#if outlook.length > 0}
       <span class="outlook">
         {#each outlook as day (day.date)}
@@ -265,6 +292,13 @@ $effect(() => {
           {/if}
           {extra}
         {/each}
+      </span>
+    {/if}
+    {#if airQuality}
+      <span class="detail" title={t("airQualityTitle")}>
+        {t("airQualityReading", [String(Math.round(airQuality.europeanAqi))])}
+        <span class="separator" aria-hidden="true">·</span>
+        {describeAirQuality(airQuality.europeanAqi)}
       </span>
     {/if}
     {#if settings.showSunTimes}
@@ -391,6 +425,26 @@ $effect(() => {
   gap: 0.15em;
   margin-top: 0.25em;
   font-size: 0.7em;
+}
+
+.hourly {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 0.6em;
+  margin-top: 0.25em;
+  font-size: 0.7em;
+}
+
+.hour {
+  display: grid;
+  justify-items: center;
+  gap: 0.1em;
+}
+
+.hour-time,
+.hour-temperature {
+  font-variant-numeric: tabular-nums;
 }
 
 .day {

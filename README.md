@@ -28,7 +28,7 @@ A feature-rich browser homepage - custom links, groups, clocks, weather, quotes,
 
 - Analog, digital or spoken-text clock, or none, with adjustable size.
 - 12/24-hour time, various date formats, ticking or sweeping seconds.
-- Current and forecast weather with detailed conditions, sunrise and sunset, moonrise and moonset.
+- Current, hourly and forecast weather with detailed conditions, sunrise and sunset, moonrise and moonset, and air quality.
 
 ### Search and quotes
 

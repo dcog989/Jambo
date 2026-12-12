@@ -35,7 +35,7 @@ async function submitCity(event: SubmitEvent) {
   searching = true;
 
   try {
-    if (!(await requestWeatherAccess())) {
+    if (!(await requestWeatherAccess(settings.weather.showAirQuality))) {
       if (token === searchToken) weatherError = t("weatherAccessDenied");
       return;
     }
@@ -80,6 +80,31 @@ function setWindDisplay(event: Event) {
 
 function setWindUnit(event: Event) {
   setWeather({ windUnit: (event.currentTarget as HTMLSelectElement).value as WindUnit });
+}
+
+/** Turning on air quality asks for Open-Meteo's air-quality host, once the place is known. */
+async function setAirQuality(event: Event) {
+  const input = event.currentTarget as HTMLInputElement;
+  weatherError = null;
+  if (!input.checked) {
+    setWeather({ showAirQuality: false });
+    return;
+  }
+  if (
+    settings.weather.latitude !== undefined &&
+    settings.weather.longitude !== undefined &&
+    !(await requestWeatherAccess(true))
+  ) {
+    weatherError = t("airQualityAccessDenied");
+    input.checked = false;
+    return;
+  }
+  const cached = settings.weather.cached;
+  // Dropping the attempt marker makes the widget fetch again with the new line.
+  setWeather({
+    showAirQuality: true,
+    ...(cached ? { cached: { ...cached, airQuality: undefined, airQualityAt: undefined } } : {}),
+  });
 }
 
 function setOutlookDays(event: Event) {
@@ -173,6 +198,18 @@ function setWeatherLink(event: Event) {
       checked={settings.weather.showExtras}
       onchange={(event) => setWeather({ showExtras: (event.currentTarget as HTMLInputElement).checked })}
     >
+  </label>
+  <label class="row">
+    <span>{t("hourlyForecast")}</span>
+    <input
+      type="checkbox"
+      checked={settings.weather.showHourly}
+      onchange={(event) => setWeather({ showHourly: (event.currentTarget as HTMLInputElement).checked })}
+    >
+  </label>
+  <label class="row">
+    <span>{t("airQuality")}</span>
+    <input type="checkbox" checked={settings.weather.showAirQuality} onchange={setAirQuality}>
   </label>
   <label class="row">
     <span>{t("outlookDays")}</span>

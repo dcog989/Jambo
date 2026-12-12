@@ -5,6 +5,7 @@ import {
   DEFAULT_UI_COLOR,
   defaultSettings,
   GROUP_WIDTH_MAX,
+  HOURLY_HOURS,
   ICON_COLUMNS_MAX,
   QUOTE_SOURCES,
   SCHEMA_VERSION,
@@ -320,6 +321,12 @@ describe("parseSettings", () => {
             { date: "2026-12-05", code: 71, minC: -2, maxC: 3 },
             { date: "bad", code: 71, minC: -2, maxC: 3 },
           ],
+          hourly: [
+            { time: "2026-12-05T07:00", code: 71, temperatureC: -1, isDay: false },
+            { time: "bad", code: 71, temperatureC: -1 },
+          ],
+          airQuality: { europeanAqi: 42 },
+          airQualityAt: 2,
           fetchedAt: 1,
         },
       },
@@ -338,6 +345,9 @@ describe("parseSettings", () => {
       moonrise: "2026-12-05T22:10",
       moonset: "2026-12-05T09:05",
       daily: [{ date: "2026-12-05", code: 71, minC: -2, maxC: 3 }],
+      hourly: [{ time: "2026-12-05T07:00", code: 71, temperatureC: -1, isDay: false }],
+      airQuality: { europeanAqi: 42 },
+      airQualityAt: 2,
     });
 
     const invalid = parseSettings({
@@ -349,6 +359,8 @@ describe("parseSettings", () => {
           uvIndex: -1,
           precipitationChance: 120,
           windGustKph: -5,
+          hourly: "no",
+          airQuality: { europeanAqi: -1 },
           fetchedAt: 1,
         },
       },
@@ -357,6 +369,21 @@ describe("parseSettings", () => {
     expect(invalid.weather.cached?.uvIndex).toBeUndefined();
     expect(invalid.weather.cached?.precipitationChance).toBeUndefined();
     expect(invalid.weather.cached?.windGustKph).toBeUndefined();
+    expect(invalid.weather.cached?.hourly).toBeUndefined();
+    expect(invalid.weather.cached?.airQuality).toBeUndefined();
+  });
+
+  it("caps the cached hourly strip", () => {
+    const hourly = Array.from({ length: HOURLY_HOURS + 2 }, (_, index) => ({
+      time: `2026-12-05T${String(index).padStart(2, "0")}:00`,
+      code: 0,
+      temperatureC: index,
+    }));
+    const settings = parseSettings({
+      weather: { cached: { temperatureC: 1, code: 0, hourly, fetchedAt: 1 } },
+    });
+
+    expect(settings.weather.cached?.hourly).toHaveLength(HOURLY_HOURS);
   });
 
   it("defaults and clamps the weather display options", () => {
@@ -366,6 +393,8 @@ describe("parseSettings", () => {
       showDayLength: true,
       showMoon: true,
       showExtras: false,
+      showHourly: false,
+      showAirQuality: false,
       outlookDays: 3,
       wind: "strong",
       windUnit: "auto",
@@ -379,6 +408,8 @@ describe("parseSettings", () => {
         showSunAngle: true,
         showMoon: false,
         showExtras: true,
+        showHourly: true,
+        showAirQuality: true,
         outlookDays: 99,
         wind: "always",
         windUnit: "kn",
@@ -390,6 +421,8 @@ describe("parseSettings", () => {
       showSunAngle: true,
       showMoon: false,
       showExtras: true,
+      showHourly: true,
+      showAirQuality: true,
       outlookDays: 7,
       wind: "always",
       windUnit: "kn",

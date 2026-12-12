@@ -1,10 +1,12 @@
 import { describe, expect, it } from "bun:test";
+import { describeAirQuality, fetchAirQuality } from "../src/weather/air";
 import {
   type Fetcher,
   fetchWeather,
   formatAngle,
   formatAstroTime,
   formatDayLength,
+  formatHour,
   formatTemperature,
   formatTemperatureShort,
   formatWeekday,
@@ -21,6 +23,7 @@ function fetcher(body: unknown, ok = true): Fetcher {
 }
 
 const current = {
+  time: "2026-12-06T09:30",
   temperature_2m: 4.2,
   weather_code: 3,
   is_day: 0,
@@ -38,6 +41,12 @@ describe("fetchWeather", () => {
       1,
       fetcher({
         current,
+        hourly: {
+          time: ["2026-12-06T08:00", "2026-12-06T09:00", "2026-12-06T10:00"],
+          temperature_2m: [1.5, 2.5, 3.5],
+          weather_code: [1, 2, 3],
+          is_day: [0, 1, 1],
+        },
         daily: {
           time: ["2026-12-06"],
           sunrise: ["2026-12-06T09:12"],
@@ -68,6 +77,10 @@ describe("fetchWeather", () => {
       moonrise: "2026-12-06T21:04",
       moonset: "2026-12-06T07:12",
       daily: [{ date: "2026-12-06", code: 3, minC: -1.2, maxC: 5.4 }],
+      hourly: [
+        { time: "2026-12-06T09:00", code: 2, temperatureC: 2.5, isDay: true },
+        { time: "2026-12-06T10:00", code: 3, temperatureC: 3.5, isDay: true },
+      ],
     });
   });
 
@@ -81,6 +94,7 @@ describe("fetchWeather", () => {
     await fetchWeather(1, 2, 5, capture);
     expect(requested.searchParams.get("forecast_days")).toBe("5");
     expect(requested.searchParams.get("current")).toContain("apparent_temperature");
+    expect(requested.searchParams.get("hourly")).toContain("temperature_2m");
     expect(requested.searchParams.get("daily")).toContain("moonrise");
     expect(requested.searchParams.get("daily")).toContain("precipitation_probability_max");
   });
@@ -91,6 +105,22 @@ describe("fetchWeather", () => {
 
   it("rejects a failed request", async () => {
     await expect(fetchWeather(1, 2, 0, fetcher({}, false))).rejects.toThrow();
+  });
+});
+
+describe("fetchAirQuality", () => {
+  it("reads the European AQI", async () => {
+    const quality = await fetchAirQuality(1, 2, fetcher({ current: { european_aqi: 42 } }));
+    expect(quality).toEqual({ europeanAqi: 42 });
+  });
+
+  it("returns nothing when the place has no index", async () => {
+    expect(await fetchAirQuality(1, 2, fetcher({ current: {} }))).toBeUndefined();
+    expect(await fetchAirQuality(1, 2, fetcher({}))).toBeUndefined();
+  });
+
+  it("rejects a failed request", async () => {
+    await expect(fetchAirQuality(1, 2, fetcher({}, false))).rejects.toThrow();
   });
 });
 
@@ -166,9 +196,19 @@ describe("needsRefresh", () => {
     moonrise: "2026-12-06T21:04",
     moonset: "2026-12-06T07:12",
     daily: [{ date: "2026-12-06", code: 0, minC: 0, maxC: 1 }],
+    hourly: [{ time: "2026-12-06T09:00", code: 0, temperatureC: 1 }],
+    airQualityAt: 1,
     fetchedAt: Date.now(),
   };
-  const needs = { sunTimes: false, moon: false, dayLength: false, extras: false, outlookDays: 0 };
+  const needs = {
+    sunTimes: false,
+    moon: false,
+    dayLength: false,
+    extras: false,
+    hourly: false,
+    airQuality: false,
+    outlookDays: 0,
+  };
 
   it("keeps a fresh complete reading", () => {
     expect(needsRefresh(fresh, needs)).toBe(false);
@@ -207,6 +247,14 @@ describe("needsRefresh", () => {
     expect(needsRefresh(legacy, { ...needs, extras: true })).toBe(true);
     expect(needsRefresh(legacy, needs)).toBe(false);
     expect(needsRefresh(fresh, { ...needs, extras: true })).toBe(false);
+  });
+
+  it("asks for hourly and air quality only when they are shown and missing", () => {
+    const legacy = { ...fresh, hourly: undefined, airQualityAt: undefined };
+    expect(needsRefresh(legacy, { ...needs, hourly: true })).toBe(true);
+    expect(needsRefresh(legacy, { ...needs, airQuality: true })).toBe(true);
+    expect(needsRefresh(legacy, needs)).toBe(false);
+    expect(needsRefresh(fresh, { ...needs, hourly: true, airQuality: true })).toBe(false);
   });
 
   it("asks for more outlook days than the cache holds", () => {
@@ -252,6 +300,29 @@ describe("formatAstroTime", () => {
   it("rejects malformed values", () => {
     expect(formatAstroTime("nonsense", false, "en-GB")).toBeUndefined();
     expect(formatAstroTime(undefined, false, "en-GB")).toBeUndefined();
+  });
+});
+
+describe("formatHour", () => {
+  it("shows the location's wall-clock hour", () => {
+    expect(formatHour("2026-12-06T09:00", false, "en-GB")).toBe("09");
+    expect(formatHour("2026-12-06T21:00", true, "en-GB")).toBe("9 pm");
+  });
+
+  it("returns the raw value when the time is malformed", () => {
+    expect(formatHour("nonsense", false, "en-GB")).toBe("nonsense");
+  });
+});
+
+describe("describeAirQuality", () => {
+  it("maps the European index to its band", () => {
+    expect(describeAirQuality(20)).toBe("Good");
+    expect(describeAirQuality(21)).toBe("Fair");
+    expect(describeAirQuality(40)).toBe("Fair");
+    expect(describeAirQuality(60)).toBe("Moderate");
+    expect(describeAirQuality(80)).toBe("Poor");
+    expect(describeAirQuality(100)).toBe("Very poor");
+    expect(describeAirQuality(101)).toBe("Extremely poor");
   });
 });
 

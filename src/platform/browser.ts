@@ -2,6 +2,7 @@ import { DAILY_ORIGINS } from "../bg/daily";
 import type { BookmarkNode } from "../import/bookmarks";
 import type { Background, DailySource, Profiles, Settings } from "../model/types";
 import type { StorageArea } from "../storage/area";
+import { AIR_QUALITY_ORIGIN } from "../weather/air";
 import { browserApi } from "./browser-api";
 import { logger } from "./log";
 import { MemoryStorage } from "./memory";
@@ -33,6 +34,7 @@ interface BrowserApi {
 }
 
 const WEATHER_ORIGINS = ["https://api.open-meteo.com/*", "https://geocoding-api.open-meteo.com/*"];
+const AIR_QUALITY_ORIGINS = [AIR_QUALITY_ORIGIN];
 const ICON_ORIGINS = [
   "https://icons.duckduckgo.com/*",
   "https://www.google.com/*",
@@ -62,12 +64,13 @@ export function onStorageChanged(listener: (changes: Record<string, StorageChang
 }
 
 /** Must be called from a user gesture; returns false when the user declines. */
-export async function requestWeatherAccess(): Promise<boolean> {
+export async function requestWeatherAccess(airQuality = false): Promise<boolean> {
   const api = browserApi<BrowserApi>();
   if (!api?.permissions) return true;
 
+  const origins = airQuality ? [...WEATHER_ORIGINS, ...AIR_QUALITY_ORIGINS] : WEATHER_ORIGINS;
   try {
-    return await api.permissions.request({ origins: WEATHER_ORIGINS });
+    return await api.permissions.request({ origins });
   } catch (error) {
     logger.warn("permissions", "weather access request failed", error);
     return false;
@@ -80,7 +83,7 @@ export async function releaseWeatherAccess(): Promise<void> {
   if (!api?.permissions) return;
 
   try {
-    await api.permissions.remove({ origins: WEATHER_ORIGINS });
+    await api.permissions.remove({ origins: [...WEATHER_ORIGINS, ...AIR_QUALITY_ORIGINS] });
   } catch (error) {
     logger.warn("permissions", "could not release weather access", error);
   }
@@ -141,6 +144,9 @@ function settingsOrigins(settings: Settings): string[] {
   const origins = new Set(backgroundOrigins(settings.background));
   if (settings.weather.latitude !== undefined && settings.weather.longitude !== undefined) {
     for (const origin of WEATHER_ORIGINS) origins.add(origin);
+    if (settings.weather.showAirQuality) {
+      for (const origin of AIR_QUALITY_ORIGINS) origins.add(origin);
+    }
   }
   return [...origins];
 }
