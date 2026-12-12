@@ -73,44 +73,28 @@ async function canDecode(file: File): Promise<boolean> {
   }
 }
 
-function isTiff(file: File): boolean {
-  return file.type === "image/tiff" || file.type === "image/x-tiff" || /\.tiff?$/i.test(file.name);
-}
-
-/** Firefox cannot paint TIFF, so decode it to WebP before storing it. */
-async function prepareImage(file: File): Promise<Blob | null> {
-  if (!isTiff(file)) return (await canDecode(file)) ? file : null;
-  try {
-    const { tiffToWebp } = await import("../../platform/tiff");
-    return await tiffToWebp(file);
-  } catch (error) {
-    logger.debug("wallpaper", "could not decode the TIFF image", error);
-    return null;
-  }
-}
-
 function deleteStored(ids: string[]): Promise<unknown[]> {
   return Promise.all(ids.map((id) => deleteWallpaper(id).catch(() => undefined)));
 }
 
 async function storeLocalFiles(files: File[], emptyMessage: string) {
   imageError = null;
-  const candidates = files.filter((file) => file.type.startsWith("image/") || isTiff(file));
-  if (candidates.length === 0) {
+  if (files.length === 0) {
     imageError = emptyMessage;
     return;
   }
 
   const images: Blob[] = [];
-  for (const file of candidates) {
-    const image = await prepareImage(file);
-    if (image) images.push(image);
+  const unsupported: string[] = [];
+  for (const file of files) {
+    if (file.type.startsWith("image/") && (await canDecode(file))) images.push(file);
+    else unsupported.push(file.name);
   }
   if (images.length === 0) {
-    imageError = t("couldNotReadImage");
+    imageError = t("unsupportedImages", [unsupported.join(", ")]);
     return;
   }
-  if (images.length < candidates.length) imageError = t("couldNotReadImage");
+  if (unsupported.length > 0) imageError = t("unsupportedImages", [unsupported.join(", ")]);
 
   const ids: string[] = [];
   try {

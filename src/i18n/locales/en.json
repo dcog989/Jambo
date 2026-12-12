@@ -227,10 +227,12 @@
   "nextQuote": { "message": "Next quote" },
   "done": { "message": "Done" },
   "chooseImages": { "message": "Choose image files." },
+  "unsupportedImages": {
+    "message": "Skipped unsupported image files: $1. Use PNG, JPEG, WebP, AVIF, GIF or SVG."
+  },
   "allowImageHosts": { "message": "Allow access to the image service." },
   "imageRequestFailed": { "message": "Image service request failed." },
   "imageNotUnderstood": { "message": "Image service response was not understood." },
-  "couldNotReadImage": { "message": "Could not read the image file." },
   "couldNotStoreImage": { "message": "Could not store the image." },
   "couldNotDeleteImage": { "message": "Could not delete an unused wallpaper image." },
   "weatherAccessDenied": { "message": "Allow access to Open-Meteo to load weather." },
