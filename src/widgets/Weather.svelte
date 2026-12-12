@@ -76,7 +76,7 @@ const feelsLike = $derived.by(() => {
   return formatTemperature(cached.apparentC, settings.unit);
 });
 
-/** UV, rain chance and gusts, in the order a glance wants them. */
+/** UV, rain chance, and gusts, in the order a glance wants them. */
 const extras = $derived.by(() => {
   const cached = settings.cached;
   if (!settings.showExtras || !cached) return [];

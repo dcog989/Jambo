@@ -246,7 +246,7 @@ export interface WeatherSettings {
   /** Degrees above the horizon now and at the day's highest. */
   showSunAngle: boolean;
   showMoon: boolean;
-  /** UV, rain chance and gusts line. */
+  /** UV, rain chance, and gusts line. */
   showExtras: boolean;
   /** The next hours under the current reading. */
   showHourly: boolean;

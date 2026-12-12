@@ -148,14 +148,69 @@ function setWeatherLink(event: Event) {
     <button type="submit" disabled={searching}>{t("search")}</button>
     <button type="button" onclick={clearWeather}>{t("clearWeather")}</button>
   </form>
-  <label class="row">
-    <span>{t("showLocation")}</span>
-    <input
-      type="checkbox"
-      checked={settings.weather.showPlace}
-      onchange={(event) => setWeather({ showPlace: (event.currentTarget as HTMLInputElement).checked })}
-    >
-  </label>
+  <div class="rows">
+    <label class="row">
+      <span>{t("airQuality")}</span>
+      <input type="checkbox" checked={settings.weather.showAirQuality} onchange={setAirQuality}>
+    </label>
+    <label class="row">
+      <span>{t("dayLength")}</span>
+      <input
+        type="checkbox"
+        checked={settings.weather.showDayLength}
+        disabled={!settings.weather.showSunTimes}
+        onchange={(event) => setWeather({ showDayLength: (event.currentTarget as HTMLInputElement).checked })}
+      >
+    </label>
+    <label class="row">
+      <span>{t("hourlyForecast")}</span>
+      <input
+        type="checkbox"
+        checked={settings.weather.showHourly}
+        onchange={(event) => setWeather({ showHourly: (event.currentTarget as HTMLInputElement).checked })}
+      >
+    </label>
+    <label class="row">
+      <span>{t("showLocation")}</span>
+      <input
+        type="checkbox"
+        checked={settings.weather.showPlace}
+        onchange={(event) => setWeather({ showPlace: (event.currentTarget as HTMLInputElement).checked })}
+      >
+    </label>
+    <label class="row">
+      <span>{t("moonriseMoonset")}</span>
+      <input
+        type="checkbox"
+        checked={settings.weather.showMoon}
+        onchange={(event) => setWeather({ showMoon: (event.currentTarget as HTMLInputElement).checked })}
+      >
+    </label>
+    <label class="row">
+      <span>{t("sunAngle")}</span>
+      <input
+        type="checkbox"
+        checked={settings.weather.showSunAngle}
+        onchange={(event) => setWeather({ showSunAngle: (event.currentTarget as HTMLInputElement).checked })}
+      >
+    </label>
+    <label class="row">
+      <span>{t("sunriseSunset")}</span>
+      <input
+        type="checkbox"
+        checked={settings.weather.showSunTimes}
+        onchange={(event) => setWeather({ showSunTimes: (event.currentTarget as HTMLInputElement).checked })}
+      >
+    </label>
+    <label class="row">
+      <span>{t("weatherExtras")}</span>
+      <input
+        type="checkbox"
+        checked={settings.weather.showExtras}
+        onchange={(event) => setWeather({ showExtras: (event.currentTarget as HTMLInputElement).checked })}
+      >
+    </label>
+  </div>
   <div class="row">
     <span>{t("temperature")}</span>
     <span class="checks" role="radiogroup" aria-label={t("temperature")}>
@@ -184,28 +239,6 @@ function setWeatherLink(event: Event) {
       </select>
     </label>
   </div>
-  <div class="rows">
-    <label class="row">
-      <span>{t("weatherExtras")}</span>
-      <input
-        type="checkbox"
-        checked={settings.weather.showExtras}
-        onchange={(event) => setWeather({ showExtras: (event.currentTarget as HTMLInputElement).checked })}
-      >
-    </label>
-    <label class="row">
-      <span>{t("hourlyForecast")}</span>
-      <input
-        type="checkbox"
-        checked={settings.weather.showHourly}
-        onchange={(event) => setWeather({ showHourly: (event.currentTarget as HTMLInputElement).checked })}
-      >
-    </label>
-    <label class="row">
-      <span>{t("airQuality")}</span>
-      <input type="checkbox" checked={settings.weather.showAirQuality} onchange={setAirQuality}>
-    </label>
-  </div>
   <label class="row">
     <span>{t("outlookDays")}</span>
     <input
@@ -221,41 +254,6 @@ function setWeatherLink(event: Event) {
     >
     <output for="weather-outlook">{settings.weather.outlookDays || t("none")}</output>
   </label>
-  <div class="rows">
-    <label class="row">
-      <span>{t("sunriseSunset")}</span>
-      <input
-        type="checkbox"
-        checked={settings.weather.showSunTimes}
-        onchange={(event) => setWeather({ showSunTimes: (event.currentTarget as HTMLInputElement).checked })}
-      >
-    </label>
-    <label class="row">
-      <span>{t("dayLength")}</span>
-      <input
-        type="checkbox"
-        checked={settings.weather.showDayLength}
-        disabled={!settings.weather.showSunTimes}
-        onchange={(event) => setWeather({ showDayLength: (event.currentTarget as HTMLInputElement).checked })}
-      >
-    </label>
-    <label class="row">
-      <span>{t("sunAngle")}</span>
-      <input
-        type="checkbox"
-        checked={settings.weather.showSunAngle}
-        onchange={(event) => setWeather({ showSunAngle: (event.currentTarget as HTMLInputElement).checked })}
-      >
-    </label>
-    <label class="row">
-      <span>{t("moonriseMoonset")}</span>
-      <input
-        type="checkbox"
-        checked={settings.weather.showMoon}
-        onchange={(event) => setWeather({ showMoon: (event.currentTarget as HTMLInputElement).checked })}
-      >
-    </label>
-  </div>
   <label class="row">
     <span>{t("weatherLink")}</span>
     <input
