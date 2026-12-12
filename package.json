@@ -9,6 +9,9 @@
     "preview": "vite preview",
     "test": "bun test tests"
   },
+  "dependencies": {
+    "geotiff": "^3.0.5"
+  },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
