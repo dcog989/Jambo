@@ -12,7 +12,7 @@ A feature-rich browser homepage - custom links, groups, clocks, weather, quotes,
 
 ### Links and groups
 
-- Add links manually or import from Firefox bookmarks.
+- Add links manually, import from Firefox bookmarks or HTML file.
 - Sort links manually (drag/drop), A–Z, most-used or recently-used.
 - Resize and reorder groups (drag/drop) or keyboard.
 - Optional icons: letters, fetched site icons or the site's own icon.

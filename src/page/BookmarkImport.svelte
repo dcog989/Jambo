@@ -9,6 +9,7 @@ import {
   listFolders,
   PATH_SEPARATOR,
 } from "../import/bookmarks";
+import { parseBookmarkHtml } from "../import/html";
 import { readBookmarks, releaseBookmarkAccess, requestBookmarkAccess } from "../platform/browser";
 import { logger } from "../platform/log";
 
@@ -23,6 +24,13 @@ let loading = $state(false);
 let foldersElement = $state<HTMLDivElement | null>(null);
 let loadButton = $state<HTMLButtonElement | null>(null);
 
+function showTree(next: BookmarkNode[], emptyMessage: string) {
+  tree = next;
+  folders = listFolders(next);
+  selectedIds = folders.map((folder) => folder.id);
+  if (folders.length === 0) error = emptyMessage;
+}
+
 async function loadFolders() {
   error = null;
   message = null;
@@ -33,10 +41,7 @@ async function loadFolders() {
       error = t("allowBookmarks");
       return;
     }
-    tree = await readBookmarks();
-    folders = listFolders(tree);
-    selectedIds = folders.map((folder) => folder.id);
-    if (folders.length === 0) error = t("noBookmarkFolders");
+    showTree(await readBookmarks(), t("noBookmarkFolders"));
   } catch (cause) {
     logger.warn("import", "could not read bookmarks", cause);
     error = t("couldNotReadBookmarks");
@@ -45,6 +50,27 @@ async function loadFolders() {
     // The tree is in memory, so the one-off access does not outlive the read.
     await releaseBookmarkAccess();
     // The load button is replaced by the list; keep keyboard focus in the panel.
+    await tick();
+    (foldersElement ?? loadButton)?.focus();
+  }
+}
+
+async function loadFile(event: Event) {
+  const input = event.currentTarget as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+
+  error = null;
+  message = null;
+  loading = true;
+  try {
+    showTree(parseBookmarkHtml(await file.text()), t("noBookmarksInFile"));
+  } catch (cause) {
+    logger.warn("import", "could not read the bookmark file", cause);
+    error = t("couldNotReadBookmarkFile");
+  } finally {
+    input.value = "";
+    loading = false;
     await tick();
     (foldersElement ?? loadButton)?.focus();
   }
@@ -120,9 +146,15 @@ function importSelected() {
       <button type="button" onclick={importSelected}>{t("importSelected")}</button>
     </div>
   {:else}
-    <button type="button" onclick={loadFolders} disabled={loading} bind:this={loadButton}>
-      {loading ? t("loading") : t("loadBookmarkFolders")}
-    </button>
+    <div class="actions">
+      <button type="button" onclick={loadFolders} disabled={loading} bind:this={loadButton}>
+        {loading ? t("loading") : t("loadBookmarkFolders")}
+      </button>
+      <label class="file-action">
+        {t("loadBookmarkFile")}
+        <input type="file" accept=".html,.htm,text/html" onchange={loadFile} disabled={loading}>
+      </label>
+    </div>
   {/if}
   {#if message}
     <p class="hint" role="status">{message}</p>
@@ -136,10 +168,6 @@ function importSelected() {
 .bookmark-import {
   display: grid;
   gap: 0.5rem;
-}
-
-.bookmark-import > button {
-  justify-self: start;
 }
 
 .bookmark-import button {

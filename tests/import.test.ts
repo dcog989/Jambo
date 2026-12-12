@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { parseBonjourr } from "../src/import/bonjourr";
 import type { BookmarkNode } from "../src/import/bookmarks";
 import { collectImports, listFolders, mergeImports } from "../src/import/bookmarks";
+import { parseBookmarkHtml } from "../src/import/html";
 import { parseBoard } from "../src/model/validate";
 
 const tree: BookmarkNode[] = [
@@ -171,6 +172,38 @@ describe("parseBonjourr", () => {
     };
 
     expect(parseBonjourr(exported).map((folder) => folder.path)).toEqual(["Work ∕ Ops"]);
+  });
+});
+
+describe("parseBookmarkHtml", () => {
+  const exported = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
+<TITLE>Bookmarks</TITLE>
+<H1>Bookmarks</H1>
+<DL><p>
+    <DT><H3 ADD_DATE="1">Bookmarks Toolbar</H3>
+    <DL><p>
+        <DT><A HREF="https://example.com/?a=1&amp;b=2" ADD_DATE="2">Example &amp; Co</A>
+        <DT><H3>Nested</H3>
+        <DL><p>
+            <DT><A HREF='https://nested.test/'>Nested link</A>
+        </DL><p>
+    </DL><p>
+    <DT><A HREF="https://loose.test/">Loose</A>
+</DL><p>`;
+
+  it("reads folders, nested folders and links", () => {
+    const tree = parseBookmarkHtml(exported);
+
+    expect(tree.map((node) => node.title)).toEqual(["Bookmarks Toolbar", "Bookmarks"]);
+    expect(tree[0]?.children?.map((node) => node.title)).toEqual(["Example & Co", "Nested"]);
+    expect(tree[0]?.children?.[0]?.url).toBe("https://example.com/?a=1&b=2");
+    expect(tree[0]?.children?.[1]?.children?.[0]).toMatchObject({ title: "Nested link", url: "https://nested.test/" });
+    expect(tree[1]?.children?.[0]).toMatchObject({ title: "Loose", url: "https://loose.test/" });
+  });
+
+  it("returns nothing for a file without bookmarks", () => {
+    expect(parseBookmarkHtml("<html><body>Hello</body></html>")).toEqual([]);
   });
 });
 
