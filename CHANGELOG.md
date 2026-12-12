@@ -3,6 +3,26 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.11.0 - 2026-12-12
+#### Features
+- (**background**) add dim, blur and greyscale image effects - (8741599) - dcog989
+- (**bedtime**) add a scheduled warm, dimmed night mode - (449afbe) - dcog989
+- (**import**) read bookmarks from HTML exports - (90633a7) - dcog989
+- (**settings**) add an info hint to every section - (b68712b) - dcog989
+- (**settings**) add an About tab - (8e98300) - dcog989
+- (**weather**) add hourly forecast and air quality - (40ccef4) - dcog989
+#### Bug Fixes
+- (**widgets**) replace the widget scrim with a contrast-aware text shadow - (5ce001c) - dcog989
+#### Refactoring
+- (**background**) drop TIFF support and warn on unsupported images - (9cbbf70) - dcog989
+#### Miscellaneous Chores
+- updates - (75c6109) - dcog989
+#### Style
+- (**background**) slow the wallpaper crossfade to 1.5s - (ded7fd9) - dcog989
+- (**settings**) pair short controls on one line - (5cd95c6) - dcog989
+
+- - -
+
 ## v0.10.0 - 2026-12-11
 #### Features
 - (**profiles**) restore groups and links with a profile - (92e52ad) - dcog989
