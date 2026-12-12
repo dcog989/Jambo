@@ -14,6 +14,7 @@ import { releaseWeatherAccess, requestWeatherAccess } from "../../platform/brows
 import { logger } from "../../platform/log";
 import { geocodeCity } from "../../weather/client";
 import { commitChange, type SettingsChange } from "./change";
+import Legend from "./Legend.svelte";
 import Radio from "./Radio.svelte";
 
 let { settings, onchange }: { settings: Settings; onchange: SettingsChange } = $props();
@@ -136,7 +137,7 @@ function setWeatherLink(event: Event) {
 </script>
 
 <fieldset>
-  <legend>{t("weather")}</legend>
+  <Legend title={t("weather")} hint={t("weatherHint")} />
   <form class="search" onsubmit={submitCity}>
     <input
       bind:value={city}

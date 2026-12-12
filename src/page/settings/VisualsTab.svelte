@@ -19,6 +19,7 @@ import {
 import { requestIconAccess } from "../../platform/browser";
 import BackgroundSettings from "./BackgroundSettings.svelte";
 import { commitChange, type SettingsChange } from "./change";
+import Legend from "./Legend.svelte";
 import Radio from "./Radio.svelte";
 
 const REVEAL_STEPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
@@ -145,7 +146,7 @@ function revealSteps(value: number): number[] {
 </script>
 
 <fieldset>
-  <legend>{t("groups")}</legend>
+  <Legend title={t("groups")} hint={t("groupsHint")} />
   <div class="row">
     <span>{t("vertical")}</span>
     <span class="checks" role="radiogroup" aria-label={t("vertical")}>
@@ -177,7 +178,7 @@ function revealSteps(value: number): number[] {
 </fieldset>
 
 <fieldset>
-  <legend>{t("links")}</legend>
+  <Legend title={t("links")} hint={t("linksHint")} />
   <div class="rows">
     <div class="row">
       <span>{t("linkFormat")}</span>
@@ -278,7 +279,7 @@ function revealSteps(value: number): number[] {
 <BackgroundSettings {settings} {onchange} />
 
 <fieldset>
-  <legend>{t("colours")}</legend>
+  <Legend title={t("colours")} hint={t("coloursHint")} />
   <div class="rows">
     <label class="row">
       <span>{t("accentColour")}</span>
@@ -292,7 +293,7 @@ function revealSteps(value: number): number[] {
 </fieldset>
 
 <fieldset>
-  <legend>{t("opacityLegend")}</legend>
+  <Legend title={t("opacityLegend")} hint={t("opacityHint")} />
   <div class="rows">
     {#each SORTED_REVEAL_ROWS as row (row.key)}
       <label class="row">
@@ -308,10 +309,7 @@ function revealSteps(value: number): number[] {
 </fieldset>
 
 <fieldset>
-  <legend>
-    {t("bedtime")}
-    <span class="info" role="img" aria-label={t("bedtimeHint")} title={t("bedtimeHint")}>i</span>
-  </legend>
+  <Legend title={t("bedtime")} hint={t("bedtimeHint")} />
   <label class="row">
     <span>{t("bedtimeEnabled")}</span>
     <input type="checkbox" checked={settings.bedtime.enabled} onchange={setBedtimeEnabled}>
@@ -337,23 +335,3 @@ function revealSteps(value: number): number[] {
     </label>
   </div>
 </fieldset>
-
-<style>
-/* An info glyph after a legend; its title and label carry the hint. */
-.info {
-  display: inline-grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 0.9rem;
-  height: 0.9rem;
-  margin-inline-start: 0.2rem;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  font-size: 0.65rem;
-  font-style: italic;
-  line-height: 1;
-  vertical-align: 0.1em;
-  cursor: help;
-  opacity: 0.8;
-}
-</style>

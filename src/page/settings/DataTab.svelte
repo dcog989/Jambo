@@ -10,6 +10,7 @@ import { parseBackup } from "../../model/validate";
 import { downloadJson } from "../../platform/download";
 import { clearLog, logFilename, logger, readLog } from "../../platform/log";
 import { clearIconCache } from "../../storage/icons";
+import Legend from "./Legend.svelte";
 
 let {
   settings,
@@ -200,7 +201,7 @@ async function saveProfile(id: ProfileId) {
 </script>
 
 <fieldset>
-  <legend>{t("diagnostics")}</legend>
+  <Legend title={t("diagnostics")} hint={t("diagnosticsHint")} />
   <label class="row">
     <span>{t("debugLogging")}</span>
     <input type="checkbox" checked={settings.debugLog} onchange={toggleDebugLog}>
@@ -219,7 +220,7 @@ async function saveProfile(id: ProfileId) {
 </fieldset>
 
 <fieldset>
-  <legend>{t("cache")}</legend>
+  <Legend title={t("cache")} hint={t("cacheHint")} />
   <div class="backup-actions">
     <button type="button" onclick={clearIcons}>{t("clearIconCache")}</button>
   </div>
@@ -229,7 +230,7 @@ async function saveProfile(id: ProfileId) {
 </fieldset>
 
 <fieldset>
-  <legend>{t("profiles")}</legend>
+  <Legend title={t("profiles")} hint={t("profilesHint")} />
   <div class="row profile-save">
     <span>{t("saveCurrentSettingsTo")}</span>
     <div class="backup-actions">
@@ -244,7 +245,7 @@ async function saveProfile(id: ProfileId) {
 </fieldset>
 
 <fieldset>
-  <legend>{t("backup")}</legend>
+  <Legend title={t("backup")} hint={t("backupHint")} />
   <div class="backup-actions">
     <button type="button" onclick={exportBackup}>{t("exportSettings")}</button>
     <label class="file-action">
@@ -263,7 +264,7 @@ async function saveProfile(id: ProfileId) {
 </fieldset>
 
 <fieldset>
-  <legend>{t("reset")}</legend>
+  <Legend title={t("reset")} hint={t("resetHint")} />
   <div class="backup-actions">
     <button type="button" class="destructive" onclick={reset} disabled={resetting}>{t("resetJambo")}</button>
   </div>

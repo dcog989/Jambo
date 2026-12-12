@@ -17,6 +17,7 @@ import {
 import type { SearchEngine } from "../../search/engines";
 import { formatDate } from "../../widgets/format";
 import { commitChange, type SettingsChange } from "./change";
+import Legend from "./Legend.svelte";
 import Radio from "./Radio.svelte";
 import WeatherSettings from "./WeatherSettings.svelte";
 
@@ -114,7 +115,7 @@ const searchMode = $derived(!settings.search.enabled ? "none" : (settings.search
 </script>
 
 <fieldset>
-  <legend>{t("clock")}</legend>
+  <Legend title={t("clock")} hint={t("clockHint")} />
   <div class="row">
     <span>{t("clockFace")}</span>
     <span class="checks" role="radiogroup" aria-label={t("clockFace")}>
@@ -241,7 +242,7 @@ const searchMode = $derived(!settings.search.enabled ? "none" : (settings.search
 <WeatherSettings {settings} {onchange} />
 
 <fieldset>
-  <legend>{t("search")}</legend>
+  <Legend title={t("search")} hint={t("searchHint")} />
   <label class="row">
     <span>{t("searchEngine")}</span>
     <select value={searchMode} onchange={setSearchMode}>
@@ -273,7 +274,7 @@ const searchMode = $derived(!settings.search.enabled ? "none" : (settings.search
 </fieldset>
 
 <fieldset>
-  <legend>{t("quotes")}</legend>
+  <Legend title={t("quotes")} hint={t("quotesHint")} />
   <div class="checks">
     {#each QUOTE_OPTIONS as source (source.value)}
       <label class="check">

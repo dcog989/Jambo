@@ -20,6 +20,7 @@ import { requestDailyAccess } from "../../platform/browser";
 import { logger } from "../../platform/log";
 import { deleteWallpaper, putWallpaper } from "../../storage/wallpapers";
 import { commitChange } from "./change";
+import Legend from "./Legend.svelte";
 
 const DEFAULT_SLIDESHOW_PERIOD_MINUTES = 20;
 
@@ -244,7 +245,7 @@ function setEffect(event: Event) {
 </script>
 
 <fieldset>
-  <legend>{t("background")}</legend>
+  <Legend title={t("background")} hint={t("backgroundHint")} />
   <label class="row">
     <span>{t("ambientEffect")}</span>
     <select value={settings.effect} disabled={settings.background.type === "diorama"} onchange={setEffect}>
