@@ -156,16 +156,6 @@ function setWeatherLink(event: Event) {
       onchange={(event) => setWeather({ showPlace: (event.currentTarget as HTMLInputElement).checked })}
     >
   </label>
-  <label class="weather-link">
-    <span>{t("weatherLink")}</span>
-    <input
-      type="url"
-      inputmode="url"
-      placeholder="https://…"
-      value={settings.weather.link ?? ""}
-      onchange={setWeatherLink}
-    >
-  </label>
   <div class="row">
     <span>{t("temperature")}</span>
     <span class="checks" role="radiogroup" aria-label={t("temperature")}>
@@ -266,6 +256,16 @@ function setWeatherLink(event: Event) {
       >
     </label>
   </div>
+  <label class="row">
+    <span>{t("weatherLink")}</span>
+    <input
+      type="url"
+      inputmode="url"
+      placeholder="https://…"
+      value={settings.weather.link ?? ""}
+      onchange={setWeatherLink}
+    >
+  </label>
   <label class="row">
     <span>{t("size")}</span>
     <input
