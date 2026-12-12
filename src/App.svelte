@@ -8,10 +8,12 @@ import { parseHex, readableAccent, rgbCss } from "./contrast/apca";
 import { widgetRegion } from "./contrast/sample";
 import { uiTheme, uiThemeStyle } from "./contrast/theme";
 import { t } from "./i18n";
+import { isBedtime, nextBedtimeChange } from "./model/bedtime";
 import { PROFILE_IDS } from "./model/types";
 import BoardView from "./page/Board.svelte";
 import SettingsPanel from "./page/SettingsPanel.svelte";
 import { cachedTheme, rememberTheme } from "./platform/theme-cache";
+import { onVisibilityChange } from "./platform/visibility";
 import Quote from "./quotes/Quote.svelte";
 import SearchBar from "./search/SearchBar.svelte";
 import Clock from "./widgets/Clock.svelte";
@@ -41,6 +43,48 @@ const theme = $derived(uiTheme(settings.uiColor));
 const themeStyle = $derived(uiThemeStyle(theme));
 /** Widgets over a wallpaper take their contrast from the sample; on the page they inherit the theme text. */
 const widgetColour = $derived(wallpaperSample?.widgets ?? null);
+
+/** Wall-clock time, refreshed at each bedtime boundary so the tint follows the schedule. */
+let bedtimeNow = $state(Date.now());
+const bedtime = $derived(isBedtime(settings.bedtime, new Date(bedtimeNow)));
+
+/** Re-checks at the next start or end, and when the tab comes back into view after one passed. */
+$effect(() => {
+  const bed = settings.bedtime;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const clear = () => {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      timer = undefined;
+    }
+  };
+  const schedule = () => {
+    clear();
+    if (!bed.enabled || document.visibilityState !== "visible") return;
+    timer = setTimeout(
+      () => {
+        bedtimeNow = Date.now();
+        schedule();
+      },
+      nextBedtimeChange(bed, new Date()),
+    );
+  };
+  const stopVisibility = onVisibilityChange((visible) => {
+    if (visible) {
+      bedtimeNow = Date.now();
+      schedule();
+    } else {
+      clear();
+    }
+  });
+
+  schedule();
+
+  return () => {
+    clear();
+    stopVisibility();
+  };
+});
 
 /** Mirrors the shell palette to localStorage so the next new tab paints it before settings load. */
 let rememberedTheme = initialTheme;
@@ -212,6 +256,12 @@ onMount(() => session.start());
       {/if}
     {/if}
   </div>
+
+  {#if bedtime}
+    <!-- Dim first, then give the page a dull warm hue; dialogs in the top layer stay clear. -->
+    <div class="bedtime-dim" aria-hidden="true"></div>
+    <div class="bedtime-tint" aria-hidden="true"></div>
+  {/if}
 
   <dialog
     bind:this={permissionDialog}

@@ -143,6 +143,13 @@
   "searchFailed": { "message": "Search failed." },
   "temperature": { "message": "Temperature" },
   "uiColour": { "message": "UI colour" },
+  "bedtime": { "message": "Bedtime" },
+  "bedtimeEnabled": { "message": "Enabled" },
+  "bedtimeStart": { "message": "Starts" },
+  "bedtimeEnd": { "message": "Ends" },
+  "bedtimeHint": {
+    "message": "Warms, dims and removes blue light between these times. An end before the start runs past midnight."
+  },
   "background": { "message": "Background" },
   "imageType": { "message": "Image type" },
   "dim": { "message": "Dim" },

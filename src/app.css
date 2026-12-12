@@ -42,6 +42,7 @@
   --layer-popover: 2;
   --layer-widget: 5;
   --layer-settings: 20;
+  --layer-bedtime: 30;
 }
 
 body {
@@ -124,6 +125,25 @@ textarea {
   width: 100%;
   height: 100%;
   z-index: var(--layer-background);
+  pointer-events: none;
+}
+
+/* Bedtime mode dims first, then gives every pixel a dull red-orange hue at its own lightness. */
+.bedtime-dim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-bedtime);
+  background: #000;
+  opacity: 0.22;
+  pointer-events: none;
+}
+
+.bedtime-tint {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-bedtime);
+  background: rgb(158, 65, 35);
+  mix-blend-mode: color;
   pointer-events: none;
 }
 

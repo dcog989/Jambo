@@ -1,5 +1,6 @@
 <script lang="ts">
 import { t, uiLocale } from "../../i18n";
+import { parseTimeValue, timeValue } from "../../model/bedtime";
 import {
   GROUP_WIDTH_MAX,
   GROUP_WIDTH_MIN,
@@ -116,6 +117,22 @@ function setUiColor(event: Event) {
   onchange({ ...settings, uiColor: (event.currentTarget as HTMLInputElement).value });
 }
 
+function setBedtimeEnabled(event: Event) {
+  const enabled = (event.currentTarget as HTMLInputElement).checked;
+  onchange({ ...settings, bedtime: { ...settings.bedtime, enabled } });
+}
+
+/** Keeps the stored time when the native control is cleared or gives a partial value. */
+function setBedtime(key: "start" | "end", event: Event) {
+  const input = event.currentTarget as HTMLInputElement;
+  const minutes = parseTimeValue(input.value);
+  if (minutes === undefined) {
+    input.value = timeValue(settings.bedtime[key]);
+    return;
+  }
+  onchange({ ...settings, bedtime: { ...settings.bedtime, [key]: minutes } });
+}
+
 function setReveal(key: keyof Settings["reveal"], event: Event) {
   const value = Number((event.currentTarget as HTMLSelectElement).value);
   onchange({ ...settings, reveal: { ...settings.reveal, [key]: value } });
@@ -126,18 +143,6 @@ function revealSteps(value: number): number[] {
   return REVEAL_STEPS.includes(value) ? REVEAL_STEPS : [...REVEAL_STEPS, value].sort((left, right) => left - right);
 }
 </script>
-
-<fieldset>
-  <legend>{t("colours")}</legend>
-  <label class="row">
-    <span>{t("accentColour")}</span>
-    <input type="color" value={settings.accent} onchange={setAccent}>
-  </label>
-  <label class="row">
-    <span>{t("uiColour")}</span>
-    <input type="color" value={settings.uiColor} onchange={setUiColor}>
-  </label>
-</fieldset>
 
 <fieldset>
   <legend>{t("groups")}</legend>
@@ -263,6 +268,18 @@ function revealSteps(value: number): number[] {
 <BackgroundSettings {settings} {onchange} />
 
 <fieldset>
+  <legend>{t("colours")}</legend>
+  <label class="row">
+    <span>{t("accentColour")}</span>
+    <input type="color" value={settings.accent} onchange={setAccent}>
+  </label>
+  <label class="row">
+    <span>{t("uiColour")}</span>
+    <input type="color" value={settings.uiColor} onchange={setUiColor}>
+  </label>
+</fieldset>
+
+<fieldset>
   <legend>{t("opacityLegend")}</legend>
   {#each SORTED_REVEAL_ROWS as row (row.key)}
     <label class="row">
@@ -275,3 +292,52 @@ function revealSteps(value: number): number[] {
     </label>
   {/each}
 </fieldset>
+
+<fieldset>
+  <legend>
+    {t("bedtime")}
+    <span class="info" role="img" aria-label={t("bedtimeHint")} title={t("bedtimeHint")}>i</span>
+  </legend>
+  <label class="row">
+    <span>{t("bedtimeEnabled")}</span>
+    <input type="checkbox" checked={settings.bedtime.enabled} onchange={setBedtimeEnabled}>
+  </label>
+  <label class="row" class:disabled={!settings.bedtime.enabled}>
+    <span>{t("bedtimeStart")}</span>
+    <input
+      type="time"
+      value={timeValue(settings.bedtime.start)}
+      disabled={!settings.bedtime.enabled}
+      onchange={(event) => setBedtime("start", event)}
+    >
+  </label>
+  <label class="row" class:disabled={!settings.bedtime.enabled}>
+    <span>{t("bedtimeEnd")}</span>
+    <input
+      type="time"
+      value={timeValue(settings.bedtime.end)}
+      disabled={!settings.bedtime.enabled}
+      onchange={(event) => setBedtime("end", event)}
+    >
+  </label>
+</fieldset>
+
+<style>
+/* An info glyph after a legend; its title and label carry the hint. */
+.info {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-inline-start: 0.2rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.65rem;
+  font-style: italic;
+  line-height: 1;
+  vertical-align: 0.1em;
+  cursor: help;
+  opacity: 0.8;
+}
+</style>

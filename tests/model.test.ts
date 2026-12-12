@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { visibleLinks } from "../src/model/sort";
 import {
+  BEDTIME_LAST_MINUTE,
   DEFAULT_ACCENT,
   DEFAULT_UI_COLOR,
   defaultSettings,
@@ -184,6 +185,20 @@ describe("parseSettings", () => {
     expect(parseSettings({ uiColor: "#123abc" }).uiColor).toBe("#123abc");
     expect(parseSettings({ uiColor: "orange" }).uiColor).toBe(DEFAULT_UI_COLOR);
     expect(parseSettings({ uiColor: "#12345" }).uiColor).toBe(DEFAULT_UI_COLOR);
+  });
+
+  it("defaults bedtime mode off and clamps its times", () => {
+    expect(parseSettings({}).bedtime).toEqual({ enabled: false, start: 22 * 60, end: 7 * 60 });
+    expect(parseSettings({ bedtime: { enabled: true, start: 1300, end: 300 } }).bedtime).toEqual({
+      enabled: true,
+      start: 1300,
+      end: 300,
+    });
+    expect(parseSettings({ bedtime: { enabled: "yes", start: -5, end: 5000 } }).bedtime).toEqual({
+      enabled: false,
+      start: 0,
+      end: BEDTIME_LAST_MINUTE,
+    });
   });
 
   it("accepts only the current settings shapes", () => {

@@ -2,6 +2,8 @@
 
 A feature-rich browser homepage - custom links, groups, clocks, quotes, images, UI colors and opacity. Extensive weather information with real-time diorama.
 
+Respects your privacy: all settings stored locally, no cloud storage, no remote access unless you explicitly request it for favicons, online wallpapers, weather.
+
 ![screenshot 1](assets/screen-1.webp)
 ![screenshot 2](assets/screen-2.webp)
 ![screenshot 3](assets/screen-3.webp)
@@ -22,12 +24,13 @@ A feature-rich browser homepage - custom links, groups, clocks, quotes, images, 
 - Plain color, static images or slideshow, images can be dimmed, blurred or desaturated.
 - Real-time diorama depicts day / night cycle and current weather.
 - Ambient effects: dust, matrix, rain, snow or spotlights.
+- Bedtime warms, dims and cuts blue light between a start and end time.
 - Multiple alignments for the link groups and other UI auto-aligns to suit.
 - Customizable opacity for all UI elements, revealed on hover.
 
 ### Clock and weather
 
-- Analog, digital or spoken-text clock, or none, with adjustable size.
+- Analog, digital or spoken-text clock, with adjustable size - or none.
 - 12/24-hour time, various date formats, ticking or sweeping seconds.
 - Current, hourly and forecast weather with detailed conditions, sunrise and sunset, moonrise and moonset, and air quality.
 
@@ -38,8 +41,8 @@ A feature-rich browser homepage - custom links, groups, clocks, quotes, images, 
 
 ### Backup, profiles, privacy and extras
 
-- Save up to four page profiles and switch between them from the page.
-- Back up the page and restore by merging or replacing; or full reset.
+- Save up to four page profiles with quick-switch buttons on the page.
+- Backup all settings and restore by merging or replacing, or reset to default.
 - Local-only: no account, no tracking, no remote code. See [PRIVACY.md](PRIVACY.md).
 - Translatable interface.
 

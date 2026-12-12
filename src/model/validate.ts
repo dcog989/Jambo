@@ -6,6 +6,10 @@ import {
   type Alignment,
   type Background,
   type Backup,
+  BEDTIME_END_DEFAULT,
+  BEDTIME_LAST_MINUTE,
+  BEDTIME_START_DEFAULT,
+  type BedtimeSettings,
   type Board,
   CLOCK_FACES,
   CLOCK_SECONDS,
@@ -95,6 +99,7 @@ export function parseSettings(raw: unknown): Settings {
     groupWidth: intInRange(raw.groupWidth, defaults.groupWidth, GROUP_WIDTH_MIN, GROUP_WIDTH_MAX),
     accent: typeof raw.accent === "string" && COLOR_PATTERN.test(raw.accent) ? raw.accent : DEFAULT_ACCENT,
     uiColor: parseColour(raw.uiColor) ?? DEFAULT_UI_COLOR,
+    bedtime: parseBedtime(raw.bedtime),
     // Stored as "duckduckgo" before schema 2.
     iconSource: raw.iconSource === "remote" || raw.iconSource === "duckduckgo" ? "remote" : "monogram",
     debugLog: raw.debugLog === true,
@@ -239,6 +244,18 @@ function parseAlignment(value: unknown): Alignment {
   }
 
   return { horizontal: "left", vertical: "top" };
+}
+
+function parseBedtime(value: unknown): BedtimeSettings {
+  if (!isRecord(value)) {
+    return { enabled: false, start: BEDTIME_START_DEFAULT, end: BEDTIME_END_DEFAULT };
+  }
+
+  return {
+    enabled: value.enabled === true,
+    start: intInRange(value.start, BEDTIME_START_DEFAULT, 0, BEDTIME_LAST_MINUTE),
+    end: intInRange(value.end, BEDTIME_END_DEFAULT, 0, BEDTIME_LAST_MINUTE),
+  };
 }
 
 function parseBackground(value: unknown, fallback: Background): Background {

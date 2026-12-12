@@ -268,6 +268,20 @@ export interface SearchSettings {
   size: number;
 }
 
+export const BEDTIME_START_DEFAULT = 22 * 60;
+export const BEDTIME_END_DEFAULT = 7 * 60;
+/** Last minute of the day a time input can store. */
+export const BEDTIME_LAST_MINUTE = 23 * 60 + 59;
+
+/** Night-time view: a warm, dimmed page between two local wall-clock times. */
+export interface BedtimeSettings {
+  enabled: boolean;
+  /** Minutes after local midnight. */
+  start: number;
+  /** Minutes after local midnight; below `start` wraps past midnight. */
+  end: number;
+}
+
 export interface Settings {
   alignment: Alignment;
   sort: SortMode;
@@ -281,6 +295,8 @@ export interface Settings {
   accent: string;
   /** Page background; every UI surface, border and text colour derives from it. */
   uiColor: string;
+  /** Warm, dimmed view during the night schedule. */
+  bedtime: BedtimeSettings;
   iconSource: IconSource;
   debugLog: boolean;
   reveal: RevealSettings;
@@ -352,6 +368,7 @@ export function defaultSettings(): Settings {
     groupWidth: 22,
     accent: DEFAULT_ACCENT,
     uiColor: DEFAULT_UI_COLOR,
+    bedtime: { enabled: false, start: BEDTIME_START_DEFAULT, end: BEDTIME_END_DEFAULT },
     iconSource: "monogram",
     debugLog: false,
     reveal: { groups: 1, clock: 1, weather: 1, settings: 1, settingsPanel: 1, quote: 1, search: 1 },
