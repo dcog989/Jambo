@@ -285,9 +285,6 @@ function setEffect(event: Event) {
       <option value="spotlights">{t("spotlights")}</option>
     </select>
   </label>
-  {#if settings.background.type === "diorama"}
-    <p class="hint">{t("effectDioramaHint")}</p>
-  {/if}
   <label class="row">
     <span>{t("imageType")}</span>
     <select value={imageType} onchange={setImageType}>
@@ -363,14 +360,13 @@ function setEffect(event: Event) {
       <input type="number" min="0" max={MAX_PERIOD_MINUTES} step="5" bind:value={periodMinutes} onchange={applyPeriod}>
     </label>
   {:else if settings.background.type === "image" && settings.background.source === "nasa"}
-    <label class="row">
-      <span>{t("nasaKey")}</span>
-      <input bind:value={nasaKey} placeholder="DEMO_KEY" onchange={applyNasaKey}>
-    </label>
-    <p class="hint">
-      {t("nasaKeyHint")}
-      <a href="https://api.nasa.gov" target="_blank" rel="noreferrer">{t("getNasaKey")}</a>
-    </p>
+    <div class="row">
+      <span>
+        <label for="nasa-key">{t("nasaKey")}</label>
+        <a href="https://api.nasa.gov" target="_blank" rel="noreferrer">{t("getNasaKey")}</a>
+      </span>
+      <input id="nasa-key" bind:value={nasaKey} placeholder="DEMO_KEY" title={t("nasaKeyHint")} onchange={applyNasaKey}>
+    </div>
   {:else if credit}
     <p class="hint">
       {t("imageCredit")}:

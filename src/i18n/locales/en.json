@@ -95,7 +95,7 @@
   "text": { "message": "Text" },
   "visuals": { "message": "Visuals" },
   "colours": { "message": "Colours" },
-  "coloursHint": { "message": "Accent and page colour; every UI colour derives from the page colour." },
+  "coloursHint": { "message": "Accent and page colour; the UI palette derives from the page colour." },
   "content": { "message": "Content" },
   "data": { "message": "Data" },
   "about": { "message": "About" },
@@ -161,10 +161,12 @@
   "bedtimeStart": { "message": "Starts" },
   "bedtimeEnd": { "message": "Ends" },
   "bedtimeHint": {
-    "message": "Warms, dims and removes blue light between these times."
+    "message": "Warms and dims the page between these times."
   },
   "background": { "message": "Background" },
-  "backgroundHint": { "message": "The page backdrop, its image adjustments and ambient effect." },
+  "backgroundHint": {
+    "message": "Backdrop, image adjustments and ambient effect; the diorama has its own weather."
+  },
   "imageType": { "message": "Image type" },
   "dim": { "message": "Dim" },
   "blur": { "message": "Blur" },
@@ -181,7 +183,7 @@
   "hubble": { "message": "Hubble" },
   "hubbleCredit": { "message": "ESA/Hubble · CC BY 4.0" },
   "nasaKey": { "message": "NASA API key" },
-  "nasaKeyHint": { "message": "Empty uses the shared demo key, which is often rate limited." },
+  "nasaKeyHint": { "message": "Empty uses the shared demo key, often rate limited." },
   "getNasaKey": { "message": "Get a free key" },
   "imageCredit": { "message": "Credit" },
   "addImages": { "message": "Add images…" },
@@ -189,17 +191,15 @@
   "rotateEvery": { "message": "Rotate every (minutes)" },
   "noBonjourrLinks": { "message": "No links found in that file." },
   "backup": { "message": "Backup/Restore" },
-  "backupHint": { "message": "Export or import settings, groups and profiles." },
+  "backupHint": {
+    "message": "Export or import settings, groups and profiles; Bonjourr files work, local wallpapers do not."
+  },
   "profiles": { "message": "Profiles" },
   "profilesHint": { "message": "Save the current page and switch between saved pages." },
   "saveCurrentSettingsTo": { "message": "Save current page to" },
   "savedProfile": { "message": "Saved to Profile $1." },
   "profile": { "message": "Profile $1" },
   "exportSettings": { "message": "Export settings" },
-  "importHint": { "message": "Also imports Bonjourr exports, one group per parent." },
-  "backupContentsHint": {
-    "message": "Backups contain settings, groups/links, and the image service choice. Local wallpaper images cannot be saved."
-  },
   "replace": { "message": "Replace" },
   "merge": { "message": "Merge" },
   "backupDownloaded": { "message": "Backup downloaded." },
@@ -207,13 +207,12 @@
   "couldNotReadBackup": { "message": "Could not read the backup." },
   "couldNotCreateBackup": { "message": "Could not create the backup." },
   "diagnostics": { "message": "Diagnostics" },
-  "diagnosticsHint": { "message": "Debug logging and the local log." },
+  "diagnosticsHint": {
+    "message": "Debug logging and the local log; URLs and names are redacted, 200 entries kept."
+  },
   "debugLogging": { "message": "Debug logging" },
   "exportLog": { "message": "Export log" },
   "clearLog": { "message": "Clear log" },
-  "logHint": {
-    "message": "Stored locally only. URLs and quoted names are redacted; the log keeps the last 200 entries."
-  },
   "logEmpty": { "message": "No log entries." },
   "logExported": { "message": "Log downloaded." },
   "logCleared": { "message": "Log cleared." },
@@ -222,7 +221,7 @@
   "reset": { "message": "Reset" },
   "resetJambo": { "message": "Reset Jambo" },
   "resetHint": {
-    "message": "Deletes all settings, groups, links, images, icons, and logs."
+    "message": "Deletes all settings, groups, links, images, icons and logs."
   },
   "resetConfirm": {
     "message": "Reset Jambo? All settings, groups, links, images, icons, and logs will be deleted."
@@ -230,7 +229,6 @@
   "jamboReset": { "message": "Jambo reset." },
   "couldNotReset": { "message": "Could not reset the data." },
   "ambientEffect": { "message": "Ambient effect" },
-  "effectDioramaHint": { "message": "The diorama shows its own weather; ambient effects are off." },
   "none": { "message": "None" },
   "dust": { "message": "Dust fairies" },
   "spotlights": { "message": "Spotlights" },

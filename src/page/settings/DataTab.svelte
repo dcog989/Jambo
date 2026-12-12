@@ -210,7 +210,6 @@ async function saveProfile(id: ProfileId) {
     <button type="button" onclick={exportLog}>{t("exportLog")}</button>
     <button type="button" onclick={clearLogEntries}>{t("clearLog")}</button>
   </div>
-  <p class="hint">{t("logHint")}</p>
   {#if logStatus}
     <p class="hint" role="status">{logStatus}</p>
   {/if}
@@ -253,8 +252,6 @@ async function saveProfile(id: ProfileId) {
       <input type="file" accept="application/json,.json" onchange={chooseImport}>
     </label>
   </div>
-  <p class="hint">{t("backupContentsHint")}</p>
-  <p class="hint">{t("importHint")}</p>
   {#if backupMessage}
     <p class="hint" role="status">{backupMessage}</p>
   {/if}
@@ -268,7 +265,6 @@ async function saveProfile(id: ProfileId) {
   <div class="backup-actions">
     <button type="button" class="destructive" onclick={reset} disabled={resetting}>{t("resetJambo")}</button>
   </div>
-  <p class="hint">{t("resetHint")}</p>
   {#if resetMessage}
     <p class="hint" role="status">{resetMessage}</p>
   {/if}
