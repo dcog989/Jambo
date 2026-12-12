@@ -17,7 +17,7 @@ import { DAILY_REFRESH_MS, DAILY_RETRY_MS, fetchDaily, nextDailyDelay } from "./
 import { nextRotationDelay, wallpaperIndex } from "./wallpaper";
 
 /** Sets the wallpaper fade duration as well as the prune delay, so the two never drift. */
-const FADE_MS = 600;
+const FADE_MS = 1500;
 /** A blur bleeds past the layer edges; overscan this multiple of its radius to keep them covered. */
 const BLUR_BLEED = 3;
 
@@ -340,7 +340,7 @@ async function download(target: string): Promise<WallpaperRecord> {
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
-  animation: wallpaper-in var(--wallpaper-fade, 600ms) ease;
+  animation: wallpaper-in var(--wallpaper-fade, 1500ms) ease;
 }
 
 /* Blur samples past the edges, so the layer covers the bleed instead of showing the page under it. */
