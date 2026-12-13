@@ -1,4 +1,5 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import { type MessageKey, t, uiLocale } from "../../i18n";
 import {
   type ClockFace,
@@ -144,7 +145,7 @@ const commit = () => commitChange(settings, onchange);
 
 const searchMode = $derived(!settings.search.enabled ? "none" : (settings.search.engine ?? "default"));
 /** The zone text being typed; the clock follows as soon as the text names a zone. */
-let zoneQuery = $state(settings.clock.secondZone);
+let zoneQuery = $state(untrack(() => settings.clock.secondZone));
 let zoneError = $state<string | null>(null);
 </script>
 
