@@ -34,11 +34,17 @@ Respects your privacy: all settings stored locally, no cloud storage, no remote 
 - Current weather is depicted: rain, snow, clear or cloudy, wind speed (clouds move faster).
 - Stars come out at night.
 
-### Clock and weather
+### Clock
 
-- Analog, digital or spoken-text clock, with adjustable size - or none.
+- Analog, digital or spoken-text clock, with adjustable size.
+- Optional second clock for different timezone.
 - 12/24-hour time, various date formats, ticking or sweeping seconds.
-- Current, hourly and forecast weather with detailed conditions, sunrise and sunset, moonrise and moonset, and air quality.
+
+### Weather
+
+- Current, hourly and forecast weather with detailed conditions.
+- Sunrise and sunset, moonrise and moonset, angle of sun.
+- Air quality, wind speed with gusts, UV.
 
 ### Search and quotes
 

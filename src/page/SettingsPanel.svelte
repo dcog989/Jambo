@@ -191,7 +191,18 @@ function onTabKeydown(event: KeyboardEvent) {
         {:else if activeTab === "data"}
           {#await import("./settings/DataTab.svelte") then { default: DataTab }}
             <div class="tab-panel" role="tabpanel" id="settings-panel-data" aria-labelledby="settings-tab-data">
-              <DataTab {settings} {profiles} {current} {onchange} {onsaveprofile} {ondeleteprofile} {onimport} {onexport} {onrestore} {onreset} />
+              <DataTab
+                {settings}
+                {profiles}
+                {current}
+                {onchange}
+                {onsaveprofile}
+                {ondeleteprofile}
+                {onimport}
+                {onexport}
+                {onrestore}
+                {onreset}
+              />
             </div>
           {/await}
         {:else}

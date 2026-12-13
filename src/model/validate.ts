@@ -359,13 +359,25 @@ function parseWallpaperEffects(value: unknown): WallpaperEffects | undefined {
 function parseClock(value: unknown, fallback: ClockSettings): ClockSettings {
   if (!isRecord(value)) return fallback;
 
+  const zone = typeof value.secondZone === "string" ? value.secondZone.trim() : "";
   return {
     face: CLOCK_FACES.includes(value.face as ClockFace) ? (value.face as ClockFace) : "digital",
     hour12: value.hour12 === true,
     seconds: CLOCK_SECONDS.includes(value.seconds as ClockSeconds) ? (value.seconds as ClockSeconds) : "none",
     date: parseDateFormat(value.date),
     size: clamp(value.size, WIDGET_SIZE_MIN, WIDGET_SIZE_MAX, fallback.size),
+    secondZone: zone !== "" ? (timeZoneName(zone) ?? "") : "",
   };
+}
+
+/** Canonical IANA zone name Intl accepts, or undefined; stored names come from typed input or an import. */
+export function timeZoneName(value: string): string | undefined {
+  try {
+    return new Intl.DateTimeFormat("en", { timeZone: value }).resolvedOptions().timeZone;
+  } catch (error) {
+    if (error instanceof RangeError) return undefined;
+    throw error;
+  }
 }
 
 /** "weekdayDayMonth" was removed; keep a date that chose it visible under the nearest remaining format. */

@@ -89,6 +89,10 @@
   width: 5rem;
 }
 
+.panel .zone-input {
+  width: 14rem;
+}
+
 .panel .search input {
   flex: 1;
   min-width: 0;

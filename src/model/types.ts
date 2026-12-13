@@ -139,11 +139,7 @@ export interface DailyBackground {
 }
 
 export type Background =
-  | { type: "none" }
-  | { type: "logo" }
-  | { type: "diorama" }
-  | LocalImageBackground
-  | DailyBackground;
+  { type: "none" } | { type: "logo" } | { type: "diorama" } | LocalImageBackground | DailyBackground;
 
 /** The picture's adjustments; only image backgrounds can carry any. */
 export function wallpaperEffects(background: Background): WallpaperEffects {
@@ -168,6 +164,8 @@ export interface ClockSettings {
   /** Shown date format, or "none" for no date. */
   date: DateFormat | "none";
   size: number;
+  /** A second time under the clock in this IANA zone; empty hides it. */
+  secondZone: string;
 }
 
 export interface WeatherCache {
@@ -374,7 +372,7 @@ export function defaultSettings(): Settings {
     reveal: { groups: 1, clock: 1, weather: 1, settings: 1, settingsPanel: 1, quote: 1, search: 1 },
     background: { type: "none" },
     effect: "none",
-    clock: { face: "digital", hour12: false, seconds: "none", date: "none", size: 1 },
+    clock: { face: "digital", hour12: false, seconds: "none", date: "none", size: 1, secondZone: "" },
     weather: {
       unit: "c",
       size: 1,

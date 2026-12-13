@@ -1,6 +1,6 @@
 <script lang="ts">
 import { parseHex, widgetStyle } from "../contrast/apca";
-import { t } from "../i18n";
+import { t, uiLocale } from "../i18n";
 import type { ClockSettings } from "../model/types";
 import { onVisibilityChange } from "../platform/visibility";
 import { clockAngles, formatDate, formatTextTime, formatTime } from "./format";
@@ -15,10 +15,13 @@ let flickerTimer: ReturnType<typeof setTimeout> | undefined;
 const NEON_FLICKER_MS = 1100;
 
 const sweep = $derived(settings.seconds === "sweep" && settings.face === "analog");
-const visible = $derived(settings.face !== "none" || settings.date !== "none");
+const secondZone = $derived(settings.secondZone.trim());
+const visible = $derived(settings.face !== "none" || settings.date !== "none" || secondZone !== "");
 /** Every face updates on the next second or minute boundary; the sweep hand animates itself in CSS. */
 const period = $derived(
-  settings.face !== "none" && settings.face !== "text" && settings.seconds !== "none" ? 1000 : 60000,
+  settings.seconds !== "none" && ((settings.face !== "none" && settings.face !== "text") || secondZone !== "")
+    ? 1000
+    : 60000,
 );
 const angles = $derived(clockAngles(now));
 /** Seconds within the minute, so a restarted sweep animation begins at the current position. */
@@ -26,6 +29,9 @@ const sweepStart = $derived(now.getSeconds() + now.getMilliseconds() / 1000);
 const time = $derived(formatTime(now, settings));
 const words = $derived(formatTextTime(now));
 const date = $derived(settings.date !== "none" ? formatDate(now, settings.date) : "");
+/** City name from the zone id, so the extra time is identifiable without another setting. */
+const secondZoneLabel = $derived(secondZone.split("/").at(-1)?.replaceAll("_", " ") ?? "");
+const secondTime = $derived(secondZone ? formatTime(now, settings, uiLocale(), secondZone) : "");
 const style = $derived(
   `--flicker-duration: ${NEON_FLICKER_MS}ms;${background ? ` ${widgetStyle(parseHex(background))}` : ""}`,
 );
@@ -238,6 +244,12 @@ $effect(() => {
     {#if date}
       <div class="date">{date}</div>
     {/if}
+    {#if secondTime}
+      <div class="second-clock" title={secondZone}>
+        <span class="second-clock-zone">{secondZoneLabel}</span>
+        <span>{secondTime}</span>
+      </div>
+    {/if}
   </aside>
 {/if}
 
@@ -428,6 +440,20 @@ $effect(() => {
 
 .date {
   font-size: 0.9em;
+}
+
+/* The second clock is secondary information: smaller and muted under the main time and date. */
+.second-clock {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4em;
+  margin-top: 0.35em;
+  color: var(--text-muted);
+  font-size: 0.7em;
+}
+
+.second-clock-zone {
+  font-weight: 500;
 }
 
 /* The time's trimmed end sits on its baseline, so this margin is the whole visible gap. */

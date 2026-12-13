@@ -64,13 +64,14 @@ function daysLeftInYear(date: Date): number {
   return yearLength - dayOfYear(date);
 }
 
-export function formatTime(date: Date, clock: ClockSettings, locale = uiLocale()): string {
+export function formatTime(date: Date, clock: ClockSettings, locale = uiLocale(), timeZone?: string): string {
   const options: Intl.DateTimeFormatOptions = {
     hour: "2-digit",
     minute: "2-digit",
     hour12: clock.hour12,
   };
   if (clock.seconds !== "none") options.second = "2-digit";
+  if (timeZone) options.timeZone = timeZone;
   return dateFormatter(locale, options).format(date);
 }
 
