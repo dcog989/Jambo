@@ -22,11 +22,17 @@ Respects your privacy: all settings stored locally, no cloud storage, no remote 
 ### Look and feel
 
 - Plain color, static images or slideshow, images can be dimmed, blurred or desaturated.
-- Real-time diorama depicts day / night cycle and current weather.
 - Ambient effects: dust, matrix, rain, snow or spotlights.
 - Bedtime warms, dims and cuts blue light between a start and end time.
 - Multiple alignments for the link groups and other UI auto-aligns to suit.
 - Customizable opacity for all UI elements, revealed on hover.
+
+### Diorama
+
+- Real-time dynamic background depicts day / night cycle.
+- Shows actual angle and movement of sun and moon.
+- Current weather is depicted: rain, snow, clear or cloudy, wind speed (clouds move faster).
+- Stars come out at night.
 
 ### Clock and weather
 
