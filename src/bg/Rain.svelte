@@ -7,7 +7,7 @@ const STREAK_HEIGHT = 64;
 /** The diorama is a distant view on a bright sky, so its streaks are shorter. */
 const PALE_LENGTH = 0.7;
 /** The per-drop alpha alone is too faint to read over a picture, so every streak is boosted. */
-const ALPHA_BOOST = 4;
+const ALPHA_BOOST = 2.4;
 
 let {
   density = 1,
@@ -47,9 +47,9 @@ $effect(() => {
       const gradient = painter.createLinearGradient(0, 0, 0, STREAK_HEIGHT);
       if (pale) {
         // White streaks against the diorama's bright sky; dark ones read as soot.
-        gradient.addColorStop(0, "rgb(244 249 255 / 0)");
-        gradient.addColorStop(0.72, "rgb(244 249 255 / 0.55)");
-        gradient.addColorStop(1, "rgb(255 255 255 / 1)");
+        gradient.addColorStop(0, "rgb(238 238 238 / 0)");
+        gradient.addColorStop(0.72, "rgb(238 238 238 / 0.4)");
+        gradient.addColorStop(1, "rgb(238 238 238 / 0.65)");
       } else {
         gradient.addColorStop(0, "rgb(210 228 255 / 0)");
         gradient.addColorStop(0.72, "rgb(210 228 255 / 0.5)");

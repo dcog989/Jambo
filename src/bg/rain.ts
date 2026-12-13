@@ -11,13 +11,13 @@ export interface Raindrop {
 }
 
 /** Sideways drift in px/s; each streak leans by the ratio of this to its fall speed. */
-export const WIND = 140;
+export const WIND = 100;
 
-const MIN_SPEED = 700;
-const MAX_SPEED = 1600;
-const MIN_LENGTH = 8;
-const LENGTH_RANGE = 30;
-const MIN_ALPHA = 0.05;
+const MIN_SPEED = 900;
+const MAX_SPEED = 1400;
+const MIN_LENGTH = 18;
+const LENGTH_RANGE = 64;
+const MIN_ALPHA = 0.15;
 const ALPHA_RANGE = 0.22;
 const MIN_WIDTH = 0.7;
 const WIDTH_RANGE = 0.9;
@@ -37,9 +37,9 @@ export function createRain(count: number, width: number, height: number, random 
       x: random() * width,
       y: random() * height,
       speed: MIN_SPEED + depth * (MAX_SPEED - MIN_SPEED),
-      length: MIN_LENGTH + depth * LENGTH_RANGE * (0.6 + random() * 0.4),
+      length: MIN_LENGTH + depth * LENGTH_RANGE * (0.5 + random() * 0.5),
       width: MIN_WIDTH + depth * WIDTH_RANGE,
-      alpha: MIN_ALPHA + depth * ALPHA_RANGE * (0.7 + random() * 0.3),
+      alpha: MIN_ALPHA + depth * ALPHA_RANGE * (0.55 + random() * 0.45),
     };
   });
 }
