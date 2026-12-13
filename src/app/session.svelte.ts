@@ -12,7 +12,7 @@ import type { WallpaperSample } from "../contrast/sample";
 import { plural, t } from "../i18n";
 import { type ImportFolder, mergeImports } from "../import/bookmarks";
 import { possibleIconUrls } from "../model/icon";
-import { starterBoard, starterSettings } from "../model/starter";
+import { starterBackup } from "../model/starter";
 import {
   type Background,
   type Backup,
@@ -404,20 +404,14 @@ export class Session {
     return failures.filter((isFailure) => isFailure).length;
   }
 
-  /** Seeds the default page from the onboarding, then persists it. */
-  startDefaultPage = (): void => {
-    this.replaceBoard(starterBoard(), { clearErrors: true });
-    // Only a fresh install gets the starter look; a returning user keeps their settings.
-    if (this.firstRun) {
-      this.settings = starterSettings();
-      setLoggingEnabled(this.settings.debugLog);
-      this.firstRun = false;
-    }
-    this.wallpaperSample = null;
-    void saveState(this.storage, this.settings, this.board).catch((error) => {
+  /** Seeds the default page from the bundled backup, then persists it. */
+  startDefaultPage = async (): Promise<void> => {
+    try {
+      await this.restoreBackup(starterBackup(), "replace");
+    } catch (error) {
       this.addError(t("couldNotSaveBoard"));
       logger.error("storage", "save default page failed", error);
-    });
+    }
   };
 
   private linkCount(count: number): string {

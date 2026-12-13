@@ -1,0 +1,853 @@
+{
+  "app": "jambo",
+  "schema": 3,
+  "settings": {
+    "alignment": {
+      "horizontal": "left",
+      "vertical": "top"
+    },
+    "sort": "alpha",
+    "showIcons": true,
+    "iconSize": 4,
+    "iconColumns": 4,
+    "groupWidth": 20,
+    "accent": "#fc7e00",
+    "uiColor": "#2a1815",
+    "bedtime": {
+      "enabled": false,
+      "start": 1320,
+      "end": 420
+    },
+    "iconSource": "remote",
+    "debugLog": false,
+    "reveal": {
+      "groups": 0.8,
+      "clock": 0.8,
+      "weather": 0.8,
+      "settings": 0.8,
+      "settingsPanel": 0.8,
+      "quote": 0.8,
+      "search": 0.8
+    },
+    "background": {
+      "type": "logo"
+    },
+    "effect": "dust",
+    "clock": {
+      "face": "digital",
+      "hour12": false,
+      "seconds": "none",
+      "date": "dmy",
+      "size": 1.4,
+      "secondZone": ""
+    },
+    "weather": {
+      "latitude": -3.35,
+      "longitude": 36.73333,
+      "place": "Kibwezi, Tanzania",
+      "unit": "c",
+      "cached": {
+        "temperatureC": 20.2,
+        "code": 80,
+        "windKph": 3.4,
+        "apparentC": 22.4,
+        "uvIndex": 4.2,
+        "precipitationChance": 61,
+        "windGustKph": 22.7,
+        "isDay": true,
+        "sunrise": "2026-12-13T06:17",
+        "sunset": "2026-12-13T18:36",
+        "daylightSeconds": 44321.89,
+        "moonrise": "2026-12-13T09:40",
+        "moonset": "2026-12-13T22:10",
+        "daily": [
+          {
+            "date": "2026-12-13",
+            "code": 80,
+            "minC": 13.7,
+            "maxC": 23.1
+          },
+          {
+            "date": "2026-12-14",
+            "code": 95,
+            "minC": 13.9,
+            "maxC": 23.1
+          },
+          {
+            "date": "2026-12-15",
+            "code": 95,
+            "minC": 14.1,
+            "maxC": 23.9
+          },
+          {
+            "date": "2026-12-16",
+            "code": 81,
+            "minC": 13.8,
+            "maxC": 22.3
+          },
+          {
+            "date": "2026-12-17",
+            "code": 80,
+            "minC": 14.3,
+            "maxC": 22.8
+          },
+          {
+            "date": "2026-12-18",
+            "code": 95,
+            "minC": 13.6,
+            "maxC": 21.5
+          },
+          {
+            "date": "2026-12-19",
+            "code": 80,
+            "minC": 14.3,
+            "maxC": 21.7
+          }
+        ],
+        "hourly": [
+          {
+            "time": "2026-12-13T15:00",
+            "code": 53,
+            "temperatureC": 20.1,
+            "isDay": true
+          },
+          {
+            "time": "2026-12-13T16:00",
+            "code": 80,
+            "temperatureC": 20.4,
+            "isDay": true
+          },
+          {
+            "time": "2026-12-13T17:00",
+            "code": 53,
+            "temperatureC": 19.5,
+            "isDay": true
+          },
+          {
+            "time": "2026-12-13T18:00",
+            "code": 51,
+            "temperatureC": 18.4,
+            "isDay": true
+          },
+          {
+            "time": "2026-12-13T19:00",
+            "code": 45,
+            "temperatureC": 16.8,
+            "isDay": false
+          },
+          {
+            "time": "2026-12-13T20:00",
+            "code": 45,
+            "temperatureC": 15.4,
+            "isDay": false
+          }
+        ],
+        "fetchedAt": 1797165241418
+      },
+      "size": 1.4,
+      "showSunTimes": true,
+      "showPlace": true,
+      "showDayLength": false,
+      "showSunAngle": false,
+      "showMoon": false,
+      "showExtras": false,
+      "showHourly": false,
+      "showAirQuality": false,
+      "outlookDays": 3,
+      "wind": "strong",
+      "windUnit": "auto"
+    },
+    "quote": {
+      "sources": ["wisdom", "poetry"]
+    },
+    "search": {
+      "enabled": false,
+      "size": 1
+    }
+  },
+  "profiles": {
+    "1": {
+      "settings": {
+        "alignment": {
+          "horizontal": "left",
+          "vertical": "top"
+        },
+        "sort": "alpha",
+        "showIcons": true,
+        "iconSize": 4,
+        "iconColumns": 4,
+        "groupWidth": 20,
+        "accent": "#fc7e00",
+        "uiColor": "#2a1815",
+        "bedtime": {
+          "enabled": false,
+          "start": 1320,
+          "end": 420
+        },
+        "iconSource": "remote",
+        "debugLog": false,
+        "reveal": {
+          "groups": 0.8,
+          "clock": 0.8,
+          "weather": 0.8,
+          "settings": 0.8,
+          "settingsPanel": 0.8,
+          "quote": 0.8,
+          "search": 0.8
+        },
+        "background": {
+          "type": "logo"
+        },
+        "effect": "dust",
+        "clock": {
+          "face": "digital",
+          "hour12": false,
+          "seconds": "none",
+          "date": "dmy",
+          "size": 1.4,
+          "secondZone": ""
+        },
+        "weather": {
+          "latitude": -3.35,
+          "longitude": 36.73333,
+          "place": "Kibwezi, Tanzania",
+          "unit": "c",
+          "cached": {
+            "temperatureC": 20.2,
+            "code": 80,
+            "windKph": 3.4,
+            "apparentC": 22.4,
+            "uvIndex": 4.2,
+            "precipitationChance": 61,
+            "windGustKph": 22.7,
+            "isDay": true,
+            "sunrise": "2026-12-13T06:17",
+            "sunset": "2026-12-13T18:36",
+            "daylightSeconds": 44321.89,
+            "moonrise": "2026-12-13T09:40",
+            "moonset": "2026-12-13T22:10",
+            "daily": [
+              {
+                "date": "2026-12-13",
+                "code": 80,
+                "minC": 13.7,
+                "maxC": 23.1
+              },
+              {
+                "date": "2026-12-14",
+                "code": 95,
+                "minC": 13.9,
+                "maxC": 23.1
+              },
+              {
+                "date": "2026-12-15",
+                "code": 95,
+                "minC": 14.1,
+                "maxC": 23.9
+              },
+              {
+                "date": "2026-12-16",
+                "code": 81,
+                "minC": 13.8,
+                "maxC": 22.3
+              },
+              {
+                "date": "2026-12-17",
+                "code": 80,
+                "minC": 14.3,
+                "maxC": 22.8
+              },
+              {
+                "date": "2026-12-18",
+                "code": 95,
+                "minC": 13.6,
+                "maxC": 21.5
+              },
+              {
+                "date": "2026-12-19",
+                "code": 80,
+                "minC": 14.3,
+                "maxC": 21.7
+              }
+            ],
+            "hourly": [
+              {
+                "time": "2026-12-13T15:00",
+                "code": 53,
+                "temperatureC": 20.1,
+                "isDay": true
+              },
+              {
+                "time": "2026-12-13T16:00",
+                "code": 80,
+                "temperatureC": 20.4,
+                "isDay": true
+              },
+              {
+                "time": "2026-12-13T17:00",
+                "code": 53,
+                "temperatureC": 19.5,
+                "isDay": true
+              },
+              {
+                "time": "2026-12-13T18:00",
+                "code": 51,
+                "temperatureC": 18.4,
+                "isDay": true
+              },
+              {
+                "time": "2026-12-13T19:00",
+                "code": 45,
+                "temperatureC": 16.8,
+                "isDay": false
+              },
+              {
+                "time": "2026-12-13T20:00",
+                "code": 45,
+                "temperatureC": 15.4,
+                "isDay": false
+              }
+            ],
+            "fetchedAt": 1797165241418
+          },
+          "size": 1.4,
+          "showSunTimes": true,
+          "showPlace": true,
+          "showDayLength": false,
+          "showSunAngle": false,
+          "showMoon": false,
+          "showExtras": false,
+          "showHourly": false,
+          "showAirQuality": false,
+          "outlookDays": 3,
+          "wind": "strong",
+          "windUnit": "auto"
+        },
+        "quote": {
+          "sources": ["wisdom", "poetry"]
+        },
+        "search": {
+          "enabled": false,
+          "size": 1
+        }
+      },
+      "board": {
+        "groups": [
+          {
+            "id": "4449e2f1-8c68-485b-bae5-103f74fd051e",
+            "name": "web",
+            "links": [
+              {
+                "id": "4b99810e-b534-438a-9257-7f5481af219f",
+                "title": "Archive.org",
+                "href": "https://archive.org/"
+              },
+              {
+                "id": "1484c4ef-d5c2-4d19-87f6-d86f828296db",
+                "title": "DuckDuckGo",
+                "href": "https://duckduckgo.com/"
+              },
+              {
+                "id": "ece792d9-5dc3-4283-9f0d-81c4dafe62f6",
+                "title": "Firefox",
+                "href": "https://www.firefox.com/"
+              },
+              {
+                "id": "5c0257a7-52bd-453a-99de-4e1dca87d27c",
+                "title": "GitHub",
+                "href": "https://github.com/"
+              },
+              {
+                "id": "61b2a1d2-465e-4880-91d6-e7499ebea30c",
+                "title": "Open Street Map",
+                "href": "https://www.openstreetmap.org/#map=9/-2.132/36.921"
+              },
+              {
+                "id": "bb5068dd-ec46-4490-b480-186c607f69af",
+                "title": "Wikimedia Commons",
+                "href": "https://commons.wikimedia.org/wiki/Main_Page"
+              },
+              {
+                "id": "e06257e2-b951-4daa-b4ee-205175cba56f",
+                "title": "Wikipedia",
+                "href": "https://www.wikipedia.org/"
+              },
+              {
+                "id": "0535df06-4bf7-403c-b318-6d42c801d181",
+                "title": "Wiktionary",
+                "href": "https://www.wiktionary.org/"
+              }
+            ]
+          },
+          {
+            "id": "782493ce-f56c-4d35-83e4-b97420126a75",
+            "name": "Linux",
+            "links": [
+              {
+                "id": "de433fae-2ef9-4805-98ee-631335e4e4fd",
+                "title": "Arch Linux",
+                "href": "https://archlinux.org/"
+              },
+              {
+                "id": "4d32a34f-d75d-4bba-a5d7-dddb5468087f",
+                "title": "CachyOS",
+                "href": "https://cachyos.org/"
+              },
+              {
+                "id": "17586994-15dd-469e-894a-824cbd5a7c1a",
+                "title": "DistroWatch",
+                "href": "https://distrowatch.com/"
+              },
+              {
+                "id": "ec124d4d-703e-4c56-9c32-e40e0e6a41b0",
+                "title": "Fedora",
+                "href": "https://fedoraproject.org/"
+              }
+            ]
+          },
+          {
+            "id": "2dd8e5d6-cce3-4f50-a92e-0d13d3ef5340",
+            "name": "comms+",
+            "links": [
+              {
+                "id": "befdd333-d335-4ba8-9a9f-c420e13c9d65",
+                "title": "Bluesky",
+                "href": "https://bsky.app/"
+              },
+              {
+                "id": "da2b87a3-0910-41a6-b56d-b6979191cc39",
+                "title": "Joplin",
+                "href": "https://joplinapp.org/"
+              },
+              {
+                "id": "4f0f6ae7-e9dd-402d-a2ae-482bcf708c7b",
+                "title": "LibreOffice",
+                "href": "https://www.libreoffice.org/"
+              },
+              {
+                "id": "d8a5ad23-3e3e-4cdd-915e-988f76667abf",
+                "title": "KeepassXC",
+                "href": "https://keepassxc.org/"
+              },
+              {
+                "id": "e83076d8-3a59-4b4f-81df-3dd50b740de4",
+                "title": "Signal",
+                "href": "https://signal.org/"
+              },
+              {
+                "id": "289b16c6-90fd-4f6b-8826-4ae8177f960e",
+                "title": "Logseq",
+                "href": "https://logseq.com/"
+              },
+              {
+                "id": "a0bf5311-e0e9-42c8-a151-26434a349ce3",
+                "title": "Thunderbird",
+                "href": "https://www.thunderbird.net/en-GB/"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "2": {
+      "settings": {
+        "alignment": {
+          "horizontal": "left",
+          "vertical": "top"
+        },
+        "sort": "alpha",
+        "showIcons": true,
+        "iconSize": 4,
+        "iconColumns": 4,
+        "groupWidth": 20,
+        "accent": "#fc7e00",
+        "uiColor": "#2a1815",
+        "bedtime": {
+          "enabled": false,
+          "start": 1320,
+          "end": 420
+        },
+        "iconSource": "remote",
+        "debugLog": false,
+        "reveal": {
+          "groups": 0.4,
+          "clock": 0.8,
+          "weather": 0.8,
+          "settings": 0.8,
+          "settingsPanel": 0.8,
+          "quote": 0.6,
+          "search": 0.8
+        },
+        "background": {
+          "type": "diorama"
+        },
+        "effect": "dust",
+        "clock": {
+          "face": "analog",
+          "hour12": false,
+          "seconds": "tick",
+          "date": "dmy",
+          "size": 1.4,
+          "secondZone": ""
+        },
+        "weather": {
+          "latitude": -3.35,
+          "longitude": 36.73333,
+          "place": "Kibwezi, Tanzania",
+          "unit": "c",
+          "cached": {
+            "temperatureC": 20.2,
+            "code": 80,
+            "windKph": 3.4,
+            "apparentC": 22.4,
+            "uvIndex": 4.2,
+            "precipitationChance": 61,
+            "windGustKph": 22.7,
+            "isDay": true,
+            "sunrise": "2026-12-13T06:17",
+            "sunset": "2026-12-13T18:36",
+            "daylightSeconds": 44321.89,
+            "moonrise": "2026-12-13T09:40",
+            "moonset": "2026-12-13T22:10",
+            "daily": [
+              {
+                "date": "2026-12-13",
+                "code": 80,
+                "minC": 13.7,
+                "maxC": 23.1
+              },
+              {
+                "date": "2026-12-14",
+                "code": 95,
+                "minC": 13.9,
+                "maxC": 23.1
+              },
+              {
+                "date": "2026-12-15",
+                "code": 95,
+                "minC": 14.1,
+                "maxC": 23.9
+              },
+              {
+                "date": "2026-12-16",
+                "code": 81,
+                "minC": 13.8,
+                "maxC": 22.3
+              },
+              {
+                "date": "2026-12-17",
+                "code": 80,
+                "minC": 14.3,
+                "maxC": 22.8
+              },
+              {
+                "date": "2026-12-18",
+                "code": 95,
+                "minC": 13.6,
+                "maxC": 21.5
+              },
+              {
+                "date": "2026-12-19",
+                "code": 80,
+                "minC": 14.3,
+                "maxC": 21.7
+              }
+            ],
+            "hourly": [
+              {
+                "time": "2026-12-13T15:00",
+                "code": 53,
+                "temperatureC": 20.1,
+                "isDay": true
+              },
+              {
+                "time": "2026-12-13T16:00",
+                "code": 80,
+                "temperatureC": 20.4,
+                "isDay": true
+              },
+              {
+                "time": "2026-12-13T17:00",
+                "code": 53,
+                "temperatureC": 19.5,
+                "isDay": true
+              },
+              {
+                "time": "2026-12-13T18:00",
+                "code": 51,
+                "temperatureC": 18.4,
+                "isDay": true
+              },
+              {
+                "time": "2026-12-13T19:00",
+                "code": 45,
+                "temperatureC": 16.8,
+                "isDay": false
+              },
+              {
+                "time": "2026-12-13T20:00",
+                "code": 45,
+                "temperatureC": 15.4,
+                "isDay": false
+              }
+            ],
+            "fetchedAt": 1797165241418
+          },
+          "size": 1.4,
+          "showSunTimes": true,
+          "showPlace": true,
+          "showDayLength": true,
+          "showSunAngle": true,
+          "showMoon": true,
+          "showExtras": true,
+          "showHourly": true,
+          "showAirQuality": false,
+          "outlookDays": 3,
+          "wind": "strong",
+          "windUnit": "auto"
+        },
+        "quote": {
+          "sources": ["wisdom", "poetry"]
+        },
+        "search": {
+          "enabled": false,
+          "size": 1
+        }
+      },
+      "board": {
+        "groups": [
+          {
+            "id": "4449e2f1-8c68-485b-bae5-103f74fd051e",
+            "name": "web",
+            "links": [
+              {
+                "id": "4b99810e-b534-438a-9257-7f5481af219f",
+                "title": "Archive.org",
+                "href": "https://archive.org/"
+              },
+              {
+                "id": "1484c4ef-d5c2-4d19-87f6-d86f828296db",
+                "title": "DuckDuckGo",
+                "href": "https://duckduckgo.com/"
+              },
+              {
+                "id": "ece792d9-5dc3-4283-9f0d-81c4dafe62f6",
+                "title": "Firefox",
+                "href": "https://www.firefox.com/"
+              },
+              {
+                "id": "5c0257a7-52bd-453a-99de-4e1dca87d27c",
+                "title": "GitHub",
+                "href": "https://github.com/"
+              },
+              {
+                "id": "61b2a1d2-465e-4880-91d6-e7499ebea30c",
+                "title": "Open Street Map",
+                "href": "https://www.openstreetmap.org/#map=9/-2.132/36.921"
+              },
+              {
+                "id": "bb5068dd-ec46-4490-b480-186c607f69af",
+                "title": "Wikimedia Commons",
+                "href": "https://commons.wikimedia.org/wiki/Main_Page"
+              },
+              {
+                "id": "e06257e2-b951-4daa-b4ee-205175cba56f",
+                "title": "Wikipedia",
+                "href": "https://www.wikipedia.org/"
+              },
+              {
+                "id": "0535df06-4bf7-403c-b318-6d42c801d181",
+                "title": "Wiktionary",
+                "href": "https://www.wiktionary.org/"
+              }
+            ]
+          },
+          {
+            "id": "782493ce-f56c-4d35-83e4-b97420126a75",
+            "name": "Linux",
+            "links": [
+              {
+                "id": "de433fae-2ef9-4805-98ee-631335e4e4fd",
+                "title": "Arch Linux",
+                "href": "https://archlinux.org/"
+              },
+              {
+                "id": "4d32a34f-d75d-4bba-a5d7-dddb5468087f",
+                "title": "CachyOS",
+                "href": "https://cachyos.org/"
+              },
+              {
+                "id": "17586994-15dd-469e-894a-824cbd5a7c1a",
+                "title": "DistroWatch",
+                "href": "https://distrowatch.com/"
+              },
+              {
+                "id": "ec124d4d-703e-4c56-9c32-e40e0e6a41b0",
+                "title": "Fedora",
+                "href": "https://fedoraproject.org/"
+              }
+            ]
+          },
+          {
+            "id": "2dd8e5d6-cce3-4f50-a92e-0d13d3ef5340",
+            "name": "comms+",
+            "links": [
+              {
+                "id": "befdd333-d335-4ba8-9a9f-c420e13c9d65",
+                "title": "Bluesky",
+                "href": "https://bsky.app/"
+              },
+              {
+                "id": "da2b87a3-0910-41a6-b56d-b6979191cc39",
+                "title": "Joplin",
+                "href": "https://joplinapp.org/"
+              },
+              {
+                "id": "4f0f6ae7-e9dd-402d-a2ae-482bcf708c7b",
+                "title": "LibreOffice",
+                "href": "https://www.libreoffice.org/"
+              },
+              {
+                "id": "d8a5ad23-3e3e-4cdd-915e-988f76667abf",
+                "title": "KeepassXC",
+                "href": "https://keepassxc.org/"
+              },
+              {
+                "id": "e83076d8-3a59-4b4f-81df-3dd50b740de4",
+                "title": "Signal",
+                "href": "https://signal.org/"
+              },
+              {
+                "id": "289b16c6-90fd-4f6b-8826-4ae8177f960e",
+                "title": "Logseq",
+                "href": "https://logseq.com/"
+              },
+              {
+                "id": "a0bf5311-e0e9-42c8-a151-26434a349ce3",
+                "title": "Thunderbird",
+                "href": "https://www.thunderbird.net/en-GB/"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "board": {
+    "groups": [
+      {
+        "id": "4449e2f1-8c68-485b-bae5-103f74fd051e",
+        "name": "web",
+        "links": [
+          {
+            "id": "4b99810e-b534-438a-9257-7f5481af219f",
+            "title": "Archive.org",
+            "href": "https://archive.org/"
+          },
+          {
+            "id": "1484c4ef-d5c2-4d19-87f6-d86f828296db",
+            "title": "DuckDuckGo",
+            "href": "https://duckduckgo.com/"
+          },
+          {
+            "id": "ece792d9-5dc3-4283-9f0d-81c4dafe62f6",
+            "title": "Firefox",
+            "href": "https://www.firefox.com/"
+          },
+          {
+            "id": "5c0257a7-52bd-453a-99de-4e1dca87d27c",
+            "title": "GitHub",
+            "href": "https://github.com/"
+          },
+          {
+            "id": "61b2a1d2-465e-4880-91d6-e7499ebea30c",
+            "title": "Open Street Map",
+            "href": "https://www.openstreetmap.org/#map=9/-2.132/36.921"
+          },
+          {
+            "id": "bb5068dd-ec46-4490-b480-186c607f69af",
+            "title": "Wikimedia Commons",
+            "href": "https://commons.wikimedia.org/wiki/Main_Page"
+          },
+          {
+            "id": "e06257e2-b951-4daa-b4ee-205175cba56f",
+            "title": "Wikipedia",
+            "href": "https://www.wikipedia.org/"
+          },
+          {
+            "id": "0535df06-4bf7-403c-b318-6d42c801d181",
+            "title": "Wiktionary",
+            "href": "https://www.wiktionary.org/"
+          }
+        ]
+      },
+      {
+        "id": "782493ce-f56c-4d35-83e4-b97420126a75",
+        "name": "Linux",
+        "links": [
+          {
+            "id": "de433fae-2ef9-4805-98ee-631335e4e4fd",
+            "title": "Arch Linux",
+            "href": "https://archlinux.org/"
+          },
+          {
+            "id": "4d32a34f-d75d-4bba-a5d7-dddb5468087f",
+            "title": "CachyOS",
+            "href": "https://cachyos.org/"
+          },
+          {
+            "id": "17586994-15dd-469e-894a-824cbd5a7c1a",
+            "title": "DistroWatch",
+            "href": "https://distrowatch.com/"
+          },
+          {
+            "id": "ec124d4d-703e-4c56-9c32-e40e0e6a41b0",
+            "title": "Fedora",
+            "href": "https://fedoraproject.org/"
+          }
+        ]
+      },
+      {
+        "id": "2dd8e5d6-cce3-4f50-a92e-0d13d3ef5340",
+        "name": "comms+",
+        "links": [
+          {
+            "id": "befdd333-d335-4ba8-9a9f-c420e13c9d65",
+            "title": "Bluesky",
+            "href": "https://bsky.app/"
+          },
+          {
+            "id": "da2b87a3-0910-41a6-b56d-b6979191cc39",
+            "title": "Joplin",
+            "href": "https://joplinapp.org/"
+          },
+          {
+            "id": "4f0f6ae7-e9dd-402d-a2ae-482bcf708c7b",
+            "title": "LibreOffice",
+            "href": "https://www.libreoffice.org/"
+          },
+          {
+            "id": "d8a5ad23-3e3e-4cdd-915e-988f76667abf",
+            "title": "KeepassXC",
+            "href": "https://keepassxc.org/"
+          },
+          {
+            "id": "e83076d8-3a59-4b4f-81df-3dd50b740de4",
+            "title": "Signal",
+            "href": "https://signal.org/"
+          },
+          {
+            "id": "289b16c6-90fd-4f6b-8826-4ae8177f960e",
+            "title": "Logseq",
+            "href": "https://logseq.com/"
+          },
+          {
+            "id": "a0bf5311-e0e9-42c8-a151-26434a349ce3",
+            "title": "Thunderbird",
+            "href": "https://www.thunderbird.net/en-GB/"
+          }
+        ]
+      }
+    ]
+  }
+}
