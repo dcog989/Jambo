@@ -3,6 +3,17 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.13.0 - 2026-12-13
+#### Features
+- (**onboarding**) provide detailed example default settings with diorama profile - (4b120d1) - dcog989
+#### Bug Fixes
+- (**board**) allow dragging links in sorted views - (457fd84) - dcog989
+- (**settings**) seed the zone field from an untracked settings read - (b5bbb39) - dcog989
+#### Miscellaneous Chores
+- update screenshots - (e3c5dfd) - dcog989
+
+- - -
+
 ## v0.12.0 - 2026-12-13
 #### Features
 - (**background**) restore TIFF wallpapers - (4b08747) - dcog989
