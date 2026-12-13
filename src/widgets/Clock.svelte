@@ -3,9 +3,19 @@ import { parseHex, widgetStyle } from "../contrast/apca";
 import { t, uiLocale } from "../i18n";
 import type { ClockSettings } from "../model/types";
 import { onVisibilityChange } from "../platform/visibility";
-import { clockAngles, formatDate, formatTextTime, formatTime } from "./format";
+import { clockAngles, formatDate, formatTextTime, formatTime, wallClockMinutes } from "./format";
 
-let { settings, background }: { settings: ClockSettings; background: string | null } = $props();
+let {
+  settings,
+  background,
+  sunrise,
+  sunset,
+}: {
+  settings: ClockSettings;
+  background: string | null;
+  sunrise?: string;
+  sunset?: string;
+} = $props();
 
 let now = $state(new Date());
 let lastHour = new Date().getHours();
@@ -13,8 +23,14 @@ let flicker = $state(false);
 let flickerTimer: ReturnType<typeof setTimeout> | undefined;
 
 const NEON_FLICKER_MS = 1100;
+const DIAL_RADIUS = 46;
+const DIAL_LABEL_RADIUS = 33;
+/** No weather sun times: shade the synthetic 06:00-18:00 day used by the scene. */
+const SUNRISE_FALLBACK = 6 * 60;
+const SUNSET_FALLBACK = 18 * 60;
+const DIAL_LABELS = [0, 6, 12, 18] as const;
 
-const sweep = $derived(settings.seconds === "sweep" && settings.face === "analog");
+const sweep = $derived(settings.seconds === "sweep" && (settings.face === "analog" || settings.face === "analog24"));
 const secondZone = $derived(settings.secondZone.trim());
 const visible = $derived(settings.face !== "none" || settings.date !== "none" || secondZone !== "");
 /** Every face updates on the next second or minute boundary; the sweep hand animates itself in CSS. */
@@ -23,12 +39,16 @@ const period = $derived(
     ? 1000
     : 60000,
 );
-const angles = $derived(clockAngles(now));
+/** The 24-hour face gives the hour hand one turn a day. */
+const angles = $derived(clockAngles(now, settings.face === "analog24"));
 /** Seconds within the minute, so a restarted sweep animation begins at the current position. */
 const sweepStart = $derived(now.getSeconds() + now.getMilliseconds() / 1000);
 const time = $derived(formatTime(now, settings));
 const words = $derived(formatTextTime(now));
 const date = $derived(settings.date !== "none" ? formatDate(now, settings.date) : "");
+const sunriseMinutes = $derived(wallClockMinutes(sunrise) ?? SUNRISE_FALLBACK);
+const sunsetMinutes = $derived(wallClockMinutes(sunset) ?? SUNSET_FALLBACK);
+const nightPath = $derived(dayNightArc(sunsetMinutes, sunriseMinutes));
 /** City name from the zone id, so the extra time is identifiable without another setting. */
 const secondZoneLabel = $derived(secondZone.split("/").at(-1)?.replaceAll("_", " ") ?? "");
 const secondTime = $derived(secondZone ? formatTime(now, settings, uiLocale(), secondZone) : "");
@@ -99,6 +119,24 @@ function neonTime(value: Date, clock: ClockSettings): { hour: string; minute: st
 
 const neon = $derived(neonTime(now, settings));
 
+/** Point on a dial where 0 minutes is midnight at the top and time runs clockwise. */
+function dialPoint(minutes: number, radius: number): { x: number; y: number } {
+  const angle = (minutes / 1440) * 2 * Math.PI;
+  return { x: 50 + radius * Math.sin(angle), y: 50 - radius * Math.cos(angle) };
+}
+
+/** Night wedge from sunset clockwise to sunrise; empty when both coincide (polar day or night). */
+function dayNightArc(start: number, end: number): string {
+  const sweep = (end - start + 1440) % 1440;
+  if (sweep === 0) return "";
+  const from = dialPoint(start, DIAL_RADIUS);
+  const to = dialPoint(end, DIAL_RADIUS);
+  const large = sweep > 720 ? 1 : 0;
+  return `M 50 50 L ${from.x} ${from.y} A ${DIAL_RADIUS} ${DIAL_RADIUS} 0 ${large} 1 ${to.x} ${to.y} Z`;
+}
+
+const dialLabels = DIAL_LABELS.map((hour) => ({ hour, ...dialPoint(hour * 60, DIAL_LABEL_RADIUS) }));
+
 $effect(() => {
   if (!visible) return;
 
@@ -161,6 +199,18 @@ $effect(() => {
   {#each [...value] as digit}
     <span class="neon-digit">{digit}</span>
   {/each}
+{/snippet}
+
+{#snippet secondHand()}
+  {#if settings.seconds !== "none"}
+    {#key sweep ? sweepStart : 0}
+      <span
+        class="second-hand"
+        class:sweep
+        style="--sweep-start: {sweepStart}; transform: rotate({angles.second}deg)"
+      ></span>
+    {/key}
+  {/if}
 {/snippet}
 
 {#if visible}
@@ -228,16 +278,33 @@ $effect(() => {
           <path d="M50 50 L50 27" transform="rotate({angles.hour} 50 50)" class="hour" />
           <path d="M50 50 L50 16" transform="rotate({angles.minute} 50 50)" class="minute" />
         </svg>
-        {#if settings.seconds !== "none"}
-          <!-- An HTML hand animates on its own layer; a rotating SVG path would repaint the whole face. -->
-          {#key sweep ? sweepStart : 0}
-            <span
-              class="second-hand"
-              class:sweep
-              style="--sweep-start: {sweepStart}; transform: rotate({angles.second}deg)"
-            ></span>
-          {/key}
-        {/if}
+        <!-- An HTML hand animates on its own layer; a rotating SVG path would repaint the whole face. -->
+        {@render secondHand()}
+        <span class="pin"></span>
+      </div>
+    {:else if settings.face === "analog24"}
+      <div class="analog day-night" role="img" aria-label={time}>
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r={DIAL_RADIUS} class="face" />
+          {#if nightPath}
+            <path d={nightPath} class="night" />
+          {/if}
+          {#each Array.from({ length: 24 }, (_, index) => index) as hour (hour)}
+            <path
+              d={hour % 6 === 0 ? "M50 5 L50 12" : "M50 7 L50 10"}
+              transform="rotate({hour * 15} 50 50)"
+              class="tick"
+            />
+          {/each}
+          {#each dialLabels as label (label.hour)}
+            <text x={label.x} y={label.y} class="numeral" text-anchor="middle" dominant-baseline="central">
+              {label.hour}
+            </text>
+          {/each}
+          <path d="M50 50 L50 27" transform="rotate({angles.hour} 50 50)" class="hour" />
+          <path d="M50 50 L50 16" transform="rotate({angles.minute} 50 50)" class="minute" />
+        </svg>
+        {@render secondHand()}
         <span class="pin"></span>
       </div>
     {/if}
@@ -490,6 +557,18 @@ $effect(() => {
 .tick {
   stroke: currentColor;
   stroke-width: 1.5;
+}
+
+/* The night wedge sits above the day face; black keeps it readable over any wallpaper. */
+.night {
+  fill: #000;
+  fill-opacity: 0.32;
+}
+
+.numeral {
+  fill: currentColor;
+  font-size: 7px;
+  font-weight: 500;
 }
 
 .hour {

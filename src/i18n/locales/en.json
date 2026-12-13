@@ -134,6 +134,7 @@
   "digitalLed": { "message": "Digital LED" },
   "digitalNeon": { "message": "Digital Neon" },
   "analog": { "message": "Analog" },
+  "analog24": { "message": "24-hour dial" },
   "timeFormat": { "message": "Time format" },
   "hour12": { "message": "12-hour" },
   "hour24": { "message": "24-hour" },

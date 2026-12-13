@@ -36,7 +36,7 @@ Respects your privacy: all settings stored locally, no cloud storage, no remote 
 
 ### Clock
 
-- Analog, digital or spoken-text clock, with adjustable size.
+- Analog, 24-hour day/night, digital or spoken-text clock, with adjustable size.
 - Optional second clock for different timezone.
 - 12/24-hour time, various date formats, ticking or sweeping seconds.
 

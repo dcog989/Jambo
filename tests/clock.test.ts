@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { defaultSettings } from "../src/model/types";
-import { clockAngles, formatDate, formatTextTime, formatTime } from "../src/widgets/format";
+import { clockAngles, formatDate, formatTextTime, formatTime, wallClockMinutes } from "../src/widgets/format";
 
 const date = new Date(2026, 11, 5, 14, 3, 9);
 
@@ -103,5 +103,18 @@ describe("clockAngles", () => {
     expect(angles.hour).toBeCloseTo(105.375);
     expect(angles.minute).toBeCloseTo(184.5);
     expect(angles.second).toBe(270);
+  });
+
+  it("gives the 24-hour face one turn a day", () => {
+    expect(clockAngles(new Date(2026, 11, 5, 15, 30), true).hour).toBeCloseTo(232.5);
+  });
+});
+
+describe("wallClockMinutes", () => {
+  it("reads the sun time from a wall-clock string", () => {
+    expect(wallClockMinutes("2026-12-06T09:12")).toBe(552);
+    expect(wallClockMinutes("2026-12-06T00:00")).toBeUndefined();
+    expect(wallClockMinutes("bogus")).toBeUndefined();
+    expect(wallClockMinutes(undefined)).toBeUndefined();
   });
 });

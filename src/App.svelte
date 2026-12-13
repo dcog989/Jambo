@@ -239,7 +239,12 @@ onMount(() => session.start());
             hour12={settings.clock.hour12}
             onupdate={(weather) => session.updateSettings({ ...settings, weather })}
           />
-          <Clock settings={settings.clock} background={widgetColour} />
+          <Clock
+            settings={settings.clock}
+            background={widgetColour}
+            sunrise={settings.weather.cached?.sunrise}
+            sunset={settings.weather.cached?.sunset}
+          />
         </div>
       </div>
       {#if firstRun && !boardFailed && board.groups.length === 0}

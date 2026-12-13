@@ -65,7 +65,7 @@ function setClock<K extends keyof ClockSettings>(key: K, value: ClockSettings[K]
 }
 
 function setClockFace(event: Event) {
-  setClock("face", (event.currentTarget as HTMLInputElement).value as ClockFace);
+  setClock("face", (event.currentTarget as HTMLSelectElement).value as ClockFace);
 }
 
 function setDateFormat(event: Event) {
@@ -150,53 +150,18 @@ let zoneError = $state<string | null>(null);
 
 <fieldset>
   <Legend title={t("clock")} hint={t("clockHint")} />
-  <div class="row">
+  <label class="row">
     <span>{t("clockFace")}</span>
-    <span class="checks" role="radiogroup" aria-label={t("clockFace")}>
-      <Radio
-        name="clock-face"
-        value="none"
-        label={t("none")}
-        checked={settings.clock.face === "none"}
-        change={setClockFace}
-      />
-      <Radio
-        name="clock-face"
-        value="analog"
-        label={t("analog")}
-        checked={settings.clock.face === "analog"}
-        change={setClockFace}
-      />
-      <Radio
-        name="clock-face"
-        value="digital"
-        label={t("digital")}
-        checked={settings.clock.face === "digital"}
-        change={setClockFace}
-      />
-      <Radio
-        name="clock-face"
-        value="led"
-        label={t("digitalLed")}
-        checked={settings.clock.face === "led"}
-        change={setClockFace}
-      />
-      <Radio
-        name="clock-face"
-        value="neon"
-        label={t("digitalNeon")}
-        checked={settings.clock.face === "neon"}
-        change={setClockFace}
-      />
-      <Radio
-        name="clock-face"
-        value="text"
-        label={t("text")}
-        checked={settings.clock.face === "text"}
-        change={setClockFace}
-      />
-    </span>
-  </div>
+    <select value={settings.clock.face} onchange={setClockFace}>
+      <option value="none">{t("none")}</option>
+      <option value="analog">{t("analog")}</option>
+      <option value="analog24">{t("analog24")}</option>
+      <option value="digital">{t("digital")}</option>
+      <option value="led">{t("digitalLed")}</option>
+      <option value="neon">{t("digitalNeon")}</option>
+      <option value="text">{t("text")}</option>
+    </select>
+  </label>
   <div class="rows">
     <div class="row">
       <span>{t("timeFormat")}</span>

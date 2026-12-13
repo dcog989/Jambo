@@ -192,9 +192,20 @@ function spokenTime(hour: number, minutes: number, current: string, next: string
   }
 }
 
-export function clockAngles(date: Date): ClockAngles {
+/** Hour, minute and second angles; `fullDay` gives the hour hand one turn per 24 hours. */
+export function clockAngles(date: Date, fullDay = false): ClockAngles {
   const second = date.getSeconds();
   const minute = date.getMinutes() + second / 60;
-  const hour = (date.getHours() % 12) + minute / 60;
-  return { hour: hour * 30, minute: minute * 6, second: second * 6 };
+  const hour = (fullDay ? date.getHours() : date.getHours() % 12) + minute / 60;
+  return { hour: hour * (fullDay ? 15 : 30), minute: minute * 6, second: second * 6 };
+}
+
+/** Minutes after local midnight from Open-Meteo's wall-clock time; 00:00 means no sunrise or sunset. */
+export function wallClockMinutes(value: string | undefined): number | undefined {
+  const match = value?.match(/T(\d{2}):(\d{2})/);
+  if (!match) return undefined;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours >= 24 || minutes >= 60 || (hours === 0 && minutes === 0)) return undefined;
+  return hours * 60 + minutes;
 }
