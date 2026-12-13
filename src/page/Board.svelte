@@ -1,7 +1,9 @@
 <script lang="ts">
 import { t } from "../i18n";
 import type { ImportFolder } from "../import/bookmarks";
+import { visibleLinks } from "../model/sort";
 import type { Board, Settings } from "../model/types";
+import { usage } from "../model/usage.svelte.js";
 import type { BoardActions, LinkView } from "./actions";
 import BookmarkImport from "./BookmarkImport.svelte";
 import {
@@ -25,11 +27,13 @@ let {
   settings,
   onchange,
   onimport,
+  onmanualorder,
 }: {
   board: Board;
   settings: Settings;
   onchange: (next: Board) => void;
   onimport: (folders: ImportFolder[]) => Promise<string>;
+  onmanualorder: () => void;
 } = $props();
 
 let dragging = $state<DragItem | null>(null);
@@ -68,6 +72,17 @@ function message(error: unknown): string {
   return error instanceof Error ? error.message : t("couldNotUpdateBoard");
 }
 
+/** A manual drop leaves a sorted view, or the next render would restore the old order. */
+function useManualOrder() {
+  if (settings.sort !== "manual") onmanualorder();
+}
+
+/** Adopts the visible order, so a drop lands where it was released even when the stored order differs. */
+function orderedBoard(): Board {
+  if (settings.sort === "manual") return board;
+  return { groups: board.groups.map((group) => ({ ...group, links: visibleLinks(group, settings.sort, usage) })) };
+}
+
 function addGroupFromForm(event: SubmitEvent) {
   event.preventDefault();
   if (!newGroup.trim()) return;
@@ -101,8 +116,12 @@ function dropOnGroup(groupId: string, after: boolean) {
   if (dragging.type === "group") {
     if (dragging.id !== groupId) onchange(moveGroupTo(board, dragging.id, groupId, after));
   } else {
-    const target = board.groups.find((group) => group.id === groupId);
-    if (target) onchange(moveLink(board, dragging.id, groupId, target.links.length));
+    const next = orderedBoard();
+    const target = next.groups.find((group) => group.id === groupId);
+    if (target) {
+      useManualOrder();
+      onchange(moveLink(next, dragging.id, groupId, target.links.length));
+    }
   }
   dragging = null;
 }
@@ -110,9 +129,11 @@ function dropOnGroup(groupId: string, after: boolean) {
 function dropOnLink(targetGroupId: string, targetLinkId: string, after: boolean) {
   if (!dragging || dragging.id === targetLinkId) return;
 
-  const index = linkDropIndex(board, dragging.id, targetGroupId, targetLinkId, after);
+  const next = orderedBoard();
+  const index = linkDropIndex(next, dragging.id, targetGroupId, targetLinkId, after);
   if (index === null) return;
-  onchange(moveLink(board, dragging.id, targetGroupId, index));
+  useManualOrder();
+  onchange(moveLink(next, dragging.id, targetGroupId, index));
   dragging = null;
 }
 
@@ -155,12 +176,14 @@ function moveGroupBy(groupId: string, delta: number) {
 
 /** Keyboard reorder for link rows; the boundaries are a no-op like the group menu. */
 function moveLinkBy(groupId: string, linkId: string, delta: number) {
-  const group = board.groups.find((item) => item.id === groupId);
+  const next = orderedBoard();
+  const group = next.groups.find((item) => item.id === groupId);
   const index = group?.links.findIndex((link) => link.id === linkId) ?? -1;
   if (!group || index === -1) return;
   const target = index + delta;
   if (target < 0 || target >= group.links.length) return;
-  onchange(moveLink(board, linkId, groupId, target));
+  useManualOrder();
+  onchange(moveLink(next, linkId, groupId, target));
 }
 
 /** Places a group by the card geometry: before a card's left half, after its right half. */

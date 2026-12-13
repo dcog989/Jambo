@@ -33,6 +33,7 @@ let error = $state<string | null>(null);
 let editDialog: HTMLDialogElement | undefined = $state();
 let titleInput: HTMLInputElement | undefined = $state();
 
+/** The edit dialog's up/down buttons only make sense in manual order; dragging switches to it. */
 const movable = $derived(view.sort === "manual");
 const iconLimitKb = String(ICON_SVG_MAX_BYTES / 1024);
 /** Live check while pasting, so the message shows before Save. */
@@ -90,11 +91,6 @@ let dropAfter = $state(false);
 const drag = createDrag({ start: (item) => actions.dragStart(item), end: () => actions.dragEnd() });
 
 function startDrag(event: DragEvent) {
-  // Sorted views are read-only; the anchor stays natively draggable even when the row is not.
-  if (!movable) {
-    event.preventDefault();
-    return;
-  }
   // Action buttons stay click-only, so a drag never starts from them.
   if (event.target instanceof Element && event.target.closest(".actions")) {
     event.preventDefault();
@@ -153,7 +149,7 @@ function markUsed(event: MouseEvent) {
     actions.dragging.type === "link" &&
     actions.dragging.id !== link.id}
   class:drop-after={dropAfter}
-  draggable={movable && !editing}
+  draggable={!editing}
   bind:this={row}
   ondragstart={startDrag}
   ondragend={() => drag.end()}

@@ -257,7 +257,13 @@ onMount(() => session.start());
         {/await}
       {:else}
         <div class="board-area fade-in x-{settings.alignment.horizontal} y-{settings.alignment.vertical}">
-          <BoardView {board} {settings} onchange={session.update} onimport={session.importSelected} />
+          <BoardView
+            {board}
+            {settings}
+            onchange={session.update}
+            onimport={session.importSelected}
+            onmanualorder={() => session.updateSettings({ ...settings, sort: "manual" })}
+          />
         </div>
       {/if}
     {/if}
