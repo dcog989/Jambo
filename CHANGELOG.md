@@ -3,6 +3,23 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.12.0 - 2026-12-13
+#### Features
+- (**background**) restore TIFF wallpapers - (4b08747) - dcog989
+- (**clock**) add a 24-hour day/night analog face - (2813619) - dcog989
+- (**clock**) add optional second clock for another timezone - (3c01494) - dcog989
+- (**profiles**) delete a saved profile from the data tab - (b3942b9) - dcog989
+#### Bug Fixes
+- (**bg**) bundle the matrix font and enhance animation - (88a550b) - dcog989
+#### Miscellaneous Chores
+- updates, readme refined - (934fdc4) - dcog989
+#### Style
+- (**settings**) move fieldset hints into the info tooltips - (2ea78f3) - dcog989
+- (**settings**) put the weather link on its label row above Size - (de654fd) - dcog989
+- (**weather**) regroup and reorder the settings controls - (02a41e3) - dcog989
+
+- - -
+
 ## v0.11.0 - 2026-12-12
 #### Features
 - (**background**) add dim, blur and greyscale image effects - (8741599) - dcog989
