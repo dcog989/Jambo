@@ -22,6 +22,7 @@ let {
   current,
   onchange,
   onsaveprofile,
+  ondeleteprofile,
   onloadprofile,
   onimport,
   onexport,
@@ -33,6 +34,7 @@ let {
   current: { groups: number; links: number };
   onchange: SettingsChange;
   onsaveprofile: (id: ProfileId) => Promise<boolean>;
+  ondeleteprofile: (id: ProfileId) => Promise<boolean>;
   onloadprofile: (id: ProfileId) => void;
   onimport: (folders: ImportFolder[]) => Promise<string>;
   onexport: () => void;
@@ -189,7 +191,7 @@ function onTabKeydown(event: KeyboardEvent) {
         {:else if activeTab === "data"}
           {#await import("./settings/DataTab.svelte") then { default: DataTab }}
             <div class="tab-panel" role="tabpanel" id="settings-panel-data" aria-labelledby="settings-tab-data">
-              <DataTab {settings} {current} {onchange} {onsaveprofile} {onimport} {onexport} {onrestore} {onreset} />
+              <DataTab {settings} {profiles} {current} {onchange} {onsaveprofile} {ondeleteprofile} {onimport} {onexport} {onrestore} {onreset} />
             </div>
           {/await}
         {:else}

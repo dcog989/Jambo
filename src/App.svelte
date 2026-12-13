@@ -215,6 +215,7 @@ onMount(() => session.start());
         current={currentCounts}
         onchange={session.updateSettings}
         onsaveprofile={session.saveProfile}
+        ondeleteprofile={session.deleteProfile}
         onloadprofile={session.applyProfile}
         onimport={session.importSelected}
         onexport={session.exportBackup}

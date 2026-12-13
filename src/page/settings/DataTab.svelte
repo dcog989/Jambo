@@ -5,7 +5,7 @@ import { BackupTooLargeError, readJsonFile } from "../../backup/file";
 import { plural, t } from "../../i18n";
 import { parseBonjourr } from "../../import/bonjourr";
 import type { ImportFolder } from "../../import/bookmarks";
-import { type Backup, PROFILE_IDS, type ProfileId, type Settings } from "../../model/types";
+import { type Backup, PROFILE_IDS, type ProfileId, type Profiles, type Settings } from "../../model/types";
 import { parseBackup } from "../../model/validate";
 import { downloadJson } from "../../platform/download";
 import { clearLog, logFilename, logger, readLog } from "../../platform/log";
@@ -14,18 +14,22 @@ import Legend from "./Legend.svelte";
 
 let {
   settings,
+  profiles,
   current,
   onchange,
   onsaveprofile,
+  ondeleteprofile,
   onimport,
   onexport,
   onrestore,
   onreset,
 }: {
   settings: Settings;
+  profiles: Profiles;
   current: { groups: number; links: number };
   onchange: (next: Settings, persist?: boolean) => void;
   onsaveprofile: (id: ProfileId) => Promise<boolean>;
+  ondeleteprofile: (id: ProfileId) => Promise<boolean>;
   onimport: (folders: ImportFolder[]) => Promise<string>;
   onexport: () => void;
   onrestore: (backup: Backup, mode: RestoreMode) => Promise<string>;
@@ -47,6 +51,8 @@ let logStatus = $state<string | null>(null);
 let logError = $state<string | null>(null);
 let profileMessage = $state<string | null>(null);
 
+/** Only saved slots get a delete button, so an empty slot leaves no dead control on the page. */
+const savedProfiles = $derived(PROFILE_IDS.filter((id) => profiles[id] !== undefined));
 const pendingLinks = $derived(pendingBackup?.board.groups.reduce((total, group) => total + group.links.length, 0) ?? 0);
 
 async function clearIcons() {
@@ -198,6 +204,12 @@ async function saveProfile(id: ProfileId) {
   profileMessage = null;
   if (await onsaveprofile(id)) profileMessage = t("savedProfile", [String(id)]);
 }
+
+async function deleteProfile(id: ProfileId) {
+  profileMessage = null;
+  if (!confirm(t("deleteProfileConfirm", [String(id)]))) return;
+  if (await ondeleteprofile(id)) profileMessage = t("deletedProfile", [String(id)]);
+}
 </script>
 
 <fieldset>
@@ -238,6 +250,23 @@ async function saveProfile(id: ProfileId) {
       {/each}
     </div>
   </div>
+  {#if savedProfiles.length > 0}
+    <div class="row profile-save">
+      <span>{t("deleteSavedProfile")}</span>
+      <div class="backup-actions">
+        {#each savedProfiles as id (id)}
+          <button
+            type="button"
+            class="destructive"
+            aria-label={t("deleteProfile", [String(id)])}
+            onclick={() => deleteProfile(id)}
+          >
+            {t("profile", [String(id)])}
+          </button>
+        {/each}
+      </div>
+    </div>
+  {/if}
   {#if profileMessage}
     <p class="hint" role="status">{profileMessage}</p>
   {/if}

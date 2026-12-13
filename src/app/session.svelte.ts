@@ -318,6 +318,31 @@ export class Session {
     }
   };
 
+  /** Removes a saved profile, releasing the images, hosts and icon consent only it needed. */
+  deleteProfile = async (id: ProfileId): Promise<boolean> => {
+    const previous = this.profiles[id];
+    if (!previous) return false;
+    const hadRemoteIcons = usesRemoteIconsIn(this.settings, this.profiles);
+    const next: Profiles = { ...this.profiles };
+    delete next[id];
+    try {
+      await saveProfiles(this.storage, next);
+      this.profiles = next;
+      const failedDeletes = await this.discardUnusedWallpapers([previous.settings.background]);
+      if (failedDeletes > 0) this.addError(t("couldNotDeleteImage"));
+      await releaseUnusedAccess(previous.settings, this.settings, next);
+      // The deleted profile may have been the last one loading remote icons.
+      if (hadRemoteIcons && !usesRemoteIconsIn(this.settings, next)) {
+        await releaseIconAccess();
+      }
+      return true;
+    } catch (error) {
+      this.addError(t("couldNotSaveSettings"));
+      logger.error("storage", "delete profile failed", error);
+      return false;
+    }
+  };
+
   /** Applies a saved profile, with the same device checks as a restore. */
   applyProfile = async (id: ProfileId): Promise<void> => {
     const profile = this.profiles[id];
