@@ -48,7 +48,8 @@ const words = $derived(formatTextTime(now));
 const date = $derived(settings.date !== "none" ? formatDate(now, settings.date) : "");
 const sunriseMinutes = $derived(wallClockMinutes(sunrise) ?? SUNRISE_FALLBACK);
 const sunsetMinutes = $derived(wallClockMinutes(sunset) ?? SUNSET_FALLBACK);
-const nightPath = $derived(dayNightArc(sunsetMinutes, sunriseMinutes));
+const dayPath = $derived(dialArc(sunriseMinutes, sunsetMinutes));
+const nightPath = $derived(dialArc(sunsetMinutes, sunriseMinutes));
 /** City name from the zone id, so the extra time is identifiable without another setting. */
 const secondZoneLabel = $derived(secondZone.split("/").at(-1)?.replaceAll("_", " ") ?? "");
 const secondTime = $derived(secondZone ? formatTime(now, settings, uiLocale(), secondZone) : "");
@@ -125,8 +126,8 @@ function dialPoint(minutes: number, radius: number): { x: number; y: number } {
   return { x: 50 + radius * Math.sin(angle), y: 50 - radius * Math.cos(angle) };
 }
 
-/** Night wedge from sunset clockwise to sunrise; empty when both coincide (polar day or night). */
-function dayNightArc(start: number, end: number): string {
+/** Wedge on the dial from start clockwise to end; empty when both coincide (polar day or night). */
+function dialArc(start: number, end: number): string {
   const sweep = (end - start + 1440) % 1440;
   if (sweep === 0) return "";
   const from = dialPoint(start, DIAL_RADIUS);
@@ -286,6 +287,9 @@ $effect(() => {
       <div class="analog day-night" role="img" aria-label={time}>
         <svg viewBox="0 0 100 100" aria-hidden="true">
           <circle cx="50" cy="50" r={DIAL_RADIUS} class="face" />
+          {#if dayPath}
+            <path d={dayPath} class="day" />
+          {/if}
           {#if nightPath}
             <path d={nightPath} class="night" />
           {/if}
@@ -559,10 +563,15 @@ $effect(() => {
   stroke-width: 1.5;
 }
 
-/* The night wedge sits above the day face; black keeps it readable over any wallpaper. */
+/* Day carries a warm tint and night a cool one, with night always the darker half. */
+.day {
+  fill: #e9a94f;
+  fill-opacity: 0.34;
+}
+
 .night {
-  fill: #000;
-  fill-opacity: 0.32;
+  fill: #2b4c73;
+  fill-opacity: 0.5;
 }
 
 .numeral {
