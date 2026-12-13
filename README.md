@@ -9,6 +9,8 @@ Respects your privacy: all settings stored locally, no cloud storage, no remote 
 ![screenshot 3](assets/screen-3.webp)
 ![screenshot 4](assets/screen-4.webp)
 ![screenshot 5](assets/screen-5.webp)
+![screenshot 6](assets/screen-6.webp)
+![screenshot 7](assets/screen-7.webp)
 
 ## Features
 
