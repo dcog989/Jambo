@@ -2,7 +2,6 @@ import { describe, expect, it } from "bun:test";
 import {
   DAILY_REFRESH_MS,
   nextDailyDelay,
-  parseApod,
   parseBing,
   parseEarth,
   parseEpic,
@@ -21,22 +20,6 @@ describe("parseBing", () => {
       "https://www.bing.com/th?id=OHR.Foo_1920x1080.jpg",
     );
     expect(() => parseBing({ images: [{ url: "javascript:alert(1)" }] })).toThrow();
-  });
-});
-
-describe("parseApod", () => {
-  it("prefers the high-resolution still", () => {
-    const data = { media_type: "image", url: "https://apod.nasa.gov/a.jpg", hdurl: "https://apod.nasa.gov/a-hd.jpg" };
-    expect(parseApod(data)).toBe("https://apod.nasa.gov/a-hd.jpg");
-  });
-
-  it("uses the thumbnail when the day is a video", () => {
-    const data = {
-      media_type: "video",
-      url: "https://www.youtube.com/watch?v=x",
-      thumbnail_url: "https://img.youtube.com/x.jpg",
-    };
-    expect(parseApod(data)).toBe("https://img.youtube.com/x.jpg");
   });
 });
 

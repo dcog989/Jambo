@@ -271,12 +271,12 @@ describe("parseSettings", () => {
     expect(settings.background).toEqual({ type: "image", source: "local", imageIds: [], periodMinutes: 0 });
   });
 
-  it("keeps a NASA key only when it is a short token", () => {
-    const valid = parseSettings({ background: { type: "image", source: "nasa", key: "abc123" } });
-    expect(valid.background).toEqual({ type: "image", source: "nasa", key: "abc123" });
+  it("keeps an image service background", () => {
+    const valid = parseSettings({ background: { type: "image", source: "earth" } });
+    expect(valid.background).toEqual({ type: "image", source: "earth" });
 
-    const invalid = parseSettings({ background: { type: "image", source: "nasa", key: "bad key!" } });
-    expect(invalid.background).toEqual({ type: "image", source: "nasa" });
+    const invalid = parseSettings({ background: { type: "image", source: "apod" } });
+    expect(invalid.background).toEqual({ type: "image", source: "local", imageIds: [], periodMinutes: 0 });
   });
 
   it("keeps the diorama and logo backgrounds", () => {

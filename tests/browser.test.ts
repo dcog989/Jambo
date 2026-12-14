@@ -52,7 +52,7 @@ describe("requestDailyAccess", () => {
 
   it("reports a declined prompt", async () => {
     stubBrowser(async () => false);
-    expect(await requestDailyAccess("nasa")).toBe(false);
+    expect(await requestDailyAccess("earth")).toBe(false);
   });
 });
 
@@ -163,7 +163,7 @@ describe("releaseUnusedAccess", () => {
     const previous = defaultSettings();
     previous.background = { type: "image", source: "bing" };
     const next = defaultSettings();
-    next.background = { type: "image", source: "nasa" };
+    next.background = { type: "image", source: "earth" };
 
     await releaseUnusedAccess(previous, next);
 

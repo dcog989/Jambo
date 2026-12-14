@@ -85,7 +85,7 @@ export const WIDGET_SIZE_MAX = 3;
 export const WIDGET_SIZE_STEP = 0.1;
 
 /** Services whose picture changes on its own. */
-export const DAILY_SOURCES = ["bing", "nasa", "earth", "epic", "wikimedia", "hubble"] as const;
+export const DAILY_SOURCES = ["bing", "earth", "epic", "wikimedia", "hubble"] as const;
 export type DailySource = (typeof DAILY_SOURCES)[number];
 
 export interface DailyImageCredit {
@@ -132,8 +132,6 @@ export interface LocalImageBackground {
 export interface DailyBackground {
   type: "image";
   source: DailySource;
-  /** NASA API key; absent uses the shared demo key. */
-  key?: string;
   cached?: DailyImage;
   effects?: WallpaperEffects;
 }

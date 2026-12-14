@@ -3,13 +3,12 @@ import type { DailyImage, DailyImageCredit, DailySource } from "../model/types";
 import { httpsUrl } from "../model/url";
 import { isRecord } from "../model/value";
 
-const NASA_ORIGINS = ["https://*.nasa.gov/*", "https://img.youtube.com/*", "https://*.ytimg.com/*"];
+const NASA_ORIGINS = ["https://*.nasa.gov/*"];
 
 /** Hosts each service needs; requested from the settings change that selects it. */
 export const DAILY_ORIGINS: Record<DailySource, string[]> = {
   bing: ["https://www.bing.com/*"],
-  // APOD, Earth Observatory and EPIC live under *.nasa.gov; thumbnails sit on YouTube's CDN.
-  nasa: NASA_ORIGINS,
+  // Earth Observatory and EPIC live under *.nasa.gov.
   earth: NASA_ORIGINS,
   epic: NASA_ORIGINS,
   wikimedia: ["https://en.wikipedia.org/*", "https://upload.wikimedia.org/*", "https://thumb.wikimedia.org/*"],
@@ -20,8 +19,6 @@ const BING_ENDPOINT = "https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&
 const BING_IMAGE_BASE = "https://www.bing.com";
 /** A fixed rendition, so the picture keeps the same size every day. */
 const BING_RENDITION = "_1920x1080.jpg";
-const APOD_ENDPOINT = "https://api.nasa.gov/planetary/apod";
-const NASA_DEMO_KEY = "DEMO_KEY";
 const EARTH_FEED = "https://earthobservatory.nasa.gov/feeds/image-of-the-day.rss";
 const EPIC_ENDPOINT = "https://epic.gsfc.nasa.gov/api/natural";
 const WIKIMEDIA_ENDPOINT = "https://en.wikipedia.org/api/rest_v1/feed/featured";
@@ -50,16 +47,11 @@ function utcPath(now: Date): string {
   return `${now.getUTCFullYear()}/${month}/${day}`;
 }
 
-export async function fetchDaily(source: DailySource, key?: string, now = new Date()): Promise<DailyImage> {
+export async function fetchDaily(source: DailySource, now = new Date()): Promise<DailyImage> {
   const fetchedAt = now.getTime();
 
   if (source === "bing") {
     return { fetchedAt, url: parseBing(await getJson(BING_ENDPOINT)) };
-  }
-  if (source === "nasa") {
-    const apiKey = key?.trim() || NASA_DEMO_KEY;
-    const url = `${APOD_ENDPOINT}?api_key=${encodeURIComponent(apiKey)}&thumbs=true`;
-    return { fetchedAt, url: parseApod(await getJson(url)) };
   }
   if (source === "earth") {
     return { fetchedAt, url: parseEarth(await getText(EARTH_FEED)) };
@@ -95,16 +87,6 @@ export function parseBing(data: unknown): string {
 
   const urlbase = typeof first.urlbase === "string" && first.urlbase !== "" ? first.urlbase : undefined;
   const url = absolute(urlbase ? `${urlbase}${BING_RENDITION}` : first.url, BING_IMAGE_BASE);
-  if (!url) throw new Error(t("imageNotUnderstood"));
-  return url;
-}
-
-/** APOD publishes some days as video; its thumbnail is then the picture of the day. */
-export function parseApod(data: unknown): string {
-  if (!isRecord(data)) throw new Error(t("imageNotUnderstood"));
-
-  const source = data.media_type === "video" ? data.thumbnail_url : (data.hdurl ?? data.url);
-  const url = absolute(source, "https://apod.nasa.gov");
   if (!url) throw new Error(t("imageNotUnderstood"));
   return url;
 }

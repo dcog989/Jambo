@@ -268,13 +268,11 @@ function parseBackground(value: unknown, fallback: Background): Background {
   if (value.type === "image") {
     if (value.source === "local") return localImage(value);
     if (DAILY_SOURCES.includes(value.source as DailySource)) {
-      const key = parseDailyKey(value.key);
       const cached = parseDailyImage(value.cached);
       const effects = parseWallpaperEffects(value.effects);
       return {
         type: "image",
         source: value.source as DailySource,
-        ...(key ? { key } : {}),
         ...(cached ? { cached } : {}),
         ...(effects ? { effects } : {}),
       };
@@ -316,12 +314,6 @@ function parseImageIds(value: unknown): string[] {
     if (id) ids.add(id);
   }
   return [...ids];
-}
-
-/** NASA keys are short tokens; anything else falls back to the shared demo key. */
-function parseDailyKey(value: unknown): string | undefined {
-  const key = nonEmptyString(value);
-  return key && key.length <= 64 && /^[A-Za-z0-9._-]+$/.test(key) ? key : undefined;
 }
 
 function parseDailyImage(value: unknown): DailyImage | undefined {

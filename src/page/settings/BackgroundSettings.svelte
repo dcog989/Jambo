@@ -27,7 +27,6 @@ const DEFAULT_SLIDESHOW_PERIOD_MINUTES = 20;
 let { settings, onchange }: { settings: Settings; onchange: (next: Settings, persist?: boolean) => void } = $props();
 
 let periodMinutes = $state(0);
-let nasaKey = $state("");
 let imageError = $state<string | null>(null);
 let syncedBackgroundKey = "";
 /** Bumped by every image-type choice so an older permission result cannot overwrite it. */
@@ -64,7 +63,7 @@ function backgroundKind(background: Background): string {
 function formKey(background: Background): string {
   if (background.type !== "image") return background.type;
   if (background.source === "local") return `local\n${background.periodMinutes}`;
-  return `${background.source}\n${background.key ?? ""}`;
+  return background.source;
 }
 
 /** Follows a replaced background (restore, reset, another tab) without clobbering an edit. */
@@ -74,8 +73,6 @@ $effect(() => {
   if (key === syncedBackgroundKey) return;
   syncedBackgroundKey = key;
   periodMinutes = background.type === "image" && background.source === "local" ? background.periodMinutes : 0;
-  // Keep the last key while another service is selected, so returning to NASA does not lose it.
-  if (background.type === "image" && background.source === "nasa") nasaKey = background.key ?? "";
 });
 
 /** Rejects files the browser cannot decode, so the slideshow never stalls on one. */
@@ -238,22 +235,9 @@ async function setImageType(event: Event) {
   }
   // A newer choice may have landed while the prompt was open; keep that one.
   if (token !== imageTypeRequest) return;
-  const key = source === "nasa" ? nasaKey.trim() : "";
   onchange({
     ...settings,
-    background: { type: "image", source, ...(key ? { key } : {}), ...carriedEffects },
-  });
-}
-
-function applyNasaKey() {
-  const background = settings.background;
-  if (background.type !== "image" || background.source !== "nasa") return;
-  const key = nasaKey.trim();
-  const carried = background.effects;
-  // Dropping the cached picture makes a new key fetch at once instead of waiting for the poll.
-  onchange({
-    ...settings,
-    background: { type: "image", source: "nasa", ...(key ? { key } : {}), ...(carried ? { effects: carried } : {}) },
+    background: { type: "image", source, ...carriedEffects },
   });
 }
 
@@ -359,14 +343,6 @@ function setEffect(event: Event) {
       <span>{t("rotateEvery")}</span>
       <input type="number" min="0" max={MAX_PERIOD_MINUTES} step="5" bind:value={periodMinutes} onchange={applyPeriod}>
     </label>
-  {:else if settings.background.type === "image" && settings.background.source === "nasa"}
-    <div class="row">
-      <span>
-        <label for="nasa-key">{t("nasaKey")}</label>
-        <a href="https://api.nasa.gov" target="_blank" rel="noreferrer">{t("getNasaKey")}</a>
-      </span>
-      <input id="nasa-key" bind:value={nasaKey} placeholder="DEMO_KEY" title={t("nasaKeyHint")} onchange={applyNasaKey}>
-    </div>
   {:else if credit}
     <p class="hint">
       {t("imageCredit")}:

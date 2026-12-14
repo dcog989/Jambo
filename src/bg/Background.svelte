@@ -270,7 +270,7 @@ async function resolve(background: Background, at: number, cancelled: () => bool
 async function loadDaily(background: DailyBackground, cancelled: () => boolean): Promise<WallpaperRecord | null> {
   const previous = background.cached;
   try {
-    const picture = await fetchDaily(background.source, background.key);
+    const picture = await fetchDaily(background.source);
     // A provider switch while the request was in flight must not overwrite the new choice.
     if (cancelled()) return null;
 
