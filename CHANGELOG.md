@@ -3,6 +3,32 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.14.0 - 2026-12-14
+#### Features
+- (**background**) add NOIRLab image of the week - (4604cd8) - dcog989
+- (**background**) add ESA/Webb as an image source - (459be15) - dcog989
+- (**bedtime**) replace the background with a twinkling night sky - (ba9badb) - dcog989
+- (**settings**) add an icon + text link format - (886959b) - dcog989
+- (**settings**) add size slider to quotes - (1d68622) - dcog989
+#### Bug Fixes
+- (**clock**) tint the 24-hour day warm and night cool - (b9a888b) - dcog989
+- (**settings**) move the quote size slider below the sources - (022e34f) - dcog989
+- (**settings**) keep both width and column sliders visible - (6e723b4) - dcog989
+#### Refactoring
+- (**background**) remove the NASA APOD image source - (e40b6a1) - dcog989
+- (**settings**) sort dropdowns - (6c15621) - dcog989
+- (**settings**) sort ambient effects alphabetically - (868b893) - dcog989
+- (**settings**) drop the daily prefix from image type labels - (948ad8c) - dcog989
+- (**settings**) move link sorting above the width slider - (5062b17) - dcog989
+- (**settings**) reorder link settings and use radios for sorting - (9a883f2) - dcog989
+#### Miscellaneous Chores
+- updates - (182a8fc) - dcog989
+#### Style
+- (**dust**) desaturate palette colours and soften the glow - (3f538de) - dcog989
+- (**rain**) tune the streak opacity, speed - (3f1b24a) - dcog989
+
+- - -
+
 ## v0.13.0 - 2026-12-13
 #### Features
 - (**onboarding**) provide detailed example default settings with diorama profile - (4b120d1) - dcog989
