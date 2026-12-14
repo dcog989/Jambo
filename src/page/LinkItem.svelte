@@ -140,6 +140,14 @@ function markUsed(event: MouseEvent) {
 }
 </script>
 
+{#snippet prefixIcon()}
+  {#if view.showIconPrefix}
+    <span class="prefix">
+      <LinkIcon {link} source={view.iconSource} size={view.iconSize} />
+    </span>
+  {/if}
+{/snippet}
+
 <li
   class="link reveal"
   class:icons={view.showIcons}
@@ -177,9 +185,15 @@ function markUsed(event: MouseEvent) {
     {/if}
   {:else}
     {#if href}
-      <a {href} rel="noreferrer" title={href} onclick={markUsed} onauxclick={markUsed}>{link.title}</a>
+      <a {href} rel="noreferrer" title={href} onclick={markUsed} onauxclick={markUsed}>
+        {@render prefixIcon()}
+        <span class="label">{link.title}</span>
+      </a>
     {:else}
-      <span class="invalid" title={t("unsupportedAddress")}>{link.title}</span>
+      <span class="invalid" title={t("unsupportedAddress")}>
+        {@render prefixIcon()}
+        <span class="label">{link.title}</span>
+      </span>
     {/if}
   {/if}
   <span class="actions">
@@ -264,13 +278,30 @@ function markUsed(event: MouseEvent) {
 
 .link:not(.icons) a,
 .link:not(.icons) .invalid {
+  display: flex;
   flex: 1;
+  align-items: center;
+  min-width: 0;
+  gap: 0.4rem;
   overflow: hidden;
   text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   transform-origin: left center;
   transition: transform var(--hover-duration) ease;
+}
+
+.link:not(.icons) .label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A small tile before the title, scaled down from the icon view's own size token. */
+.prefix {
+  --icon-size: 1.25rem;
+  flex: none;
+  width: var(--icon-size);
+  height: var(--icon-size);
 }
 
 .link:not(.icons) a {

@@ -481,6 +481,13 @@ describe("parseSettings", () => {
     expect(parseSettings({ iconSource: "duckduckgo" }).iconSource).toBe("remote");
   });
 
+  it("adds a prefixed icon only in the icon + text format", () => {
+    expect(parseSettings({}).showIconPrefix).toBe(false);
+    expect(parseSettings({ showIconPrefix: true }).showIconPrefix).toBe(true);
+    // The icon grid owns the whole tile, so a stored prefix never applies to it.
+    expect(parseSettings({ showIcons: true, showIconPrefix: true }).showIconPrefix).toBe(false);
+  });
+
   it("defaults the search bar off and keeps a chosen engine", () => {
     expect(parseSettings({}).search).toEqual({ enabled: false, size: 1 });
     expect(parseSettings({ search: { enabled: true, engine: "Wikipedia (en)" } }).search).toEqual({

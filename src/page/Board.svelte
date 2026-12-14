@@ -44,6 +44,7 @@ let boardElement: HTMLElement | undefined = $state();
 
 const view = $derived<LinkView>({
   showIcons: settings.showIcons,
+  showIconPrefix: settings.showIconPrefix,
   sort: settings.sort,
   iconSource: settings.iconSource,
   iconSize: settings.iconSize,

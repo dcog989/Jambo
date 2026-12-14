@@ -283,6 +283,8 @@ export interface Settings {
   alignment: Alignment;
   sort: SortMode;
   showIcons: boolean;
+  /** A small icon before each title in the text layout; off whenever `showIcons` is on. */
+  showIconPrefix: boolean;
   iconSize: number;
   /** Cap on icons per row in icon view. */
   iconColumns: number;
@@ -360,6 +362,7 @@ export function defaultSettings(): Settings {
     alignment: { horizontal: "left", vertical: "top" },
     sort: "manual",
     showIcons: false,
+    showIconPrefix: false,
     iconSize: 2,
     iconColumns: 4,
     groupWidth: 22,

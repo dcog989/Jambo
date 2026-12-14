@@ -94,6 +94,8 @@ export function parseSettings(raw: unknown): Settings {
     alignment: parseAlignment(raw.alignment),
     sort: SORT_MODES.includes(raw.sort as SortMode) ? (raw.sort as SortMode) : "manual",
     showIcons: raw.showIcons === true,
+    // The icon grid owns the whole icon, so a stored prefix only applies to the text layout.
+    showIconPrefix: raw.showIcons !== true && raw.showIconPrefix === true,
     iconSize: clamp(raw.iconSize, ICON_SIZE_MIN, ICON_SIZE_MAX, defaults.iconSize),
     iconColumns: intInRange(raw.iconColumns, defaults.iconColumns, ICON_COLUMNS_MIN, ICON_COLUMNS_MAX),
     groupWidth: intInRange(raw.groupWidth, defaults.groupWidth, GROUP_WIDTH_MIN, GROUP_WIDTH_MAX),

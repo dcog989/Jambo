@@ -5,6 +5,7 @@ import type { DragItem } from "./drag";
 /** The settings a group card and its link rows need to render. */
 export interface LinkView {
   showIcons: boolean;
+  showIconPrefix: boolean;
   sort: SortMode;
   iconSource: IconSource;
   iconSize: number;

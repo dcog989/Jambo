@@ -60,6 +60,8 @@ let pendingIconSource = $state<IconSource | null>(null);
 /** Bumped by every choice so an older permission result cannot overwrite the newest one. */
 let iconRequest = 0;
 const iconSourceChoice = $derived(pendingIconSource ?? settings.iconSource);
+/** Monogram or favicon applies to both layouts with icons; the tile size only to the grid. */
+const iconSourceDisabled = $derived(!settings.showIcons && !settings.showIconPrefix);
 
 function setHorizontalAlignment(event: Event) {
   const horizontal = (event.currentTarget as HTMLInputElement).value as HorizontalAlignment;
@@ -72,7 +74,8 @@ function setVerticalAlignment(event: Event) {
 }
 
 function setLinkFormat(event: Event) {
-  onchange({ ...settings, showIcons: (event.currentTarget as HTMLInputElement).value === "icons" });
+  const format = (event.currentTarget as HTMLInputElement).value;
+  onchange({ ...settings, showIcons: format === "icons", showIconPrefix: format === "iconText" });
 }
 
 function setIconSize(event: Event) {
@@ -183,7 +186,20 @@ function revealSteps(value: number): number[] {
     <div class="row">
       <span>{t("linkFormat")}</span>
       <span class="checks" role="radiogroup" aria-label={t("linkFormat")}>
-        <Radio name="link-format" value="text" label={t("text")} checked={!settings.showIcons} change={setLinkFormat} />
+        <Radio
+          name="link-format"
+          value="text"
+          label={t("text")}
+          checked={!settings.showIcons && !settings.showIconPrefix}
+          change={setLinkFormat}
+        />
+        <Radio
+          name="link-format"
+          value="iconText"
+          label={t("iconText")}
+          checked={!settings.showIcons && settings.showIconPrefix}
+          change={setLinkFormat}
+        />
         <Radio
           name="link-format"
           value="icons"
@@ -241,7 +257,7 @@ function revealSteps(value: number): number[] {
     <output for="icon-columns">{settings.iconColumns}</output>
   </label>
   <div class="rows">
-    <div class="row" class:disabled={!settings.showIcons}>
+    <div class="row" class:disabled={iconSourceDisabled}>
       <span>{t("iconSource")}</span>
       <span class="checks" role="radiogroup" aria-label={t("iconSource")}>
         <Radio
@@ -249,7 +265,7 @@ function revealSteps(value: number): number[] {
           value="monogram"
           label={t("monogram")}
           checked={iconSourceChoice === "monogram"}
-          disabled={!settings.showIcons}
+          disabled={iconSourceDisabled}
           change={() => setIconSource("monogram")}
         />
         <Radio
@@ -257,7 +273,7 @@ function revealSteps(value: number): number[] {
           value="remote"
           label={t("remote")}
           checked={iconSourceChoice === "remote"}
-          disabled={!settings.showIcons}
+          disabled={iconSourceDisabled}
           change={() => setIconSource("remote")}
         />
       </span>

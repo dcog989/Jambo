@@ -93,6 +93,7 @@
   "cacheHint": { "message": "Cached site icons; clearing fetches them again." },
   "linkFormat": { "message": "Link format" },
   "text": { "message": "Text" },
+  "iconText": { "message": "Icon + text" },
   "visuals": { "message": "Visuals" },
   "colours": { "message": "Colours" },
   "coloursHint": { "message": "Accent and page colour; the UI palette derives from the page colour." },
