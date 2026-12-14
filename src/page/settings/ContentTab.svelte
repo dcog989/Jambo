@@ -167,9 +167,7 @@ const commit = () => commitChange(settings, onchange);
 const searchMode = $derived(!settings.search.enabled ? "none" : (settings.search.engine ?? "default"));
 /** Engine options by name; the browser's default engine sorts with the rest. */
 const engineOptions = $derived(
-  [...engines].sort((left, right) =>
-    left.name.localeCompare(right.name, uiLocale(), { sensitivity: "base" }),
-  ),
+  [...engines].sort((left, right) => left.name.localeCompare(right.name, uiLocale(), { sensitivity: "base" })),
 );
 /** Date options by their visible sample; a newer locale or preview day re-sorts them. */
 const dateFormats = $derived(

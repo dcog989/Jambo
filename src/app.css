@@ -128,22 +128,13 @@ textarea {
   pointer-events: none;
 }
 
-/* Bedtime mode dims first, then gives every pixel a dull red-orange hue at its own lightness. */
+/* Bedtime mode dims the page over the night sky. */
 .bedtime-dim {
   position: fixed;
   inset: 0;
   z-index: var(--layer-bedtime);
   background: #000;
   opacity: 0.22;
-  pointer-events: none;
-}
-
-.bedtime-tint {
-  position: fixed;
-  inset: 0;
-  z-index: var(--layer-bedtime);
-  background: rgb(158, 65, 35);
-  mix-blend-mode: color;
   pointer-events: none;
 }
 

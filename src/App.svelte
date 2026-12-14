@@ -4,6 +4,7 @@ import { layoutVars, widgetCorner } from "./app/layout";
 import { Session } from "./app/session.svelte.js";
 import Background from "./bg/Background.svelte";
 import Effect from "./bg/Effect.svelte";
+import Night from "./bg/Night.svelte";
 import { parseHex, readableAccent, rgbCss } from "./contrast/apca";
 import { widgetRegion } from "./contrast/sample";
 import { uiTheme, uiThemeStyle } from "./contrast/theme";
@@ -41,12 +42,15 @@ let noHover = $state(hoverQuery.matches);
 
 const theme = $derived(uiTheme(settings.uiColor));
 const themeStyle = $derived(uiThemeStyle(theme));
-/** Widgets over a wallpaper take their contrast from the sample; on the page they inherit the theme text. */
-const widgetColour = $derived(wallpaperSample?.widgets ?? null);
 
-/** Wall-clock time, refreshed at each bedtime boundary so the tint follows the schedule. */
+/** Wall-clock time, refreshed at each bedtime boundary so the night view follows the schedule. */
 let bedtimeNow = $state(Date.now());
 const bedtime = $derived(isBedtime(settings.bedtime, new Date(bedtimeNow)));
+
+/** The night sky is dark all over, so widgets over it always take light text. */
+const NIGHT_WIDGET_COLOUR = "#0e1322";
+/** Widgets over a wallpaper take their contrast from the sample; on the page they inherit the theme text. */
+const widgetColour = $derived(bedtime ? NIGHT_WIDGET_COLOUR : (wallpaperSample?.widgets ?? null));
 
 /** Re-checks at the next start or end, and when the tab comes back into view after one passed. */
 $effect(() => {
@@ -166,7 +170,11 @@ onMount(() => session.start());
       onupdate={(background) => session.updateSettings({ ...settings, background })}
     />
   {/if}
-  {#if settings.background.type !== "diorama"}
+  {#if bedtime}
+    <!-- The night sky covers the wallpaper or diorama, behind the page and its ambient effect. -->
+    <Night />
+  {/if}
+  {#if settings.background.type !== "diorama" && !bedtime}
     <Effect effect={settings.effect} />
   {/if}
   <div class="page" style={pageStyle}>
@@ -271,9 +279,8 @@ onMount(() => session.start());
   </div>
 
   {#if bedtime}
-    <!-- Dim first, then give the page a dull warm hue; dialogs in the top layer stay clear. -->
+    <!-- Dimming keeps the widgets and text restful over the night sky; dialogs in the top layer stay clear. -->
     <div class="bedtime-dim" aria-hidden="true"></div>
-    <div class="bedtime-tint" aria-hidden="true"></div>
   {/if}
 
   <dialog

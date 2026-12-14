@@ -165,7 +165,7 @@
   "bedtimeStart": { "message": "Starts" },
   "bedtimeEnd": { "message": "Ends" },
   "bedtimeHint": {
-    "message": "Warms and dims the page between these times."
+    "message": "Replaces the background with a night sky and dims the page between these times."
   },
   "background": { "message": "Background" },
   "backgroundHint": {
