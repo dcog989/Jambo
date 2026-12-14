@@ -112,6 +112,11 @@ function setQuote(patch: Partial<QuoteSettings>) {
   onchange({ ...settings, quote: { ...settings.quote, ...patch } });
 }
 
+function setQuoteSize(event: Event) {
+  const size = Number((event.currentTarget as HTMLInputElement).value);
+  onchange({ ...settings, quote: { ...settings.quote, size } }, false);
+}
+
 function toggleQuoteSource(source: QuoteSource) {
   const sources = settings.quote.sources.includes(source)
     ? settings.quote.sources.filter((value) => value !== source)
@@ -296,6 +301,21 @@ let zoneError = $state<string | null>(null);
 
 <fieldset>
   <Legend title={t("quotes")} hint={t("quotesHint")} />
+  <label class="row">
+    <span>{t("size")}</span>
+    <input
+      id="quote-size"
+      type="range"
+      min={WIDGET_SIZE_MIN}
+      max={WIDGET_SIZE_MAX}
+      step={WIDGET_SIZE_STEP}
+      value={settings.quote.size}
+      aria-label={t("size")}
+      oninput={setQuoteSize}
+      onchange={commit}
+    >
+    <output for="quote-size">{Math.round(settings.quote.size * 100)}%</output>
+  </label>
   <div class="checks">
     {#each QUOTE_OPTIONS as source (source.value)}
       <label class="check">

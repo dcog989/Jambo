@@ -92,7 +92,8 @@ function move(step: number) {
   --quote-min: min(30rem, calc(100vw - 6rem));
   --quote-max: min(40rem, calc(100vw - 6rem));
   width: var(--quote-min);
-  padding: 0.75rem;
+  padding: 0.75em;
+  font-size: calc(1rem * var(--quote-size, 1));
   border: 1px solid var(--border);
   border-radius: var(--radius-large);
   background: var(--surface);
@@ -120,12 +121,12 @@ function move(step: number) {
 header {
   display: flex;
   align-items: baseline;
-  gap: 0.5rem;
+  gap: 0.5em;
 }
 
 .steps {
   display: flex;
-  gap: 0.25rem;
+  gap: 0.25em;
   margin-left: auto;
   align-self: center;
 }
@@ -133,14 +134,14 @@ header {
 .steps button {
   display: grid;
   place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.5em;
+  height: 1.5em;
   padding: 0;
 }
 
 .steps svg {
-  width: 1rem;
-  height: 1rem;
+  width: 1em;
+  height: 1em;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
@@ -151,13 +152,13 @@ header {
 /* The desktop buttons are 24px; a finger needs the larger target. */
 @media (pointer: coarse) {
   .steps button {
-    width: 2.75rem;
-    height: 2.75rem;
+    width: 2.75em;
+    height: 2.75em;
   }
 }
 
 cite {
-  font-size: 0.85rem;
+  font-size: 0.85em;
   font-style: normal;
   font-weight: 600;
 }
@@ -165,16 +166,16 @@ cite {
 .note {
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: 0.75em;
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
 }
 
 blockquote {
-  margin: 0.5rem 0 0;
+  margin: 0.5em 0 0;
   font-family: serif;
-  font-size: 1rem;
+  font-size: 1em;
   line-height: 1.5;
   white-space: pre-line;
 }

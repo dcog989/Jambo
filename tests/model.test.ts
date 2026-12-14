@@ -328,10 +328,11 @@ describe("parseSettings", () => {
     expect(settings.quote.sources).toEqual([...QUOTE_SOURCES]);
   });
 
-  it("clamps clock and weather sizes", () => {
-    const settings = parseSettings({ clock: { size: 9 }, weather: { size: 0 } });
+  it("clamps clock, weather and quote sizes", () => {
+    const settings = parseSettings({ clock: { size: 9 }, weather: { size: 0 }, quote: { size: 0.1 } });
     expect(settings.clock.size).toBe(WIDGET_SIZE_MAX);
     expect(settings.weather.size).toBe(WIDGET_SIZE_MIN);
+    expect(settings.quote.size).toBe(WIDGET_SIZE_MIN);
     expect(settings.weather.showSunTimes).toBe(false);
   });
 

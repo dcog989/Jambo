@@ -257,6 +257,7 @@ export interface WeatherSettings {
 
 export interface QuoteSettings {
   sources: QuoteSource[];
+  size: number;
 }
 
 export interface SearchSettings {
@@ -388,7 +389,7 @@ export function defaultSettings(): Settings {
       wind: "strong",
       windUnit: "auto",
     },
-    quote: { sources: [] },
+    quote: { sources: [], size: 1 },
     search: { enabled: false, size: 1 },
   };
 }

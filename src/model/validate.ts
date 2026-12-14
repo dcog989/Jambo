@@ -116,7 +116,7 @@ export function parseSettings(raw: unknown): Settings {
     effect: parseEffect(raw.effect),
     clock: parseClock(raw.clock, defaults.clock),
     weather: parseWeather(raw.weather, defaults.weather),
-    quote: parseQuote(raw.quote) ?? defaults.quote,
+    quote: parseQuote(raw.quote, defaults.quote),
     search: parseSearch(raw.search, defaults.search),
   };
 }
@@ -497,12 +497,15 @@ function parseTemperatureUnit(value: unknown): TemperatureUnit {
   return value === "f" || value === "k" ? value : "c";
 }
 
-function parseQuote(value: unknown): QuoteSettings | undefined {
-  if (!isRecord(value)) return undefined;
+function parseQuote(value: unknown, fallback: QuoteSettings): QuoteSettings {
+  if (!isRecord(value)) return fallback;
   const sources = Array.isArray(value.sources)
     ? value.sources.filter((source): source is QuoteSource => QUOTE_SOURCES.includes(source as QuoteSource))
     : [];
-  return { sources };
+  return {
+    sources,
+    size: clamp(value.size, WIDGET_SIZE_MIN, WIDGET_SIZE_MAX, fallback.size),
+  };
 }
 
 function parseSearch(value: unknown, fallback: SearchSettings): SearchSettings {

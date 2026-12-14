@@ -122,6 +122,7 @@ const pageStyle = $derived(
     ` --clock-size: ${settings.clock.size};` +
     ` --weather-size: ${settings.weather.size};` +
     ` --search-size: ${settings.search.size};` +
+    ` --quote-size: ${settings.quote.size};` +
     layoutVars(settings.alignment, profileCount),
 );
 
