@@ -5,6 +5,7 @@ import {
   type Background,
   DAILY_SOURCES,
   type DailySource,
+  EFFECTS,
   type Effect,
   type Settings,
   WALLPAPER_BLUR_MAX,
@@ -39,6 +40,11 @@ const IMAGE_OPTIONS = [
   { value: "local", label: t("localImages") },
   ...DAILY_SOURCES.map((source) => ({ value: source, label: t(source) })),
 ].sort((left, right) => left.label.localeCompare(right.label, uiLocale(), { sensitivity: "base" }));
+
+/** Effect options by their visible names; None stays first. */
+const EFFECT_OPTIONS = EFFECTS.filter((effect) => effect !== "none")
+  .map((effect) => ({ effect, label: t(effect) }))
+  .sort((left, right) => left.label.localeCompare(right.label, uiLocale(), { sensitivity: "base" }));
 
 /** The dropdown value: a background kind, or the image source when the kind is an image. */
 const imageType = $derived(backgroundKind(settings.background));
@@ -265,11 +271,9 @@ function setEffect(event: Event) {
     <span>{t("ambientEffect")}</span>
     <select value={settings.effect} disabled={settings.background.type === "diorama"} onchange={setEffect}>
       <option value="none">{t("none")}</option>
-      <option value="matrix">{t("matrix")}</option>
-      <option value="dust">{t("dust")}</option>
-      <option value="rain">{t("rain")}</option>
-      <option value="snow">{t("snow")}</option>
-      <option value="spotlights">{t("spotlights")}</option>
+      {#each EFFECT_OPTIONS as option (option.effect)}
+        <option value={option.effect}>{option.label}</option>
+      {/each}
     </select>
   </label>
   <label class="row">
