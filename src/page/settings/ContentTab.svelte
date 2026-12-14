@@ -2,6 +2,7 @@
 import { untrack } from "svelte";
 import { type MessageKey, t, uiLocale } from "../../i18n";
 import {
+  CLOCK_FACES,
   type ClockFace,
   type ClockSeconds,
   type ClockSettings,
@@ -41,6 +42,21 @@ const QUOTE_LABELS: Record<QuoteSource, MessageKey> = {
 const QUOTE_OPTIONS = QUOTE_SOURCES.map((value) => ({ value, label: QUOTE_LABELS[value] })).sort((left, right) =>
   t(left.label).localeCompare(t(right.label), uiLocale(), { sensitivity: "base" }),
 );
+
+const CLOCK_FACE_LABELS: Record<ClockFace, MessageKey> = {
+  none: "none",
+  analog: "analog",
+  analog24: "analog24",
+  digital: "digital",
+  led: "digitalLed",
+  neon: "digitalNeon",
+  text: "text",
+};
+
+/** Face options by their visible names; None stays first. */
+const CLOCK_FACE_OPTIONS = CLOCK_FACES.filter((face) => face !== "none")
+  .map((face) => ({ face, label: t(CLOCK_FACE_LABELS[face]) }))
+  .sort((left, right) => left.label.localeCompare(right.label, uiLocale(), { sensitivity: "base" }));
 
 /** The browser's own zone list, which the datalist filters as the user types. */
 const TIME_ZONES = Intl.supportedValuesOf("timeZone");
@@ -149,6 +165,18 @@ function setSearchSize(event: Event) {
 const commit = () => commitChange(settings, onchange);
 
 const searchMode = $derived(!settings.search.enabled ? "none" : (settings.search.engine ?? "default"));
+/** Engine options by name; the browser's default engine sorts with the rest. */
+const engineOptions = $derived(
+  [...engines].sort((left, right) =>
+    left.name.localeCompare(right.name, uiLocale(), { sensitivity: "base" }),
+  ),
+);
+/** Date options by their visible sample; a newer locale or preview day re-sorts them. */
+const dateFormats = $derived(
+  DATE_FORMATS.map((format) => ({ format, label: dateFormatLabel(format) })).sort((left, right) =>
+    left.label.localeCompare(right.label, uiLocale(), { sensitivity: "base" }),
+  ),
+);
 /** The zone text being typed; the clock follows as soon as the text names a zone. */
 let zoneQuery = $state(untrack(() => settings.clock.secondZone));
 let zoneError = $state<string | null>(null);
@@ -160,12 +188,9 @@ let zoneError = $state<string | null>(null);
     <span>{t("clockFace")}</span>
     <select value={settings.clock.face} onchange={setClockFace}>
       <option value="none">{t("none")}</option>
-      <option value="analog">{t("analog")}</option>
-      <option value="analog24">{t("analog24")}</option>
-      <option value="digital">{t("digital")}</option>
-      <option value="led">{t("digitalLed")}</option>
-      <option value="neon">{t("digitalNeon")}</option>
-      <option value="text">{t("text")}</option>
+      {#each CLOCK_FACE_OPTIONS as option (option.face)}
+        <option value={option.face}>{option.label}</option>
+      {/each}
     </select>
   </label>
   <div class="rows">
@@ -222,8 +247,8 @@ let zoneError = $state<string | null>(null);
     <span>{t("date")}</span>
     <select value={settings.clock.date} onchange={setDateFormat}>
       <option value="none">{t("none")}</option>
-      {#each DATE_FORMATS as format (format)}
-        <option value={format}>{dateFormatLabel(format)}</option>
+      {#each dateFormats as option (option.format)}
+        <option value={option.format}>{option.label}</option>
       {/each}
     </select>
   </label>
@@ -274,10 +299,10 @@ let zoneError = $state<string | null>(null);
     <select value={searchMode} onchange={setSearchMode}>
       <option value="none">{t("none")}</option>
       <option value="default">{t("defaultSearchEngine")}</option>
-      {#if settings.search.engine && !engines.some((engine) => engine.name === settings.search.engine)}
+      {#if settings.search.engine && !engineOptions.some((engine) => engine.name === settings.search.engine)}
         <option value={settings.search.engine}>{settings.search.engine}</option>
       {/if}
-      {#each engines as engine (engine.name)}
+      {#each engineOptions as engine (engine.name)}
         <option value={engine.name}>{engine.name}</option>
       {/each}
     </select>
