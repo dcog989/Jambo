@@ -91,7 +91,7 @@ function setGroupWidth(event: Event) {
 const commit = () => commitChange(settings, onchange);
 
 function setSort(event: Event) {
-  onchange({ ...settings, sort: (event.currentTarget as HTMLSelectElement).value as SortMode });
+  onchange({ ...settings, sort: (event.currentTarget as HTMLInputElement).value as SortMode });
 }
 
 async function setIconSource(source: IconSource) {
@@ -193,14 +193,6 @@ function revealSteps(value: number): number[] {
         />
       </span>
     </div>
-    <label class="row">
-      <span>{t("sortLinks")}</span>
-      <select value={settings.sort} onchange={setSort}>
-        {#each SORT_OPTIONS as option (option.mode)}
-          <option value={option.mode}>{t(option.label)}</option>
-        {/each}
-      </select>
-    </label>
   </div>
   <label class="row" class:disabled={settings.showIcons}>
     <span>{t("maxGroupWidth")}</span>
@@ -234,6 +226,20 @@ function revealSteps(value: number): number[] {
     >
     <output for="icon-columns">{settings.iconColumns}</output>
   </label>
+  <div class="row">
+    <span>{t("sortLinks")}</span>
+    <span class="checks" role="radiogroup" aria-label={t("sortLinks")}>
+      {#each SORT_OPTIONS as option (option.mode)}
+        <Radio
+          name="sort-links"
+          value={option.mode}
+          label={t(option.label)}
+          checked={settings.sort === option.mode}
+          change={setSort}
+        />
+      {/each}
+    </span>
+  </div>
   <div class="rows">
     <div class="row" class:disabled={!settings.showIcons}>
       <span>{t("iconSource")}</span>
@@ -256,23 +262,23 @@ function revealSteps(value: number): number[] {
         />
       </span>
     </div>
-    <label class="row" class:disabled={!settings.showIcons}>
-      <span>{t("iconSize")}</span>
-      <input
-        id="icon-size"
-        type="range"
-        min={ICON_SIZE_MIN}
-        max={ICON_SIZE_MAX}
-        step={ICON_SIZE_STEP}
-        value={settings.iconSize}
-        aria-label={t("iconSize")}
-        disabled={!settings.showIcons}
-        oninput={setIconSize}
-        onchange={commit}
-      >
-      <output for="icon-size">{settings.iconSize} rem</output>
-    </label>
   </div>
+  <label class="row" class:disabled={!settings.showIcons}>
+    <span>{t("iconSize")}</span>
+    <input
+      id="icon-size"
+      type="range"
+      min={ICON_SIZE_MIN}
+      max={ICON_SIZE_MAX}
+      step={ICON_SIZE_STEP}
+      value={settings.iconSize}
+      aria-label={t("iconSize")}
+      disabled={!settings.showIcons}
+      oninput={setIconSize}
+      onchange={commit}
+    >
+    <output for="icon-size">{settings.iconSize} rem</output>
+  </label>
   {#if iconError}
     <p class="error" role="alert">{iconError}</p>
   {/if}
