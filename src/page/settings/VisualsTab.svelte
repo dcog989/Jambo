@@ -202,35 +202,37 @@ function revealSteps(value: number): number[] {
       </select>
     </label>
   </div>
-  <label class="row">
-    <span>{t(settings.showIcons ? "maxIconColumns" : "maxGroupWidth")}</span>
-    {#if settings.showIcons}
-      <input
-        id="icon-columns"
-        type="range"
-        min={ICON_COLUMNS_MIN}
-        max={ICON_COLUMNS_MAX}
-        step="1"
-        value={settings.iconColumns}
-        aria-label={t("maxIconColumns")}
-        oninput={setIconColumns}
-        onchange={commit}
-      >
-      <output for="icon-columns">{settings.iconColumns}</output>
-    {:else}
-      <input
-        id="group-width"
-        type="range"
-        min={GROUP_WIDTH_MIN}
-        max={GROUP_WIDTH_MAX}
-        step={GROUP_WIDTH_STEP}
-        value={settings.groupWidth}
-        aria-label={t("maxGroupWidth")}
-        oninput={setGroupWidth}
-        onchange={commit}
-      >
-      <output for="group-width">{settings.groupWidth}rem</output>
-    {/if}
+  <label class="row" class:disabled={settings.showIcons}>
+    <span>{t("maxGroupWidth")}</span>
+    <input
+      id="group-width"
+      type="range"
+      min={GROUP_WIDTH_MIN}
+      max={GROUP_WIDTH_MAX}
+      step={GROUP_WIDTH_STEP}
+      value={settings.groupWidth}
+      aria-label={t("maxGroupWidth")}
+      disabled={settings.showIcons}
+      oninput={setGroupWidth}
+      onchange={commit}
+    >
+    <output for="group-width">{settings.groupWidth}rem</output>
+  </label>
+  <label class="row" class:disabled={!settings.showIcons}>
+    <span>{t("maxIconColumns")}</span>
+    <input
+      id="icon-columns"
+      type="range"
+      min={ICON_COLUMNS_MIN}
+      max={ICON_COLUMNS_MAX}
+      step="1"
+      value={settings.iconColumns}
+      aria-label={t("maxIconColumns")}
+      disabled={!settings.showIcons}
+      oninput={setIconColumns}
+      onchange={commit}
+    >
+    <output for="icon-columns">{settings.iconColumns}</output>
   </label>
   <div class="rows">
     <div class="row" class:disabled={!settings.showIcons}>
