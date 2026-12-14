@@ -13,6 +13,7 @@ export const DAILY_ORIGINS: Record<DailySource, string[]> = {
   epic: NASA_ORIGINS,
   wikimedia: ["https://en.wikipedia.org/*", "https://upload.wikimedia.org/*", "https://thumb.wikimedia.org/*"],
   hubble: ["https://esahubble.org/*", "https://cdn.esahubble.org/*"],
+  webb: ["https://esawebb.org/*", "https://cdn.esawebb.org/*"],
 };
 
 const BING_ENDPOINT = "https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=en-GB";
@@ -24,6 +25,7 @@ const EPIC_ENDPOINT = "https://epic.gsfc.nasa.gov/api/natural";
 const WIKIMEDIA_ENDPOINT = "https://en.wikipedia.org/api/rest_v1/feed/featured";
 const WIKIMEDIA_IMAGE_BASE = "https://upload.wikimedia.org";
 const HUBBLE_FEED = "https://esahubble.org/images/feed/";
+const WEBB_FEED = "https://esawebb.org/images/feed/";
 
 /** How often a service is polled. Pictures change on their own schedule, never per render. */
 export const DAILY_REFRESH_MS = 6 * 60 * 60 * 1000;
@@ -61,6 +63,9 @@ export async function fetchDaily(source: DailySource, now = new Date()): Promise
   }
   if (source === "hubble") {
     return { fetchedAt, ...parseHubble(await getText(HUBBLE_FEED)) };
+  }
+  if (source === "webb") {
+    return { fetchedAt, ...parseWebb(await getText(WEBB_FEED)) };
   }
 
   const image = parseWikimedia(await getJson(`${WIKIMEDIA_ENDPOINT}/${utcPath(now)}`));
@@ -118,6 +123,15 @@ export function parseEpic(data: unknown): string {
 
 /** ESA/Hubble answers with RSS; the newest item's enclosure is the picture. */
 export function parseHubble(xml: string): { url: string; credit?: DailyImageCredit } {
+  return parseEsaImages(xml, t("hubbleCredit"));
+}
+
+/** ESA/Webb publishes the same feed shape as ESA/Hubble. */
+export function parseWebb(xml: string): { url: string; credit?: DailyImageCredit } {
+  return parseEsaImages(xml, t("webbCredit"));
+}
+
+function parseEsaImages(xml: string, credit: string): { url: string; credit?: DailyImageCredit } {
   for (const item of items(xml)) {
     const enclosure = /<enclosure[^>]*url="([^"]+)"/.exec(item);
     const url = enclosure ? httpsUrl(decodeEntities(enclosure[1])) : undefined;
@@ -125,7 +139,7 @@ export function parseHubble(xml: string): { url: string; credit?: DailyImageCred
 
     const link = /<link>(.*?)<\/link>/.exec(item);
     const href = link ? httpsUrl(decodeEntities(link[1])) : undefined;
-    return { url, credit: { text: t("hubbleCredit"), ...(href ? { href } : {}) } };
+    return { url, credit: { text: credit, ...(href ? { href } : {}) } };
   }
   throw new Error(t("imageNotUnderstood"));
 }

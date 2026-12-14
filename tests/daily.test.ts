@@ -6,6 +6,7 @@ import {
   parseEarth,
   parseEpic,
   parseHubble,
+  parseWebb,
   parseWikimedia,
 } from "../src/bg/daily";
 
@@ -32,6 +33,19 @@ describe("nextDailyDelay", () => {
     expect(nextDailyDelay(DAILY_REFRESH_MS - 60_000, 0)).toBe(60_000);
     expect(nextDailyDelay(DAILY_REFRESH_MS, 0)).toBe(0);
     expect(nextDailyDelay(DAILY_REFRESH_MS * 2, 0)).toBe(0);
+  });
+});
+
+describe("parseWebb", () => {
+  it("reads the ESA/Webb feed and credits it", () => {
+    const feed = `<rss><channel><item><link>https://esawebb.org/images/potm2611a/</link>
+      <enclosure url="https://cdn.esawebb.org/archives/images/screen/potm2611a.jpg" type="image/jpeg" />
+      </item></channel></rss>`;
+
+    expect(parseWebb(feed)).toEqual({
+      url: "https://cdn.esawebb.org/archives/images/screen/potm2611a.jpg",
+      credit: { text: "ESA/Webb · CC BY 4.0", href: "https://esawebb.org/images/potm2611a/" },
+    });
   });
 });
 
