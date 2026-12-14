@@ -194,6 +194,20 @@ function revealSteps(value: number): number[] {
       </span>
     </div>
   </div>
+  <div class="row">
+    <span>{t("sortLinks")}</span>
+    <span class="checks" role="radiogroup" aria-label={t("sortLinks")}>
+      {#each SORT_OPTIONS as option (option.mode)}
+        <Radio
+          name="sort-links"
+          value={option.mode}
+          label={t(option.label)}
+          checked={settings.sort === option.mode}
+          change={setSort}
+        />
+      {/each}
+    </span>
+  </div>
   <label class="row" class:disabled={settings.showIcons}>
     <span>{t("maxGroupWidth")}</span>
     <input
@@ -226,20 +240,6 @@ function revealSteps(value: number): number[] {
     >
     <output for="icon-columns">{settings.iconColumns}</output>
   </label>
-  <div class="row">
-    <span>{t("sortLinks")}</span>
-    <span class="checks" role="radiogroup" aria-label={t("sortLinks")}>
-      {#each SORT_OPTIONS as option (option.mode)}
-        <Radio
-          name="sort-links"
-          value={option.mode}
-          label={t(option.label)}
-          checked={settings.sort === option.mode}
-          change={setSort}
-        />
-      {/each}
-    </span>
-  </div>
   <div class="rows">
     <div class="row" class:disabled={!settings.showIcons}>
       <span>{t("iconSource")}</span>
