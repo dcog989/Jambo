@@ -6,6 +6,7 @@ import {
   parseEarth,
   parseEpic,
   parseHubble,
+  parseNoirlab,
   parseWebb,
   parseWikimedia,
 } from "../src/bg/daily";
@@ -45,6 +46,19 @@ describe("parseWebb", () => {
     expect(parseWebb(feed)).toEqual({
       url: "https://cdn.esawebb.org/archives/images/screen/potm2611a.jpg",
       credit: { text: "ESA/Webb · CC BY 4.0", href: "https://esawebb.org/images/potm2611a/" },
+    });
+  });
+});
+
+describe("parseNoirlab", () => {
+  it("reads the enclosure and credits it without the plain-http page link", () => {
+    const feed = `<rss><channel><item><link>http://noirlab.edu/public/images/iotw2648a/</link>
+      <enclosure length="300218" type="image/jpeg" url="https://storage.noirlab.edu/media/archives/images/screen/iotw2648a.jpg" />
+      </item></channel></rss>`;
+
+    expect(parseNoirlab(feed)).toEqual({
+      url: "https://storage.noirlab.edu/media/archives/images/screen/iotw2648a.jpg",
+      credit: { text: "NOIRLab · CC BY 4.0" },
     });
   });
 });

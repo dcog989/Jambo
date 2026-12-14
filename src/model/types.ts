@@ -85,7 +85,7 @@ export const WIDGET_SIZE_MAX = 3;
 export const WIDGET_SIZE_STEP = 0.1;
 
 /** Services whose picture changes on its own. */
-export const DAILY_SOURCES = ["bing", "earth", "epic", "wikimedia", "hubble", "webb"] as const;
+export const DAILY_SOURCES = ["bing", "earth", "epic", "wikimedia", "hubble", "webb", "noirlab"] as const;
 export type DailySource = (typeof DAILY_SOURCES)[number];
 
 export interface DailyImageCredit {

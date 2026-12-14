@@ -14,6 +14,7 @@ export const DAILY_ORIGINS: Record<DailySource, string[]> = {
   wikimedia: ["https://en.wikipedia.org/*", "https://upload.wikimedia.org/*", "https://thumb.wikimedia.org/*"],
   hubble: ["https://esahubble.org/*", "https://cdn.esahubble.org/*"],
   webb: ["https://esawebb.org/*", "https://cdn.esawebb.org/*"],
+  noirlab: ["https://noirlab.edu/*", "https://storage.noirlab.edu/*"],
 };
 
 const BING_ENDPOINT = "https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=en-GB";
@@ -26,6 +27,7 @@ const WIKIMEDIA_ENDPOINT = "https://en.wikipedia.org/api/rest_v1/feed/featured";
 const WIKIMEDIA_IMAGE_BASE = "https://upload.wikimedia.org";
 const HUBBLE_FEED = "https://esahubble.org/images/feed/";
 const WEBB_FEED = "https://esawebb.org/images/feed/";
+const NOIRLAB_FEED = "https://noirlab.edu/public/images/iotw/feed/";
 
 /** How often a service is polled. Pictures change on their own schedule, never per render. */
 export const DAILY_REFRESH_MS = 6 * 60 * 60 * 1000;
@@ -66,6 +68,9 @@ export async function fetchDaily(source: DailySource, now = new Date()): Promise
   }
   if (source === "webb") {
     return { fetchedAt, ...parseWebb(await getText(WEBB_FEED)) };
+  }
+  if (source === "noirlab") {
+    return { fetchedAt, ...parseNoirlab(await getText(NOIRLAB_FEED)) };
   }
 
   const image = parseWikimedia(await getJson(`${WIKIMEDIA_ENDPOINT}/${utcPath(now)}`));
@@ -129,6 +134,11 @@ export function parseHubble(xml: string): { url: string; credit?: DailyImageCred
 /** ESA/Webb publishes the same feed shape as ESA/Hubble. */
 export function parseWebb(xml: string): { url: string; credit?: DailyImageCredit } {
   return parseEsaImages(xml, t("webbCredit"));
+}
+
+/** NOIRLab's Image of the Week uses the same RSS shape; its item links are plain http, so the credit is text only. */
+export function parseNoirlab(xml: string): { url: string; credit?: DailyImageCredit } {
+  return parseEsaImages(xml, t("noirlabCredit"));
 }
 
 function parseEsaImages(xml: string, credit: string): { url: string; credit?: DailyImageCredit } {
