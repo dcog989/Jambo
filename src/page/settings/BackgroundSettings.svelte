@@ -33,10 +33,13 @@ let syncedBackgroundKey = "";
 /** Bumped by every image-type choice so an older permission result cannot overwrite it. */
 let imageTypeRequest = 0;
 
-/** Service options by their visible names, so the dropdown reads alphabetically. */
-const IMAGE_SOURCES = DAILY_SOURCES.map((source) => ({ source, label: t("dailyLabel", [t(source)]) })).sort(
-  (left, right) => left.label.localeCompare(right.label, uiLocale(), { sensitivity: "base" }),
-);
+/** Image kinds and services by their visible names, so the dropdown reads alphabetically. */
+const IMAGE_OPTIONS = [
+  { value: "diorama", label: t("diorama") },
+  { value: "logo", label: t("jambo") },
+  { value: "local", label: t("localImages") },
+  ...DAILY_SOURCES.map((source) => ({ value: source, label: t(source) })),
+].sort((left, right) => left.label.localeCompare(right.label, uiLocale(), { sensitivity: "base" }));
 
 /** The dropdown value: a background kind, or the image source when the kind is an image. */
 const imageType = $derived(backgroundKind(settings.background));
@@ -289,11 +292,8 @@ function setEffect(event: Event) {
     <span>{t("imageType")}</span>
     <select value={imageType} onchange={setImageType}>
       <option value="none">{t("none")}</option>
-      <option value="diorama">{t("diorama")}</option>
-      <option value="logo">{t("jambo")}</option>
-      <option value="local">{t("localImages")}</option>
-      {#each IMAGE_SOURCES as { source, label } (source)}
-        <option value={source}>{label}</option>
+      {#each IMAGE_OPTIONS as option (option.value)}
+        <option value={option.value}>{option.label}</option>
       {/each}
     </select>
   </label>

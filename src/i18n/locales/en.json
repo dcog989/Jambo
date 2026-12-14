@@ -175,7 +175,6 @@
   "dim": { "message": "Dim" },
   "blur": { "message": "Blur" },
   "greyscale": { "message": "Greyscale" },
-  "dailyLabel": { "message": "Daily $1" },
   "diorama": { "message": "Diorama" },
   "jambo": { "message": "Jambo" },
   "localImages": { "message": "Local images" },
