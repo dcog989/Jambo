@@ -6,9 +6,10 @@ const SPRITE_PIXELS = 64;
 /** Radial falloff of the disc: a short core, then a wide soft tail that blends into the wallpaper. */
 const SPRITE_STOPS: readonly (readonly [number, number])[] = [
   [0, 1],
-  [0.2, 0.85],
-  [0.5, 0.4],
-  [0.8, 0.1],
+  [0.15, 0.9],
+  [0.4, 0.55],
+  [0.7, 0.22],
+  [0.9, 0.05],
   [1, 0],
 ];
 

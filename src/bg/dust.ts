@@ -19,7 +19,7 @@ export interface Fairy {
   color: string;
 }
 
-const COLORS = ["249 115 22", "251 191 36", "253 224 71", "244 63 94", "168 85 247", "125 211 252", "255 255 255"];
+const COLORS = ["182 128 91", "216 192 130", "233 221 160", "160 87 100", "136 103 167", "167 202 218", "255 255 255"];
 const MIN_LIFE = 14;
 const MAX_LIFE = 34;
 const MAX_FADE_IN = 2;
