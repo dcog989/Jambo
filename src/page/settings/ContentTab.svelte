@@ -301,6 +301,18 @@ let zoneError = $state<string | null>(null);
 
 <fieldset>
   <Legend title={t("quotes")} hint={t("quotesHint")} />
+  <div class="checks">
+    {#each QUOTE_OPTIONS as source (source.value)}
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={settings.quote.sources.includes(source.value)}
+          onchange={() => toggleQuoteSource(source.value)}
+        >
+        <span>{t(source.label)}</span>
+      </label>
+    {/each}
+  </div>
   <label class="row">
     <span>{t("size")}</span>
     <input
@@ -316,16 +328,4 @@ let zoneError = $state<string | null>(null);
     >
     <output for="quote-size">{Math.round(settings.quote.size * 100)}%</output>
   </label>
-  <div class="checks">
-    {#each QUOTE_OPTIONS as source (source.value)}
-      <label class="check">
-        <input
-          type="checkbox"
-          checked={settings.quote.sources.includes(source.value)}
-          onchange={() => toggleQuoteSource(source.value)}
-        >
-        <span>{t(source.label)}</span>
-      </label>
-    {/each}
-  </div>
 </fieldset>
