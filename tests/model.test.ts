@@ -222,6 +222,14 @@ describe("parseSettings", () => {
     expect(parseSettings({ weather: { link: "nonsense" } }).weather.link).toBeUndefined();
   });
 
+  it("keeps a valid clock link and drops insecure ones", () => {
+    expect(parseSettings({ clock: { link: " https://example.com/clock " } }).clock.link).toBe(
+      "https://example.com/clock",
+    );
+    expect(parseSettings({ clock: { link: "http://example.com" } }).clock.link).toBeUndefined();
+    expect(parseSettings({ clock: { link: "nonsense" } }).clock.link).toBeUndefined();
+  });
+
   it("keeps a daily picture source and drops an unsafe cached URL", () => {
     const settings = parseSettings({
       background: {

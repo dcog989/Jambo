@@ -16,6 +16,7 @@ import {
   WIDGET_SIZE_MIN,
   WIDGET_SIZE_STEP,
 } from "../../model/types";
+import { httpsUrl } from "../../model/url";
 import { timeZoneName } from "../../model/validate";
 import type { SearchEngine } from "../../search/engines";
 import { formatDate } from "../../widgets/format";
@@ -122,6 +123,28 @@ function onZoneChange() {
   zoneError = null;
   zoneQuery = zone;
   if (zone !== settings.clock.secondZone) setClock("secondZone", zone);
+}
+
+let clockError = $state<string | null>(null);
+
+function setClockLink(event: Event) {
+  const input = event.currentTarget as HTMLInputElement;
+  clockError = null;
+  const raw = input.value.trim();
+  if (!raw) {
+    setClock("link", undefined);
+    return;
+  }
+
+  const link = httpsUrl(raw);
+  if (!link) {
+    clockError = t("notHttpsUrl", [raw]);
+    // The stored link did not change, so Svelte leaves the invalid text in the field.
+    input.value = settings.clock.link ?? "";
+    return;
+  }
+  input.value = link;
+  setClock("link", link);
 }
 
 function setQuote(patch: Partial<QuoteSettings>) {
@@ -270,6 +293,19 @@ let zoneError = $state<string | null>(null);
   </datalist>
   {#if zoneError}
     <p class="error" role="alert">{zoneError}</p>
+  {/if}
+  <label class="row">
+    <span>{t("clockLink")}</span>
+    <input
+      type="url"
+      inputmode="url"
+      placeholder="https://…"
+      value={settings.clock.link ?? ""}
+      onchange={setClockLink}
+    >
+  </label>
+  {#if clockError}
+    <p class="error" role="alert">{clockError}</p>
   {/if}
   <label class="row">
     <span>{t("size")}</span>

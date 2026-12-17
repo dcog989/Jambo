@@ -354,6 +354,7 @@ function parseClock(value: unknown, fallback: ClockSettings): ClockSettings {
   if (!isRecord(value)) return fallback;
 
   const zone = typeof value.secondZone === "string" ? value.secondZone.trim() : "";
+  const link = typeof value.link === "string" ? httpsUrl(value.link.trim()) : undefined;
   return {
     face: CLOCK_FACES.includes(value.face as ClockFace) ? (value.face as ClockFace) : "digital",
     hour12: value.hour12 === true,
@@ -361,6 +362,7 @@ function parseClock(value: unknown, fallback: ClockSettings): ClockSettings {
     date: parseDateFormat(value.date),
     size: clamp(value.size, WIDGET_SIZE_MIN, WIDGET_SIZE_MAX, fallback.size),
     secondZone: zone !== "" ? (timeZoneName(zone) ?? "") : "",
+    ...(link ? { link } : {}),
   };
 }
 

@@ -214,114 +214,131 @@ $effect(() => {
   {/if}
 {/snippet}
 
+{#snippet clockFace()}
+  {#if settings.face === "digital"}
+    <div class="time">{time}</div>
+  {:else if settings.face === "text"}
+    <div class="time words">
+      <span>{words.head}</span>
+      <span>{words.tail}</span>
+    </div>
+  {:else if settings.face === "neon"}
+    <div class="time neon" class:flicker role="img" aria-label={time}>
+      <span>{@render neonDigits(neon.hour)}</span>
+      <span class="neon-colon">:</span>
+      <span>{@render neonDigits(neon.minute)}</span>
+      {#if neon.second || meridiem}
+        <span class="neon-side" aria-hidden="true">
+          {#if neon.second}
+            <span>{@render neonDigits(neon.second)}</span>
+          {/if}
+          {#if meridiem}
+            <span>{meridiem}</span>
+          {/if}
+        </span>
+      {/if}
+    </div>
+  {:else if settings.face === "led"}
+    <div class="led" role="img" aria-label={time}>
+      <svg viewBox={`0 0 ${ledLayout.width} ${LED_HEIGHT}`} aria-hidden="true">
+        {#each ledLayout.items as item (item.x)}
+          {#if item.char === ":"}
+            <rect class="segment lit" x={item.x + 5} y="23" width="6" height="6" rx="1" />
+            <rect class="segment lit" x={item.x + 5} y="51" width="6" height="6" rx="1" />
+          {:else}
+            <g transform="translate({item.x} 0)">
+              {#each LED_SEGMENTS as segment (segment)}
+                <rect
+                  class="segment"
+                  class:lit={LED_DIGITS[item.char]?.includes(segment)}
+                  x={LED_RECTS[segment].x}
+                  y={LED_RECTS[segment].y}
+                  width={LED_RECTS[segment].width}
+                  height={LED_RECTS[segment].height}
+                  rx="2"
+                />
+              {/each}
+            </g>
+          {/if}
+        {/each}
+      </svg>
+      {#if meridiem}
+        <span class="period">{meridiem}</span>
+      {/if}
+    </div>
+  {:else if settings.face === "analog"}
+    <div class="analog" role="img" aria-label={time}>
+      <!-- Firefox renders straight <line> strokes without anti-aliasing; paths keep diagonal hands smooth. -->
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="46" class="face" />
+        {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
+          <path d="M50 5 L50 9" transform="rotate({index * 30} 50 50)" class="tick" />
+        {/each}
+        <path d="M50 50 L50 27" transform="rotate({angles.hour} 50 50)" class="hour" />
+        <path d="M50 50 L50 16" transform="rotate({angles.minute} 50 50)" class="minute" />
+      </svg>
+      <!-- An HTML hand animates on its own layer; a rotating SVG path would repaint the whole face. -->
+      {@render secondHand()}
+      <span class="pin"></span>
+    </div>
+  {:else if settings.face === "analog24"}
+    <div class="analog day-night" role="img" aria-label={time}>
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r={DIAL_RADIUS} class="face" />
+        {#if dayPath}
+          <path d={dayPath} class="day" />
+        {/if}
+        {#if nightPath}
+          <path d={nightPath} class="night" />
+        {/if}
+        {#each Array.from({ length: 24 }, (_, index) => index) as hour (hour)}
+          <path
+            d={hour % 6 === 0 ? "M50 5 L50 12" : "M50 7 L50 10"}
+            transform="rotate({hour * 15} 50 50)"
+            class="tick"
+          />
+        {/each}
+        {#each dialLabels as label (label.hour)}
+          <text x={label.x} y={label.y} class="numeral" text-anchor="middle" dominant-baseline="central">
+            {label.hour}
+          </text>
+        {/each}
+        <path d="M50 50 L50 27" transform="rotate({angles.hour} 50 50)" class="hour" />
+        <path d="M50 50 L50 16" transform="rotate({angles.minute} 50 50)" class="minute" />
+      </svg>
+      {@render secondHand()}
+      <span class="pin"></span>
+    </div>
+  {/if}
+  {#if date}
+    <div class="date">{date}</div>
+  {/if}
+  {#if secondTime}
+    <div class="second-clock" title={secondZone}>
+      <span class="second-clock-zone">{secondZoneLabel}</span>
+      <span>{secondTime}</span>
+    </div>
+  {/if}
+{/snippet}
+
 {#if visible}
-  <!-- svelte-ignore a11y_no_noninteractive_tabindex (reveal-on-focus requires the widget itself to be focusable) -->
-  <aside class="widget clock" class:neon-face={settings.face === "neon"} aria-label={t("clock")} {style} tabindex="0">
-    {#if settings.face === "digital"}
-      <div class="time">{time}</div>
-    {:else if settings.face === "text"}
-      <div class="time words">
-        <span>{words.head}</span>
-        <span>{words.tail}</span>
-      </div>
-    {:else if settings.face === "neon"}
-      <div class="time neon" class:flicker role="img" aria-label={time}>
-        <span>{@render neonDigits(neon.hour)}</span>
-        <span class="neon-colon">:</span>
-        <span>{@render neonDigits(neon.minute)}</span>
-        {#if neon.second || meridiem}
-          <span class="neon-side" aria-hidden="true">
-            {#if neon.second}
-              <span>{@render neonDigits(neon.second)}</span>
-            {/if}
-            {#if meridiem}
-              <span>{meridiem}</span>
-            {/if}
-          </span>
-        {/if}
-      </div>
-    {:else if settings.face === "led"}
-      <div class="led" role="img" aria-label={time}>
-        <svg viewBox={`0 0 ${ledLayout.width} ${LED_HEIGHT}`} aria-hidden="true">
-          {#each ledLayout.items as item (item.x)}
-            {#if item.char === ":"}
-              <rect class="segment lit" x={item.x + 5} y="23" width="6" height="6" rx="1" />
-              <rect class="segment lit" x={item.x + 5} y="51" width="6" height="6" rx="1" />
-            {:else}
-              <g transform="translate({item.x} 0)">
-                {#each LED_SEGMENTS as segment (segment)}
-                  <rect
-                    class="segment"
-                    class:lit={LED_DIGITS[item.char]?.includes(segment)}
-                    x={LED_RECTS[segment].x}
-                    y={LED_RECTS[segment].y}
-                    width={LED_RECTS[segment].width}
-                    height={LED_RECTS[segment].height}
-                    rx="2"
-                  />
-                {/each}
-              </g>
-            {/if}
-          {/each}
-        </svg>
-        {#if meridiem}
-          <span class="period">{meridiem}</span>
-        {/if}
-      </div>
-    {:else if settings.face === "analog"}
-      <div class="analog" role="img" aria-label={time}>
-        <!-- Firefox renders straight <line> strokes without anti-aliasing; paths keep diagonal hands smooth. -->
-        <svg viewBox="0 0 100 100" aria-hidden="true">
-          <circle cx="50" cy="50" r="46" class="face" />
-          {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
-            <path d="M50 5 L50 9" transform="rotate({index * 30} 50 50)" class="tick" />
-          {/each}
-          <path d="M50 50 L50 27" transform="rotate({angles.hour} 50 50)" class="hour" />
-          <path d="M50 50 L50 16" transform="rotate({angles.minute} 50 50)" class="minute" />
-        </svg>
-        <!-- An HTML hand animates on its own layer; a rotating SVG path would repaint the whole face. -->
-        {@render secondHand()}
-        <span class="pin"></span>
-      </div>
-    {:else if settings.face === "analog24"}
-      <div class="analog day-night" role="img" aria-label={time}>
-        <svg viewBox="0 0 100 100" aria-hidden="true">
-          <circle cx="50" cy="50" r={DIAL_RADIUS} class="face" />
-          {#if dayPath}
-            <path d={dayPath} class="day" />
-          {/if}
-          {#if nightPath}
-            <path d={nightPath} class="night" />
-          {/if}
-          {#each Array.from({ length: 24 }, (_, index) => index) as hour (hour)}
-            <path
-              d={hour % 6 === 0 ? "M50 5 L50 12" : "M50 7 L50 10"}
-              transform="rotate({hour * 15} 50 50)"
-              class="tick"
-            />
-          {/each}
-          {#each dialLabels as label (label.hour)}
-            <text x={label.x} y={label.y} class="numeral" text-anchor="middle" dominant-baseline="central">
-              {label.hour}
-            </text>
-          {/each}
-          <path d="M50 50 L50 27" transform="rotate({angles.hour} 50 50)" class="hour" />
-          <path d="M50 50 L50 16" transform="rotate({angles.minute} 50 50)" class="minute" />
-        </svg>
-        {@render secondHand()}
-        <span class="pin"></span>
-      </div>
-    {/if}
-    {#if date}
-      <div class="date">{date}</div>
-    {/if}
-    {#if secondTime}
-      <div class="second-clock" title={secondZone}>
-        <span class="second-clock-zone">{secondZoneLabel}</span>
-        <span>{secondTime}</span>
-      </div>
-    {/if}
-  </aside>
+  {#if settings.link}
+    <a
+      class="widget clock"
+      class:neon-face={settings.face === "neon"}
+      href={settings.link}
+      rel="noreferrer"
+      aria-label={t("clock")}
+      {style}
+    >
+      {@render clockFace()}
+    </a>
+  {:else}
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex (reveal-on-focus requires the widget itself to be focusable) -->
+    <aside class="widget clock" class:neon-face={settings.face === "neon"} aria-label={t("clock")} {style} tabindex="0">
+      {@render clockFace()}
+    </aside>
+  {/if}
 {/if}
 
 <style>
@@ -335,12 +352,14 @@ $effect(() => {
 }
 
 .clock {
+  display: block;
   --reveal: var(--reveal-clock, 1);
   --widget-size: var(--clock-size, 1);
   /* End the box on the text's baseline, so the visible bottom meets the page inset like the quote panel. */
   text-box-trim: trim-end;
   text-box-edge: cap alphabetic;
   font-variant-numeric: tabular-nums;
+  text-decoration: none;
 }
 
 .time {

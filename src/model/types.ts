@@ -164,6 +164,8 @@ export interface ClockSettings {
   size: number;
   /** A second time under the clock in this IANA zone; empty hides it. */
   secondZone: string;
+  /** HTTPS page opened when the clock is clicked; absent leaves it unlinked. */
+  link?: string;
 }
 
 export interface WeatherCache {
