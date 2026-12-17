@@ -3,6 +3,20 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.15.0 - 2026-12-17
+#### Features
+- (**bedtime**) speed up slowest meteor and mute icons - (129547c) - dcog989
+- (**clock**) add optional clock link setting - (77eb0ea) - dcog989
+- (**extension**) add toolbar action to open Jambo - (aa6ceda) - dcog989
+- (**links**) use pen icon for link edit overlay - (faf7209) - dcog989
+#### Documentation
+- (**readme**) explain Firefox browsing activity permission - (3bdd430) - dcog989
+#### Miscellaneous Chores
+- (**deps**) bump taiki-e/install-action from 2.90.13 to 2.91.0 - (badf481) - dependabot[bot]
+- updates, format - (e615000) - dcog989
+
+- - -
+
 ## v0.14.0 - 2026-12-14
 #### Features
 - (**background**) add NOIRLab image of the week - (4604cd8) - dcog989
