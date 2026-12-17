@@ -296,13 +296,7 @@ let zoneError = $state<string | null>(null);
   {/if}
   <label class="row">
     <span>{t("clockLink")}</span>
-    <input
-      type="url"
-      inputmode="url"
-      placeholder="https://…"
-      value={settings.clock.link ?? ""}
-      onchange={setClockLink}
-    >
+    <input type="url" inputmode="url" placeholder="https://…" value={settings.clock.link ?? ""} onchange={setClockLink}>
   </label>
   {#if clockError}
     <p class="error" role="alert">{clockError}</p>
