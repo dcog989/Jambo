@@ -4,6 +4,10 @@ const JAMBO_URL = api.runtime.getURL("index.html");
 const NEW_TAB_URLS = new Set(["about:blank", "about:newtab", "about:home"]);
 const platform = api.runtime.getPlatformInfo().catch(() => ({ os: "" }));
 
+api.action.onClicked.addListener(() => {
+  void api.tabs.create({ url: JAMBO_URL });
+});
+
 api.tabs.onCreated.addListener((tab) => {
   void (async () => {
     const { os } = await platform;
