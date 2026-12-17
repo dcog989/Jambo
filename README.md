@@ -86,6 +86,11 @@ Jambo sets the homepage on desktop. If Firefox does not keep it, set it manually
 > [!NOTE]
 > Jambo targets Firefox 153 or newer on desktop and Android. On desktop it sets the homepage and new tab. Firefox for Android has no homepage or new-tab override, so Jambo redirects a blank new tab to its page. Local file links also need file URL access granted in the add-on's permissions.
 
+## Privacy
+
+> [!NOTE]
+> Fetching link icons asks for the optional *browsing activity* permission, which Firefox labels *“Share browsing activity with extension developer”*. The label is generic: only the host of each saved link is sent to DuckDuckGo, Google or the link's own site to fetch its icon, and never to the Jambo developer. Switch *Icon source* to monogram or revoke the permission in the add-on's permissions to turn it off.
+
 ---
 
 ## Project Structure
