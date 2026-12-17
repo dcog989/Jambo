@@ -14,8 +14,8 @@ const MOON_GLOW_RADIUS = MOON_RADIUS * 2;
 /** Offset of the cutting disc; the lit limb stays on the left. */
 const MOON_CUT_X = 12;
 const MOON_CUT_Y = -6;
-/** One streak appears per cycle, so long, unequal cycles make the showers occasional. */
-const METEOR_DURATIONS = [37, 59, 83] as const;
+/** One streak appears per cycle; unequal cycles keep the showers occasional without a slow streak. */
+const METEOR_DURATIONS = [37, 47, 59] as const;
 /** ViewBox units of softness, so a meteor reads as a glow rather than a hard line. */
 const METEOR_BLUR = 1;
 

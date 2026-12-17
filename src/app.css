@@ -31,6 +31,8 @@
   /* UI text size, shared by the settings panel, its menus and dialogs. */
   --font-ui: 0.8125rem;
   --text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  /* Near-monochrome icons keep the bedtime palette calm without flattening their shapes. */
+  --bedtime-icon-saturation: 0.15;
   /* Page edge; the corner blocks and the settings panel all inset from it. */
   --page-inset: 2rem;
   --gear-inset: 1rem;
@@ -128,7 +130,14 @@ textarea {
   pointer-events: none;
 }
 
-/* Bedtime mode dims the page over the night sky. */
+/* Bedtime mode quiets icons and dims the page over the night sky. */
+.bedtime .board .icon,
+.bedtime .weather .icon,
+.bedtime .weather .hour-icon,
+.bedtime .weather .day-icon {
+  filter: saturate(var(--bedtime-icon-saturation));
+}
+
 .bedtime-dim {
   position: fixed;
   inset: 0;

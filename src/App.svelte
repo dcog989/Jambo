@@ -150,7 +150,7 @@ $effect(() => {
 onMount(() => session.start());
 </script>
 
-<div class="shell" style={themeStyle}>
+<div class="shell" class:bedtime style={themeStyle}>
   {#if settings.background.type === "diorama"}
     {#await import("./scene/Scene.svelte") then { default: Scene }}
       <Scene
