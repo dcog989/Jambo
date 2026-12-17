@@ -205,7 +205,10 @@ function markUsed(event: MouseEvent) {
       title={t("edit")}
       onclick={startEdit}
     >
-      ⋮
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M2.5 13.5h3l7.5-7.5-3-3L2.5 10.5z" />
+        <path d="M9 4l3 3" />
+      </svg>
     </button>
   </span>
 
@@ -347,6 +350,16 @@ function markUsed(event: MouseEvent) {
 
 .actions .icon-button {
   opacity: 0.8;
+}
+
+.actions button svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .link.icons {
