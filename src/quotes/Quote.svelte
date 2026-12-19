@@ -48,7 +48,7 @@ function move(step: number) {
 </script>
 
 {#if quote}
-  <aside class="quote fade-in" class:verse={quote.text.includes("\n")}>
+  <aside class={["quote fade-in", { verse: quote.text.includes("\n") }]}>
     <header>
       <cite>{quote.attribution}</cite>
       {#if quote.note}

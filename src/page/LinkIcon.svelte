@@ -204,14 +204,14 @@ function onerror() {
 </script>
 
 {#if customIcon}
-  <span class="host loaded" class:fallback={customIcon === failedCustom}>
+  <span class={["host loaded", { fallback: customIcon === failedCustom }]}>
     <span class="icon monogram" style:background-color={icon.colour} style:--badge-scale={badgeScale} aria-hidden="true"
       >{icon.label}</span
     >
     <img class="icon" src={customIcon} alt="" aria-hidden="true" onerror={() => (failedCustom = customIcon)}>
   </span>
 {:else}
-  <span class="host" class:loaded class:instant bind:this={host}>
+  <span class={["host", { loaded, instant }]} bind:this={host}>
     <span class="icon monogram" style:background-color={icon.colour} style:--badge-scale={badgeScale} aria-hidden="true"
       >{icon.label}</span
     >

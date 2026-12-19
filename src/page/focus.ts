@@ -1,3 +1,5 @@
+import type { Attachment } from "svelte/attachments";
+
 export interface FocusOptions {
   /** Selects the field's text, so typing replaces it. */
   select?: boolean;
@@ -8,8 +10,10 @@ export interface FocusOptions {
 }
 
 /** Focuses an input when it mounts. */
-export function focusOnMount(node: HTMLInputElement, options: FocusOptions = {}): void {
-  if (options.skip || (options.skipInDialog && document.querySelector("dialog[open]"))) return;
-  node.focus();
-  if (options.select) node.select();
+export function focusOnMount(options: FocusOptions = {}): Attachment<HTMLInputElement> {
+  return (node) => {
+    if (options.skip || (options.skipInDialog && document.querySelector("dialog[open]"))) return;
+    node.focus();
+    if (options.select) node.select();
+  };
 }

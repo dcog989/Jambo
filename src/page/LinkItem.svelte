@@ -149,14 +149,16 @@ function markUsed(event: MouseEvent) {
 {/snippet}
 
 <li
-  class="link reveal"
-  class:icons={view.showIcons}
-  class:dragging={drag.dragged}
-  class:drop-target={drag.over &&
-    actions.dragging !== null &&
-    actions.dragging.type === "link" &&
-    actions.dragging.id !== link.id}
-  class:drop-after={dropAfter}
+  class={[
+    "link reveal",
+    {
+      icons: view.showIcons,
+      dragging: drag.dragged,
+      "drop-target":
+        drag.over && actions.dragging !== null && actions.dragging.type === "link" && actions.dragging.id !== link.id,
+      "drop-after": dropAfter,
+    },
+  ]}
   draggable={!editing}
   bind:this={row}
   ondragstart={startDrag}

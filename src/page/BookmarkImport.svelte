@@ -126,7 +126,7 @@ function importSelected() {
   {#if tree && folders.length > 0}
     <div class="folders" role="group" aria-label={t("importBookmarks")} tabindex="-1" bind:this={foldersElement}>
       {#each folders as folder (folder.id)}
-        {@const covered = coveredBy(folder)}
+        {const covered = $derived(coveredBy(folder))}
         <label class="check">
           <input
             type="checkbox"

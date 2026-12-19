@@ -302,8 +302,8 @@ $effect(() => {
       </span>
     {/if}
     {#if settings.showSunTimes}
-      {@const sunrise = formatAstroTime(settings.cached.sunrise, hour12)}
-      {@const sunset = formatAstroTime(settings.cached.sunset, hour12)}
+      {const sunrise = $derived(formatAstroTime(settings.cached.sunrise, hour12))}
+      {const sunset = $derived(formatAstroTime(settings.cached.sunset, hour12))}
       {#if sunrise || sunset}
         <span class="detail">
           {@render sunIcon()}
@@ -333,8 +333,8 @@ $effect(() => {
       </span>
     {/if}
     {#if settings.showMoon}
-      {@const moonrise = formatAstroTime(settings.cached.moonrise, hour12)}
-      {@const moonset = formatAstroTime(settings.cached.moonset, hour12)}
+      {const moonrise = $derived(formatAstroTime(settings.cached.moonrise, hour12))}
+      {const moonset = $derived(formatAstroTime(settings.cached.moonset, hour12))}
       {#if moonrise || moonset}
         <span class="detail">
           <svg class="moon-icon" viewBox="0 0 16 16" aria-hidden="true">

@@ -81,7 +81,7 @@ async function submit(event: SubmitEvent) {
       aria-label={t("search")}
       autocomplete="off"
       spellcheck="false"
-      use:focusOnMount={{ skipInDialog: true, skip: reveal < FOCUS_REVEAL_FLOOR }}
+      {@attach focusOnMount({ skipInDialog: true, skip: reveal < FOCUS_REVEAL_FLOOR })}
     >
     <button type="submit" disabled={busy} aria-label={t("search")} title={t("search")}>
       <svg viewBox="0 0 16 16" aria-hidden="true">

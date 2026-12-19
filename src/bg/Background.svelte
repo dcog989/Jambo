@@ -312,8 +312,7 @@ async function download(target: string): Promise<WallpaperRecord> {
 
 {#each layers as layer (layer.id)}
   <div
-    class="backdrop wallpaper"
-    class:blurred={bleed > 0}
+    class={["backdrop wallpaper", { blurred: bleed > 0 }]}
     style:--wallpaper-fade={`${FADE_MS}ms`}
     style:--wallpaper-bleed={`${bleed}px`}
     style:background-image={`url("${layer.url}")`}

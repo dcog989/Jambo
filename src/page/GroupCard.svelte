@@ -144,8 +144,7 @@ function confirmRemove() {
 
 {#snippet addToggle()}
   <button
-    class="add-link-toggle"
-    class:icon={view.showIcons}
+    class={["add-link-toggle", { icon: view.showIcons }]}
     type="button"
     style="anchor-name: --add-link-{group.id};"
     aria-label={t("addLinkTo", [group.name])}
@@ -157,12 +156,17 @@ function confirmRemove() {
 {/snippet}
 
 <section
-  class="group"
-  class:icons={view.showIcons}
-  class:dragging={drag.dragged}
-  class:drop-target={drag.over &&
-    actions.dragging !== null &&
-    !(actions.dragging.type === "group" && actions.dragging.id === group.id)}
+  class={[
+    "group",
+    {
+      icons: view.showIcons,
+      dragging: drag.dragged,
+      "drop-target":
+        drag.over &&
+        actions.dragging !== null &&
+        !(actions.dragging.type === "group" && actions.dragging.id === group.id),
+    },
+  ]}
   aria-label={group.name}
   style="--card-cols: {iconColumns};"
   bind:this={section}
@@ -175,7 +179,7 @@ function confirmRemove() {
     {#if renaming}
       <form class="rename" onsubmit={submitRename}>
         <input
-          use:focusOnMount={{ select: true }}
+          {@attach focusOnMount({ select: true })}
           bind:value={draftName}
           aria-label={t("groupNameLabel")}
           onblur={() => submitRename()}
@@ -234,7 +238,7 @@ function confirmRemove() {
     </div>
   </header>
 
-  <ul class="links" class:icons={view.showIcons}>
+  <ul class={["links", { icons: view.showIcons }]}>
     {#each links as link (link.id)}
       <LinkItem {link} groupId={group.id} {groups} {view} {actions} />
     {/each}

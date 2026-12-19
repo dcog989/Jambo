@@ -224,7 +224,7 @@ function revealSteps(value: number): number[] {
       {/each}
     </span>
   </div>
-  <label class="row" class:disabled={settings.showIcons}>
+  <label class={["row", { disabled: settings.showIcons }]}>
     <span>{t("maxGroupWidth")}</span>
     <input
       id="group-width"
@@ -240,7 +240,7 @@ function revealSteps(value: number): number[] {
     >
     <output for="group-width">{settings.groupWidth}rem</output>
   </label>
-  <label class="row" class:disabled={!settings.showIcons}>
+  <label class={["row", { disabled: !settings.showIcons }]}>
     <span>{t("maxIconColumns")}</span>
     <input
       id="icon-columns"
@@ -257,7 +257,7 @@ function revealSteps(value: number): number[] {
     <output for="icon-columns">{settings.iconColumns}</output>
   </label>
   <div class="rows">
-    <div class="row" class:disabled={iconSourceDisabled}>
+    <div class={["row", { disabled: iconSourceDisabled }]}>
       <span>{t("iconSource")}</span>
       <span class="checks" role="radiogroup" aria-label={t("iconSource")}>
         <Radio
@@ -279,7 +279,7 @@ function revealSteps(value: number): number[] {
       </span>
     </div>
   </div>
-  <label class="row" class:disabled={!settings.showIcons}>
+  <label class={["row", { disabled: !settings.showIcons }]}>
     <span>{t("iconSize")}</span>
     <input
       id="icon-size"
@@ -339,7 +339,7 @@ function revealSteps(value: number): number[] {
     <input type="checkbox" checked={settings.bedtime.enabled} onchange={setBedtimeEnabled}>
   </label>
   <div class="rows">
-    <label class="row" class:disabled={!settings.bedtime.enabled}>
+    <label class={["row", { disabled: !settings.bedtime.enabled }]}>
       <span>{t("bedtimeStart")}</span>
       <input
         type="time"
@@ -348,7 +348,7 @@ function revealSteps(value: number): number[] {
         onchange={(event) => setBedtime("start", event)}
       >
     </label>
-    <label class="row" class:disabled={!settings.bedtime.enabled}>
+    <label class={["row", { disabled: !settings.bedtime.enabled }]}>
       <span>{t("bedtimeEnd")}</span>
       <input
         type="time"

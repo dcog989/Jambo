@@ -16,7 +16,7 @@ let {
 } = $props();
 </script>
 
-<label class="check" class:disabled={disabled}>
+<label class={["check", { disabled }]}>
   <input type="radio" {name} {value} {checked} {disabled} onchange={change}>
   <span>{label}</span>
 </label>

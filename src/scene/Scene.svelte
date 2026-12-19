@@ -263,7 +263,7 @@ function sparkle(radius: number): string {
     <g class="stars" style:opacity={scene.stars}>
       {#each stars as star, index (index)}
         <path
-          class:twinkle={!reduced}
+          class={{ twinkle: !reduced }}
           d={star.d}
           transform={`translate(${star.x} ${star.y})`}
           fill-opacity={star.brightness}

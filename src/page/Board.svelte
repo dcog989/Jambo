@@ -223,7 +223,7 @@ $effect(() => {
 });
 </script>
 
-<main bind:this={boardElement} class="board" class:icons={settings.showIcons}>
+<main bind:this={boardElement} class={["board", { icons: settings.showIcons }]}>
   {#each board.groups as group (group.id)}
     <GroupCard {group} groups={board.groups} {view} {actions} />
   {/each}

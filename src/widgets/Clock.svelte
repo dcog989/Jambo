@@ -206,8 +206,7 @@ $effect(() => {
   {#if settings.seconds !== "none"}
     {#key sweep ? sweepStart : 0}
       <span
-        class="second-hand"
-        class:sweep
+        class={["second-hand", { sweep }]}
         style="--sweep-start: {sweepStart}; transform: rotate({angles.second}deg)"
       ></span>
     {/key}
@@ -223,7 +222,7 @@ $effect(() => {
       <span>{words.tail}</span>
     </div>
   {:else if settings.face === "neon"}
-    <div class="time neon" class:flicker role="img" aria-label={time}>
+    <div class={["time neon", { flicker }]} role="img" aria-label={time}>
       <span>{@render neonDigits(neon.hour)}</span>
       <span class="neon-colon">:</span>
       <span>{@render neonDigits(neon.minute)}</span>
@@ -249,8 +248,7 @@ $effect(() => {
             <g transform="translate({item.x} 0)">
               {#each LED_SEGMENTS as segment (segment)}
                 <rect
-                  class="segment"
-                  class:lit={LED_DIGITS[item.char]?.includes(segment)}
+                  class={["segment", { lit: LED_DIGITS[item.char]?.includes(segment) }]}
                   x={LED_RECTS[segment].x}
                   y={LED_RECTS[segment].y}
                   width={LED_RECTS[segment].width}
@@ -324,8 +322,7 @@ $effect(() => {
 {#if visible}
   {#if settings.link}
     <a
-      class="widget clock"
-      class:neon-face={settings.face === "neon"}
+      class={["widget clock", { "neon-face": settings.face === "neon" }]}
       href={settings.link}
       rel="noreferrer"
       aria-label={t("clock")}
@@ -335,7 +332,12 @@ $effect(() => {
     </a>
   {:else}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex (reveal-on-focus requires the widget itself to be focusable) -->
-    <aside class="widget clock" class:neon-face={settings.face === "neon"} aria-label={t("clock")} {style} tabindex="0">
+    <aside
+      class={["widget clock", { "neon-face": settings.face === "neon" }]}
+      aria-label={t("clock")}
+      {style}
+      tabindex="0"
+    >
       {@render clockFace()}
     </aside>
   {/if}
