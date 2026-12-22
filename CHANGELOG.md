@@ -3,6 +3,19 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.16.0 - 2026-12-22
+#### Features
+- (**weather**) label today's forecast entry as Today - (2d12fed) - dcog989
+#### Refactoring
+- migrate deprecated class directives, tags, and actions - (63bc5f8) - dcog989
+#### Miscellaneous Chores
+- (**deps**) bump taiki-e/install-action from 2.91.0 to 2.91.3 - (36b12a6) - dependabot[bot]
+- updates - (99691fd) - dcog989
+- updates - (3bf51a8) - dcog989
+- updates, TS 7.1 - (d86714b) - dcog989
+
+- - -
+
 ## v0.15.0 - 2026-12-17
 #### Features
 - (**bedtime**) speed up slowest meteor and mute icons - (129547c) - dcog989
