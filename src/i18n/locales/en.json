@@ -321,6 +321,7 @@
   "windUnit": { "message": "Wind unit" },
   "windAuto": { "message": "Follow temperature" },
   "outlookDays": { "message": "Outlook days" },
+  "today": { "message": "Today" },
   "weatherExtras": { "message": "UV, rain, and gusts" },
   "hourlyForecast": { "message": "Hourly forecast" },
   "airQuality": { "message": "Air quality" },

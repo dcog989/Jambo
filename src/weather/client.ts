@@ -361,11 +361,18 @@ function parseWallClock(value: string | undefined): Date | undefined {
   );
 }
 
-/** Short weekday for an outlook date, in the location's calendar. */
-export function formatWeekday(date: string, locale = uiLocale()): string {
+/** Short weekday for an outlook date, in the location's calendar; today's date reads as "Today". */
+export function formatWeekday(date: string, locale = uiLocale(), today = new Date()): string {
   const parsed = new Date(`${date}T00:00:00Z`);
   if (Number.isNaN(parsed.getTime())) return date;
+  if (date === localCalendarDate(today)) return t("today");
   return new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(parsed);
+}
+
+function localCalendarDate(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
 }
 
 export function formatTemperature(celsius: number, unit: TemperatureUnit, locale = uiLocale()): string {
