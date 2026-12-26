@@ -19,6 +19,14 @@ let { link, source, size }: { link: Link; source: IconSource; size: number } = $
 const MAX_ATTEMPTS = 5;
 /** A favicon that has not answered by now is not worth the wait. */
 const FETCH_TIMEOUT_MS = 5000;
+const REQUEST_TIMEOUT_STATUS = 408;
+const TOO_MANY_REQUESTS_STATUS = 429;
+const SERVER_ERROR_STATUS = 500;
+
+/** A busy or unavailable service can answer later; only a definitive response counts as a dead URL. */
+function isTransientStatus(status: number): boolean {
+  return status === REQUEST_TIMEOUT_STATUS || status === TOO_MANY_REQUESTS_STATUS || status >= SERVER_ERROR_STATUS;
+}
 
 const icon = $derived(linkIcon(link.title, link.href));
 /** Badge text fills the tile: a single letter stays large, a longer badge shrinks to fit. */
@@ -107,21 +115,25 @@ async function load(url: string): Promise<IconLoad> {
     return { unreachable: true };
   }
   // An answered request, including Google's 404 globe, is not an icon worth showing.
-  if (!response.ok) return rememberFailure(url, attempts);
-
-  try {
-    const blob = await readIcon(response);
-    if (!blob) return rememberFailure(url, attempts);
-    const image = await optimiseIcon(blob);
-    if (image.pixels <= 0) return rememberFailure(url, attempts);
-    void putIcon({ url, blob: image.blob, pixels: image.pixels }).catch((error) => {
-      logger.debug("icon", "could not cache the remote icon", error);
-    });
-    return { image };
-  } catch (error) {
-    logger.debug("icon", "could not read the remote icon", error);
+  if (!response.ok) {
+    if (isTransientStatus(response.status)) return {};
     return rememberFailure(url, attempts);
   }
+
+  let blob: Blob | undefined;
+  try {
+    blob = await readIcon(response);
+  } catch (error) {
+    logger.debug("icon", "could not read the remote icon", error);
+    return {};
+  }
+  if (!blob) return rememberFailure(url, attempts);
+  const image = await optimiseIcon(blob);
+  if (image.pixels <= 0) return rememberFailure(url, attempts);
+  void putIcon({ url, blob: image.blob, pixels: image.pixels }).catch((error) => {
+    logger.debug("icon", "could not cache the remote icon", error);
+  });
+  return { image };
 }
 
 function rememberFailure(url: string, attempts: number): IconLoad {

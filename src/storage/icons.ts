@@ -16,6 +16,17 @@ export interface IconFailure {
 export type IconEntry = IconRecord | IconFailure;
 
 const iconMemory = new Map<string, IconEntry>();
+let unloading = false;
+
+if (typeof window !== "undefined") {
+  // A closing tab aborts its icon requests; those aborts are not dead URLs.
+  window.addEventListener("pagehide", () => {
+    unloading = true;
+  });
+  window.addEventListener("pageshow", () => {
+    unloading = false;
+  });
+}
 
 export async function putIcon(record: IconRecord): Promise<IDBValidKey> {
   const key = await run(ICON_STORE, "readwrite", (store) => store.put(record));
@@ -55,7 +66,9 @@ export async function pruneIcons(keep: ReadonlySet<string>): Promise<void> {
 }
 
 /** Counts a failed fetch; the cache clear is the only reset. */
-export function putIconFailure(url: string, failures: number): Promise<IDBValidKey> {
+export function putIconFailure(url: string, failures: number): Promise<IDBValidKey | undefined> {
+  // The tab is going away, so the failure may only be the browser cancelling the request.
+  if (unloading) return Promise.resolve(undefined);
   iconMemory.set(url, { url, failures });
   return run(ICON_STORE, "readwrite", (store) => store.put({ url, failures }));
 }
