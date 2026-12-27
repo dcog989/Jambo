@@ -3,6 +3,24 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.17.0 - 2026-12-27
+#### Features
+- (**bookmarks**) live-sync a locked bookmark folder tree - (4bb8427) - dcog989
+- (**rain**) vary streak lean, depth, length and opacity - (fb896af) - dcog989
+- (**rain**) raise drop count with batched rendering and stronger light-backdrop contrast - (667b36d) - dcog989
+#### Bug Fixes
+- (**icons**) ignore failures from unloading tabs - (c14bca9) - dcog989
+- (**matrix**) extend trail hold and fade duration - (68669d6) - dcog989
+- (**settings**) align profile delete buttons and use round × controls - (a8ab481) - dcog989
+#### Performance Improvements
+- (**effects**) render ambient canvases at half resolution - (58a0d7d) - dcog989
+- (**matrix**) bake glyph glow and blur into a sprite atlas - (d138fa9) - dcog989
+#### Miscellaneous Chores
+- updates - (b24a45b) - dcog989
+- updates - (e6f350e) - dcog989
+
+- - -
+
 ## v0.16.0 - 2026-12-22
 #### Features
 - (**weather**) label today's forecast entry as Today - (2d12fed) - dcog989
