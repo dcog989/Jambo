@@ -93,10 +93,12 @@ $effect(() => {
         if (!flake || !tilt) continue;
         const sprite = flake.crystal ? sprites.crystal : sprites.dot;
         const size = flake.radius * 2;
+        // Save the backing scale, then rotate and squash on one axis for a tilted soft ellipse.
+        context.save();
         context.globalAlpha = flake.alpha;
-        // Rotate then squash on one axis, giving a tilted soft ellipse.
-        context.setTransform(tilt.cos, tilt.sin, -tilt.sin * flake.aspect, tilt.cos * flake.aspect, flake.x, flake.y);
+        context.transform(tilt.cos, tilt.sin, -tilt.sin * flake.aspect, tilt.cos * flake.aspect, flake.x, flake.y);
         context.drawImage(sprite, -flake.radius, -flake.radius, size, size);
+        context.restore();
       }
     },
   });

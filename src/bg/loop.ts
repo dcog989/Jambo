@@ -2,6 +2,8 @@ import { onVisibilityChange } from "../platform/visibility";
 
 /** Drift this slow reads the same at 30 fps, and a 240 Hz panel would otherwise draw it 8×. */
 const FRAME_SECONDS = 1 / 30;
+/** Full-screen clears and fills cost four times less at half resolution; CSS scales the soft effects back up. */
+const BACKING_SCALE = 0.5;
 /** Longest gap folded into one step, so a stalled tab does not teleport the effect. */
 const MAX_STEP_SECONDS = 0.1;
 
@@ -28,9 +30,9 @@ export function runCanvasLoop(canvas: HTMLCanvasElement, loop: CanvasLoop): () =
   function resize(): void {
     const width = window.innerWidth;
     const height = window.innerHeight;
-    // One device pixel per CSS pixel keeps the full-screen clears cheap; the soft sprites need no more.
-    canvas.width = Math.round(width);
-    canvas.height = Math.round(height);
+    // The effect still draws in CSS pixels; canvas.ts scales the context to this backing size.
+    canvas.width = Math.max(1, Math.round(width * BACKING_SCALE));
+    canvas.height = Math.max(1, Math.round(height * BACKING_SCALE));
     loop.resize(width, height);
   }
 

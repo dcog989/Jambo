@@ -14,9 +14,11 @@ export function runCanvasEffect(canvas: HTMLCanvasElement, paint: CanvasPaint): 
 
   let width = 0;
   let height = 0;
+  let scaleX = 1;
+  let scaleY = 1;
 
   const reset = () => {
-    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.setTransform(scaleX, 0, 0, scaleY, 0, 0);
     context.globalAlpha = 1;
     context.globalCompositeOperation = "source-over";
     context.filter = "none";
@@ -27,6 +29,8 @@ export function runCanvasEffect(canvas: HTMLCanvasElement, paint: CanvasPaint): 
     resize(nextWidth, nextHeight) {
       width = nextWidth;
       height = nextHeight;
+      scaleX = canvas.width / nextWidth;
+      scaleY = canvas.height / nextHeight;
       reset();
       context.clearRect(0, 0, width, height);
       paint.resize(context, width, height);
