@@ -6,6 +6,7 @@ import {
   type SampleRegion,
   sampleWallpaper,
   type WallpaperSample,
+  WHOLE_SAMPLE_KEY,
 } from "../contrast/sample";
 import { type Background, type DailyBackground, type WallpaperEffects, wallpaperEffects } from "../model/types";
 import { logger } from "../platform/log";
@@ -153,8 +154,9 @@ async function display(
   // A remembered colour skips the second decode of the same image on the next new tab.
   const region = regionKey(area);
   const remembered = cachedWallpaperSample(record.id, region);
-  if (remembered) {
-    onsample(applyWallpaperEffects({ widgets: remembered }, effects));
+  const rememberedBackground = cachedWallpaperSample(record.id, WHOLE_SAMPLE_KEY);
+  if (remembered && rememberedBackground) {
+    onsample(applyWallpaperEffects({ widgets: remembered, background: rememberedBackground }, effects));
     return;
   }
 
@@ -169,8 +171,9 @@ async function display(
     return;
   }
   onsample(applyWallpaperEffects(sample, effects));
-  // Cache the neutral sample, so an adjustment change reuses it instead of decoding the picture again.
+  // Cache the neutral samples, so an adjustment change reuses them instead of decoding the picture again.
   rememberWallpaperSample(record.id, region, sample.widgets);
+  if (sample.background) rememberWallpaperSample(record.id, WHOLE_SAMPLE_KEY, sample.background);
 }
 
 /** Decodes first, then stacks the image over the current one to fade in. */

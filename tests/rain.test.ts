@@ -2,9 +2,9 @@ import { describe, expect, it } from "bun:test";
 import { rainCount, stepRain } from "../src/bg/rain";
 
 describe("rainCount", () => {
-  it("keeps the count between 60 and 420", () => {
+  it("keeps the count between 60 and 800", () => {
     expect(rainCount(320, 200)).toBe(60);
-    expect(rainCount(4000, 3000)).toBe(420);
+    expect(rainCount(4000, 3000)).toBe(800);
   });
 });
 

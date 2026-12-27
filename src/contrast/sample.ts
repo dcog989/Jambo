@@ -3,7 +3,12 @@ import type { Rgb } from "./apca";
 
 export interface WallpaperSample {
   widgets: string;
+  /** Average of the whole picture, for effects that need its overall tone. */
+  background?: string;
 }
+
+/** Cache key for the whole-picture sample alongside the per-region widget samples. */
+export const WHOLE_SAMPLE_KEY = "whole";
 
 /** A rectangle of the image, in 0–1 fractions of its width and height. */
 export interface SampleRegion {
@@ -53,6 +58,7 @@ export async function sampleWallpaper(blob: Blob, region: SampleRegion): Promise
 
   return {
     widgets: toHex(average(context, region)),
+    background: toHex(average(context, { x: 0, y: 0, width: 1, height: 1 })),
   };
 }
 
@@ -63,11 +69,17 @@ export async function sampleWallpaper(blob: Blob, region: SampleRegion): Promise
 export function applyWallpaperEffects(sample: WallpaperSample, effects: WallpaperEffects): WallpaperSample {
   if (effects.dim === 0 && effects.grayscale === 0) return sample;
 
-  const colour = fromHex(sample.widgets);
-  // Rec. 709 luma, the basis of the CSS grayscale filter.
-  const luma = 0.2126 * colour.r + 0.7152 * colour.g + 0.0722 * colour.b;
-  const adjust = (channel: number) => Math.round((channel + effects.grayscale * (luma - channel)) * (1 - effects.dim));
-  return { widgets: toHex({ r: adjust(colour.r), g: adjust(colour.g), b: adjust(colour.b) }) };
+  const adjust = (hex: string): string => {
+    const colour = fromHex(hex);
+    // Rec. 709 luma, the basis of the CSS grayscale filter.
+    const luma = 0.2126 * colour.r + 0.7152 * colour.g + 0.0722 * colour.b;
+    const channel = (value: number) => Math.round((value + effects.grayscale * (luma - value)) * (1 - effects.dim));
+    return toHex({ r: channel(colour.r), g: channel(colour.g), b: channel(colour.b) });
+  };
+  return {
+    widgets: adjust(sample.widgets),
+    ...(sample.background ? { background: adjust(sample.background) } : {}),
+  };
 }
 
 /** Draw rect that fills a size×size canvas the way `background-size: cover` does. */

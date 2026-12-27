@@ -35,6 +35,13 @@ export function rgbCss(color: Rgb): string {
   return `rgb(${color.r} ${color.g} ${color.b})`;
 }
 
+const LIGHT_LUMA = 128;
+
+/** Rec. 709 luma above the midpoint, so decorative effects can pick a contrasting tone. */
+export function isLightColour(color: Rgb): boolean {
+  return 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b >= LIGHT_LUMA;
+}
+
 export function rgbaCss(color: Rgb, alpha: number): string {
   return `rgb(${color.r} ${color.g} ${color.b} / ${alpha})`;
 }

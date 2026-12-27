@@ -2,7 +2,7 @@
 import type { Component } from "svelte";
 import type { Effect } from "../model/types";
 
-let { effect }: { effect: Effect } = $props();
+let { effect, light = false }: { effect: Effect; light?: boolean } = $props();
 
 /**
  * Loaded on demand: most boards run no effect, so the canvases and their sprites stay
@@ -18,8 +18,6 @@ function load(name: Effect): Promise<{ default: Component }> | null {
       return import("./Spotlights.svelte");
     case "matrix":
       return import("./Matrix.svelte");
-    case "rain":
-      return import("./Rain.svelte");
     case "snow":
       return import("./Snow.svelte");
     default:
@@ -28,7 +26,11 @@ function load(name: Effect): Promise<{ default: Component }> | null {
 }
 </script>
 
-{#if component}
+{#if effect === "rain"}
+  {#await import("./Rain.svelte") then { default: Rain }}
+    <Rain {light} />
+  {/await}
+{:else if component}
   {#await component then { default: Layer }}
     <Layer />
   {/await}

@@ -5,7 +5,7 @@ import { Session } from "./app/session.svelte.js";
 import Background from "./bg/Background.svelte";
 import Effect from "./bg/Effect.svelte";
 import Night from "./bg/Night.svelte";
-import { parseHex, readableAccent, rgbCss } from "./contrast/apca";
+import { isLightColour, parseHex, readableAccent, rgbCss } from "./contrast/apca";
 import { widgetRegion } from "./contrast/sample";
 import { uiTheme, uiThemeStyle } from "./contrast/theme";
 import { t } from "./i18n";
@@ -51,6 +51,10 @@ const bedtime = $derived(isBedtime(settings.bedtime, new Date(bedtimeNow)));
 const NIGHT_WIDGET_COLOUR = "#0e1322";
 /** Widgets over a wallpaper take their contrast from the sample; on the page they inherit the theme text. */
 const widgetColour = $derived(bedtime ? NIGHT_WIDGET_COLOUR : (wallpaperSample?.widgets ?? null));
+/** Rain uses dark streaks on a light backdrop and pale ones on a dark backdrop. */
+const rainLight = $derived(
+  isLightColour(wallpaperSample?.background ? parseHex(wallpaperSample.background) : theme.background),
+);
 
 /** Re-checks at the next start or end, and when the tab comes back into view after one passed. */
 $effect(() => {
@@ -175,7 +179,7 @@ onMount(() => session.start());
     <Night />
   {/if}
   {#if settings.background.type !== "diorama" && !bedtime}
-    <Effect effect={settings.effect} />
+    <Effect effect={settings.effect} light={rainLight} />
   {/if}
   <div class="page" style={pageStyle}>
     {#if errors.length > 0}

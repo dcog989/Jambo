@@ -23,10 +23,10 @@ const MIN_WIDTH = 0.7;
 const WIDTH_RANGE = 0.9;
 
 /** Cap on drops, so a large window cannot turn the effect into a resource drain. */
-export const MAX_RAIN = 420;
+export const MAX_RAIN = 800;
 
 export function rainCount(width: number, height: number): number {
-  return Math.round(Math.min(MAX_RAIN, Math.max(60, (width * height) / 20_000)));
+  return Math.round(Math.min(MAX_RAIN, Math.max(60, (width * height) / 10_000)));
 }
 
 export function createRain(count: number, width: number, height: number, random = Math.random): Raindrop[] {

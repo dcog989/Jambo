@@ -2,12 +2,14 @@
 import { runCanvasEffect } from "./canvas";
 import { createRain, MAX_RAIN, type Raindrop, rainCount, stepRain, WIND } from "./rain";
 
-const STREAK_WIDTH = 4;
-const STREAK_HEIGHT = 64;
 /** The diorama is a distant view on a bright sky, so its streaks are shorter. */
 const PALE_LENGTH = 0.7;
-/** The per-drop alpha alone is too faint to read over a picture, so every streak is boosted. */
-const ALPHA_BOOST = 2.4;
+const LIGHT_COLOUR = "rgb(40 52 68)";
+const DARK_COLOUR = "rgb(184 202 224)";
+const LIGHT_ALPHA_BOOST = 2;
+const DARK_ALPHA_BOOST = 1;
+/** Few opacity steps, so drops in each step are batched into one path fill. */
+const ALPHA_LEVELS = 8;
 
 let {
   density = 1,
@@ -35,41 +37,15 @@ $effect(() => {
   let drops: Raindrop[] = [];
   /** Lean of each drop's streak; its speed never changes, so the trig is done once. */
   let tilts: { cos: number; sin: number }[] = [];
-  let streak: HTMLCanvasElement | null = null;
-
-  /** One tapered sprite reused for every drop: transparent tail, bright head. */
-  function createStreak(): HTMLCanvasElement {
-    const sprite = document.createElement("canvas");
-    sprite.width = STREAK_WIDTH;
-    sprite.height = STREAK_HEIGHT;
-    const painter = sprite.getContext("2d");
-    if (painter) {
-      const gradient = painter.createLinearGradient(0, 0, 0, STREAK_HEIGHT);
-      if (pale) {
-        // White streaks against the diorama's bright sky; dark ones read as soot.
-        gradient.addColorStop(0, "rgb(238 238 238 / 0)");
-        gradient.addColorStop(0.72, "rgb(238 238 238 / 0.4)");
-        gradient.addColorStop(1, "rgb(238 238 238 / 0.65)");
-      } else {
-        gradient.addColorStop(0, "rgb(210 228 255 / 0)");
-        gradient.addColorStop(0.72, "rgb(210 228 255 / 0.5)");
-        gradient.addColorStop(1, "rgb(234 242 255 / 1)");
-      }
-      painter.fillStyle = gradient;
-      painter.fillRect(0, 0, STREAK_WIDTH, STREAK_HEIGHT);
-    }
-    return sprite;
-  }
 
   return runCanvasEffect(element, {
-    init() {
-      streak = createStreak();
-    },
     resize(_context, nextWidth, nextHeight) {
       width = nextWidth;
       skyHeight = Math.max(1, Math.round(ground ? ground(nextWidth, nextHeight) : nextHeight));
       const count = Math.min(MAX_RAIN, Math.max(1, Math.round(rainCount(width, skyHeight) * amount)));
       drops = createRain(count, width, skyHeight);
+      // Sorting by alpha lets each opacity batch be filled in one path, far drops first.
+      drops.sort((a, b) => a.alpha - b.alpha);
       tilts = drops.map((drop) => {
         // A streak leans by its own path angle, then stretches to the drop's length.
         const slant = Math.atan2(WIND, drop.speed);
@@ -78,18 +54,38 @@ $effect(() => {
     },
     draw(context, dt) {
       stepRain(drops, dt, width, skyHeight);
-      if (!streak) return;
 
       const lengthScale = pale ? PALE_LENGTH : 1;
+      const boost = pale ? LIGHT_ALPHA_BOOST : DARK_ALPHA_BOOST;
+      context.fillStyle = pale ? LIGHT_COLOUR : DARK_COLOUR;
+
+      let level = -1;
       for (let index = 0; index < drops.length; index += 1) {
         const drop = drops[index];
         const tilt = tilts[index];
         if (!drop || !tilt) continue;
+
+        const next = Math.min(
+          ALPHA_LEVELS - 1,
+          Math.round(Math.min(1, drop.alpha * boost) * (ALPHA_LEVELS - 1)),
+        );
+        if (next !== level) {
+          if (level >= 0) context.fill();
+          context.beginPath();
+          context.globalAlpha = next / (ALPHA_LEVELS - 1);
+          level = next;
+        }
+
         const length = drop.length * lengthScale;
-        context.globalAlpha = Math.min(1, drop.alpha * ALPHA_BOOST);
-        context.setTransform(tilt.cos, tilt.sin, -tilt.sin, tilt.cos, drop.x, drop.y);
-        context.drawImage(streak, -drop.width / 2, -length, drop.width, length);
+        const halfWidth = drop.width / 2;
+        const sideX = tilt.cos * halfWidth;
+        const sideY = tilt.sin * halfWidth;
+        context.moveTo(drop.x - sideX, drop.y - sideY);
+        context.lineTo(drop.x + sideX, drop.y + sideY);
+        context.lineTo(drop.x + tilt.sin * length, drop.y - tilt.cos * length);
+        context.closePath();
       }
+      if (level >= 0) context.fill();
     },
   });
 });
