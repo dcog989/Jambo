@@ -1,6 +1,6 @@
 <script lang="ts">
 import { runCanvasEffect } from "./canvas";
-import { createRain, MAX_RAIN, type Raindrop, rainCount, stepRain, WIND } from "./rain";
+import { createRain, MAX_RAIN, type Raindrop, rainCount, stepRain } from "./rain";
 
 /** The diorama is a distant view on a bright sky, so its streaks are shorter. */
 const PALE_LENGTH = 0.7;
@@ -35,7 +35,7 @@ $effect(() => {
   let width = 0;
   let skyHeight = 0;
   let drops: Raindrop[] = [];
-  /** Lean of each drop's streak; its speed never changes, so the trig is done once. */
+  /** Lean of each drop's streak; its speed and wind never change, so the trig is done once. */
   let tilts: { cos: number; sin: number }[] = [];
 
   return runCanvasEffect(element, {
@@ -48,7 +48,7 @@ $effect(() => {
       drops.sort((a, b) => a.alpha - b.alpha);
       tilts = drops.map((drop) => {
         // A streak leans by its own path angle, then stretches to the drop's length.
-        const slant = Math.atan2(WIND, drop.speed);
+        const slant = Math.atan2(drop.wind, drop.speed);
         return { cos: Math.cos(slant), sin: Math.sin(slant) };
       });
     },

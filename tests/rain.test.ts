@@ -10,7 +10,7 @@ describe("rainCount", () => {
 
 describe("rain", () => {
   it("wraps a drop that falls past the bottom back to the top", () => {
-    const drops = [{ x: 100, y: 805, length: 10, width: 1, speed: 100, alpha: 1 }];
+    const drops = [{ x: 100, y: 805, length: 10, width: 1, speed: 100, wind: 100, alpha: 1 }];
 
     stepRain(drops, 0.1, 1000, 800, () => 0.25);
 
@@ -19,10 +19,18 @@ describe("rain", () => {
   });
 
   it("wraps a drop that drifts off the left edge to the right", () => {
-    const drops = [{ x: -10, y: 400, length: 10, width: 1, speed: 0, alpha: 1 }];
+    const drops = [{ x: -10, y: 400, length: 10, width: 1, speed: 0, wind: 100, alpha: 1 }];
 
     stepRain(drops, 1, 1000, 800);
 
     expect(drops[0]?.x).toBe(1010);
+  });
+
+  it("drifts each drop by its own wind", () => {
+    const drops = [{ x: 500, y: 400, length: 10, width: 1, speed: 100, wind: 250, alpha: 1 }];
+
+    stepRain(drops, 1, 1000, 800);
+
+    expect(drops[0]?.x).toBe(250);
   });
 });
