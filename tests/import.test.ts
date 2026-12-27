@@ -1,7 +1,14 @@
 import { describe, expect, it } from "bun:test";
 import { parseBonjourr } from "../src/import/bonjourr";
 import type { BookmarkNode } from "../src/import/bookmarks";
-import { collectImports, listFolders, mergeImports } from "../src/import/bookmarks";
+import {
+  collectImports,
+  detachSyncedGroups,
+  listFolders,
+  mergeImports,
+  removeSyncedGroups,
+  syncBoard,
+} from "../src/import/bookmarks";
 import { parseBookmarkHtml } from "../src/import/html";
 import { parseBoard } from "../src/model/validate";
 
@@ -291,5 +298,72 @@ describe("mergeImports", () => {
     const result = mergeImports(parseBoard({ groups: [] }), [{ path: "Imported", links }]);
     expect(result.added).toBe(5_000);
     expect(result.skipped).toBe(1);
+  });
+});
+
+describe("syncBoard", () => {
+  it("mirrors a folder and its subfolders as locked groups", () => {
+    const board = parseBoard({
+      groups: [{ id: "manual", name: "Manual", links: [{ title: "M", href: "https://m.test/" }] }],
+    });
+    const synced = syncBoard(board, tree, "menu");
+
+    expect(synced?.groups.map((group) => group.name)).toEqual(["Manual", "Bookmarks Menu", "Bookmarks Menu / Dev"]);
+    expect(synced?.groups[1]?.bookmarkFolderId).toBe("menu");
+    expect(synced?.groups[2]?.bookmarkFolderId).toBe("dev");
+    expect(synced?.groups[1]?.links.map((link) => link.href)).toEqual(["https://a.test/"]);
+    expect(synced?.groups[2]?.links.map((link) => link.href)).toEqual(["https://b.test/"]);
+  });
+
+  it("reuses synced group and link ids across refreshes", () => {
+    const first = syncBoard(parseBoard({ groups: [] }), tree, "menu");
+    if (!first) throw new Error("expected synced board");
+    const updated: BookmarkNode[] = [
+      {
+        id: "root",
+        title: "",
+        children: [
+          {
+            id: "menu",
+            title: "Bookmarks Menu",
+            children: [
+              { id: "a", title: "A renamed", url: "https://a.test/" },
+              { id: "dev", title: "Dev", children: [{ id: "b", title: "B", url: "https://b.test/" }] },
+            ],
+          },
+        ],
+      },
+    ];
+    const second = syncBoard(first, updated, "menu");
+
+    expect(second?.groups.map((group) => group.id)).toEqual(first.groups.map((group) => group.id));
+    expect(second?.groups[0]?.links[0]).toMatchObject({
+      id: first.groups[0]?.links[0]?.id,
+      title: "A renamed",
+    });
+  });
+
+  it("elides folder paths to just the folder name when enabled", () => {
+    const synced = syncBoard(parseBoard({ groups: [] }), tree, "menu", true);
+
+    expect(synced?.groups.map((group) => group.name)).toEqual(["Bookmarks Menu", "Dev"]);
+  });
+
+  it("returns null when the folder is gone and drops synced groups on stop", () => {
+    const board = syncBoard(parseBoard({ groups: [] }), tree, "menu");
+    if (!board) throw new Error("expected synced board");
+
+    expect(syncBoard(board, tree, "missing")).toBeNull();
+    expect(removeSyncedGroups(board).groups).toEqual([]);
+  });
+
+  it("detaches synced groups as editable groups when the folder is gone", () => {
+    const board = syncBoard(parseBoard({ groups: [] }), tree, "menu");
+    if (!board) throw new Error("expected synced board");
+
+    const detached = detachSyncedGroups(board);
+    expect(detached.groups).toHaveLength(2);
+    expect(detached.groups.every((group) => group.bookmarkFolderId === undefined)).toBe(true);
+    expect(detached.groups[0]?.links.map((link) => link.href)).toEqual(["https://a.test/"]);
   });
 });

@@ -65,10 +65,7 @@ $effect(() => {
         const tilt = tilts[index];
         if (!drop || !tilt) continue;
 
-        const next = Math.min(
-          ALPHA_LEVELS - 1,
-          Math.round(Math.min(1, drop.alpha * boost) * (ALPHA_LEVELS - 1)),
-        );
+        const next = Math.min(ALPHA_LEVELS - 1, Math.round(Math.min(1, drop.alpha * boost) * (ALPHA_LEVELS - 1)));
         if (next !== level) {
           if (level >= 0) context.fill();
           context.beginPath();

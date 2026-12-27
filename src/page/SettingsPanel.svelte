@@ -20,11 +20,13 @@ let {
   settings,
   profiles,
   current,
+  bookmarkAccess,
   onchange,
   onsaveprofile,
   ondeleteprofile,
   onloadprofile,
   onimport,
+  onbookmarksync,
   onexport,
   onrestore,
   onreset,
@@ -32,11 +34,13 @@ let {
   settings: Settings;
   profiles: Profiles;
   current: { groups: number; links: number };
+  bookmarkAccess: boolean;
   onchange: SettingsChange;
   onsaveprofile: (id: ProfileId) => Promise<boolean>;
   ondeleteprofile: (id: ProfileId) => Promise<boolean>;
   onloadprofile: (id: ProfileId) => void;
   onimport: (folders: ImportFolder[]) => Promise<string>;
+  onbookmarksync: (folderId: string) => Promise<boolean>;
   onexport: () => void;
   onrestore: (backup: Backup, mode: RestoreMode) => Promise<string>;
   onreset: () => Promise<void>;
@@ -195,10 +199,12 @@ function onTabKeydown(event: KeyboardEvent) {
                 {settings}
                 {profiles}
                 {current}
+                {bookmarkAccess}
                 {onchange}
                 {onsaveprofile}
                 {ondeleteprofile}
                 {onimport}
+                {onbookmarksync}
                 {onexport}
                 {onrestore}
                 {onreset}

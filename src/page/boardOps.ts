@@ -1,4 +1,5 @@
-import type { Board, Group, Link } from "../model/types";
+import { t } from "../i18n";
+import { type Board, type Group, isSyncedGroup, type Link } from "../model/types";
 import { parseLink } from "../model/validate";
 
 export function addGroup(board: Board, name: string): Board {
@@ -13,18 +14,23 @@ export function addGroup(board: Board, name: string): Board {
 export function renameGroup(board: Board, id: string, name: string): Board {
   const value = name.trim();
   if (!value) return board;
+  const target = board.groups.find((group) => group.id === id);
+  if (!target || isSyncedGroup(target)) return board;
   return {
     groups: board.groups.map((group) => (group.id === id ? { ...group, name: value } : group)),
   };
 }
 
 export function removeGroup(board: Board, id: string): Board {
+  const target = board.groups.find((group) => group.id === id);
+  if (!target || isSyncedGroup(target)) return board;
   return { groups: board.groups.filter((group) => group.id !== id) };
 }
 
 export function moveGroup(board: Board, id: string, toIndex: number): Board {
   const from = board.groups.findIndex((group) => group.id === id);
-  if (from === -1) return board;
+  const source = board.groups[from];
+  if (!source || isSyncedGroup(source)) return board;
 
   const groups = [...board.groups];
   const [group] = groups.splice(from, 1);
@@ -44,6 +50,8 @@ export function moveGroupTo(board: Board, id: string, targetId: string, after: b
 }
 
 export function addLink(board: Board, groupId: string, title: string, href: string): Board {
+  const target = board.groups.find((group) => group.id === groupId);
+  if (target && isSyncedGroup(target)) throw new Error(t("bookmarkSyncLocked"));
   const link = parseLink({ title, href });
   return {
     groups: board.groups.map((group) => (group.id === groupId ? { ...group, links: [...group.links, link] } : group)),
@@ -54,7 +62,7 @@ export function addLink(board: Board, groupId: string, title: string, href: stri
 function patchLink(board: Board, groupId: string, linkId: string, patch: Partial<Link>): Board {
   return {
     groups: board.groups.map((group) => {
-      if (group.id !== groupId) return group;
+      if (group.id !== groupId || isSyncedGroup(group)) return group;
       return {
         ...group,
         links: group.links.map((existing) =>
@@ -75,6 +83,8 @@ export function setLinkIcon(board: Board, groupId: string, linkId: string, icon:
 }
 
 export function removeLink(board: Board, groupId: string, linkId: string): Board {
+  const target = board.groups.find((group) => group.id === groupId);
+  if (!target || isSyncedGroup(target)) return board;
   return {
     groups: board.groups.map((group) =>
       group.id === groupId ? { ...group, links: group.links.filter((link) => link.id !== linkId) } : group,
@@ -96,8 +106,11 @@ export function moveLink(board: Board, linkId: string, toGroupId: string, toInde
     }
   }
   if (!sourceGroupId) return board;
+  const sourceGroup = board.groups.find((group) => group.id === sourceGroupId);
+  const targetGroup = board.groups.find((group) => group.id === toGroupId);
+  if (!sourceGroup || !targetGroup || isSyncedGroup(sourceGroup) || isSyncedGroup(targetGroup)) return board;
 
-  const link = board.groups.find((group) => group.id === sourceGroupId)?.links[sourceIndex];
+  const link = sourceGroup.links[sourceIndex];
   if (!link) return board;
 
   return {

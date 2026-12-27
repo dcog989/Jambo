@@ -91,6 +91,22 @@ describe("parseBoard", () => {
   it("rejects a group whose links are not a list", () => {
     expect(() => parseBoard({ groups: [{ name: "Broken", links: "nope" }] })).toThrow(/links must be a list/);
   });
+
+  it("keeps valid bookmark folder sync metadata and drops invalid ids", () => {
+    const board = parseBoard({
+      groups: [
+        { name: "Synced", bookmarkFolderId: "menu_1", links: [] },
+        { name: "Invalid", bookmarkFolderId: "bad id", links: [] },
+      ],
+    });
+
+    expect(board.groups[0]?.bookmarkFolderId).toBe("menu_1");
+    expect(board.groups[1]?.bookmarkFolderId).toBeUndefined();
+    expect(parseSettings({ bookmarkFolder: "toolbar_____" }).bookmarkFolder).toBe("toolbar_____");
+    expect(parseSettings({ bookmarkFolder: "bad id" }).bookmarkFolder).toBe("");
+    expect(parseSettings({ bookmarkElidePaths: "yes" }).bookmarkElidePaths).toBe(false);
+    expect(parseSettings({ bookmarkElidePaths: true }).bookmarkElidePaths).toBe(true);
+  });
 });
 
 describe("sort", () => {

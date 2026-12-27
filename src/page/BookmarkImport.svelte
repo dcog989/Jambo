@@ -13,7 +13,14 @@ import { parseBookmarkHtml } from "../import/html";
 import { readBookmarks, releaseBookmarkAccess, requestBookmarkAccess } from "../platform/browser";
 import { logger } from "../platform/log";
 
-let { onimport }: { onimport: (folders: ImportFolder[]) => Promise<string> } = $props();
+let {
+  onimport,
+  keepAccess = false,
+}: {
+  onimport: (folders: ImportFolder[]) => Promise<string>;
+  /** Keep the bookmark grant when live sync or a saved profile still needs it. */
+  keepAccess?: boolean;
+} = $props();
 
 let tree = $state<BookmarkNode[] | null>(null);
 let folders = $state<FolderOption[]>([]);
@@ -48,7 +55,7 @@ async function loadFolders() {
   } finally {
     loading = false;
     // The tree is in memory, so the one-off access does not outlive the read.
-    await releaseBookmarkAccess();
+    if (!keepAccess) await releaseBookmarkAccess();
     // The load button is replaced by the list; keep keyboard focus in the panel.
     await tick();
     (foldersElement ?? loadButton)?.focus();

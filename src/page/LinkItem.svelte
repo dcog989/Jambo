@@ -2,7 +2,7 @@
 import { tick } from "svelte";
 import { t } from "../i18n";
 import { isSvgMarkup } from "../model/iconImage";
-import { type Group, ICON_SVG_MAX_BYTES, type Link } from "../model/types";
+import { type Group, ICON_SVG_MAX_BYTES, isSyncedGroup, type Link } from "../model/types";
 import { safeHref } from "../model/url";
 import { recordUse } from "../model/usage.svelte.js";
 import type { BoardActions, LinkView } from "./actions";
@@ -35,6 +35,9 @@ let titleInput: HTMLInputElement | undefined = $state();
 
 /** The edit dialog's up/down buttons only make sense in manual order; dragging switches to it. */
 const movable = $derived(view.sort === "manual");
+const locked = $derived(groups.find((group) => group.id === groupId)?.bookmarkFolderId !== undefined);
+/** Synced groups are locked, so links can only be moved into manual groups. */
+const moveTargets = $derived(groups.filter((group) => !isSyncedGroup(group)));
 const iconLimitKb = String(ICON_SVG_MAX_BYTES / 1024);
 /** Live check while pasting, so the message shows before Save. */
 const iconError = $derived(iconProblem(iconDraft.trim()));
@@ -42,6 +45,7 @@ const iconError = $derived(iconProblem(iconDraft.trim()));
 const href = $derived(safeHref(link.href));
 
 function startEdit() {
+  if (locked) return;
   draftTitle = link.title;
   draftHref = link.href;
   draftGroup = groupId;
@@ -81,6 +85,7 @@ async function finishEdit() {
 }
 
 function confirmRemove() {
+  if (locked) return;
   if (!confirm(t("deleteLinkConfirm", [link.title]))) return;
   actions.removeLink(groupId, link.id);
 }
@@ -91,6 +96,7 @@ let dropAfter = $state(false);
 const drag = createDrag({ start: (item) => actions.dragStart(item), end: () => actions.dragEnd() });
 
 function startDrag(event: DragEvent) {
+  if (locked) return;
   // Action buttons stay click-only, so a drag never starts from them.
   if (event.target instanceof Element && event.target.closest(".actions")) {
     event.preventDefault();
@@ -112,16 +118,19 @@ function isLowerHalf(event: DragEvent): boolean {
 }
 
 function accept(event: DragEvent) {
+  if (locked) return;
   drag.accept(event);
   dropAfter = isLowerHalf(event);
 }
 
 function leave(event: DragEvent) {
+  if (locked) return;
   drag.leave(event, row);
   if (!drag.over) dropAfter = false;
 }
 
 function drop(event: DragEvent) {
+  if (locked) return;
   // A group drop is placed by the card's half, so let it bubble to the card.
   if (actions.dragging?.type === "group") {
     drag.clearOver();
@@ -155,11 +164,15 @@ function markUsed(event: MouseEvent) {
       icons: view.showIcons,
       dragging: drag.dragged,
       "drop-target":
-        drag.over && actions.dragging !== null && actions.dragging.type === "link" && actions.dragging.id !== link.id,
-      "drop-after": dropAfter,
+        !locked &&
+        drag.over &&
+        actions.dragging !== null &&
+        actions.dragging.type === "link" &&
+        actions.dragging.id !== link.id,
+      "drop-after": dropAfter && !locked,
     },
   ]}
-  draggable={!editing}
+  draggable={!editing && !locked}
   bind:this={row}
   ondragstart={startDrag}
   ondragend={() => drag.end()}
@@ -198,55 +211,57 @@ function markUsed(event: MouseEvent) {
       </span>
     {/if}
   {/if}
-  <span class="actions">
-    <button
-      type="button"
-      class="icon-button"
-      data-link-edit={link.id}
-      aria-label={t("editLink", [link.title])}
-      title={t("edit")}
-      onclick={startEdit}
-    >
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <path d="M2.5 13.5h3l7.5-7.5-3-3L2.5 10.5z" />
-        <path d="M9 4l3 3" />
-      </svg>
-    </button>
-  </span>
+  {#if !locked}
+    <span class="actions">
+      <button
+        type="button"
+        class="icon-button"
+        data-link-edit={link.id}
+        aria-label={t("editLink", [link.title])}
+        title={t("edit")}
+        onclick={startEdit}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2.5 13.5h3l7.5-7.5-3-3L2.5 10.5z" />
+          <path d="M9 4l3 3" />
+        </svg>
+      </button>
+    </span>
 
-  <dialog class="edit-dialog" bind:this={editDialog} aria-labelledby="edit-dialog-{link.id}" onclose={finishEdit}>
-    <form onsubmit={save}>
-      <h2 id="edit-dialog-{link.id}">{t("edit")}</h2>
-      <input bind:this={titleInput} bind:value={draftTitle} aria-label={t("linkTitleLabel")} autocomplete="off">
-      <input bind:value={draftHref} aria-label={t("linkAddressLabel")} required autocomplete="off">
-      <select bind:value={draftGroup} aria-label={t("groupLabel")}>
-        {#each groups as option}
-          <option value={option.id}>{option.name}</option>
-        {/each}
-      </select>
-      <label class="icon-field">
-        {t("customIconLabel")}
-        <textarea bind:value={iconDraft} rows="6" spellcheck="false" placeholder="<svg …>"></textarea>
-      </label>
-      {#if iconError}
-        <p class="error" role="alert">{iconError}</p>
-      {/if}
-      {#if movable && draftGroup === groupId}
-        <div class="order-actions">
-          <button type="button" onclick={() => actions.moveLink(groupId, link.id, -1)}>{t("moveUp")}</button>
-          <button type="button" onclick={() => actions.moveLink(groupId, link.id, 1)}>{t("moveDown")}</button>
+    <dialog class="edit-dialog" bind:this={editDialog} aria-labelledby="edit-dialog-{link.id}" onclose={finishEdit}>
+      <form onsubmit={save}>
+        <h2 id="edit-dialog-{link.id}">{t("edit")}</h2>
+        <input bind:this={titleInput} bind:value={draftTitle} aria-label={t("linkTitleLabel")} autocomplete="off">
+        <input bind:value={draftHref} aria-label={t("linkAddressLabel")} required autocomplete="off">
+        <select bind:value={draftGroup} aria-label={t("groupLabel")}>
+          {#each moveTargets as option}
+            <option value={option.id}>{option.name}</option>
+          {/each}
+        </select>
+        <label class="icon-field">
+          {t("customIconLabel")}
+          <textarea bind:value={iconDraft} rows="6" spellcheck="false" placeholder="<svg …>"></textarea>
+        </label>
+        {#if iconError}
+          <p class="error" role="alert">{iconError}</p>
+        {/if}
+        {#if movable && draftGroup === groupId}
+          <div class="order-actions">
+            <button type="button" onclick={() => actions.moveLink(groupId, link.id, -1)}>{t("moveUp")}</button>
+            <button type="button" onclick={() => actions.moveLink(groupId, link.id, 1)}>{t("moveDown")}</button>
+          </div>
+        {/if}
+        <div class="edit-actions">
+          <button type="button" class="delete" onclick={confirmRemove}>{t("delete")}</button>
+          <button type="submit">{t("save")}</button>
+          <button type="button" onclick={cancelEdit}>{t("cancel")}</button>
         </div>
-      {/if}
-      <div class="edit-actions">
-        <button type="button" class="delete" onclick={confirmRemove}>{t("delete")}</button>
-        <button type="submit">{t("save")}</button>
-        <button type="button" onclick={cancelEdit}>{t("cancel")}</button>
-      </div>
-      {#if error}
-        <p class="error" role="alert">{error}</p>
-      {/if}
-    </form>
-  </dialog>
+        {#if error}
+          <p class="error" role="alert">{error}</p>
+        {/if}
+      </form>
+    </dialog>
+  {/if}
 </li>
 
 <style>

@@ -1,4 +1,12 @@
-import { type Backup, type Board, type Link, type Profiles, SCHEMA_VERSION, type Settings } from "../model/types";
+import {
+  type Backup,
+  type Board,
+  isSyncedGroup,
+  type Link,
+  type Profiles,
+  SCHEMA_VERSION,
+  type Settings,
+} from "../model/types";
 import { boardUrlKeys, normaliseUrlOrNull } from "../model/url";
 
 export type RestoreMode = "merge" | "replace";
@@ -44,13 +52,15 @@ export function mergeBoard(local: Board, incoming: Board): MergeResult {
   const seenUrls = boardUrlKeys(local);
   // Ids must stay unique across the whole board, so a collision in another group gets a new id.
   const seenIds = new Set(local.groups.flatMap((group) => group.links.map((link) => link.id)));
+  const seenGroupIds = new Set(local.groups.map((group) => group.id));
 
   let added = 0;
   let skipped = 0;
 
   for (const source of incoming.groups) {
     const existing =
-      groups.find((group) => group.id === source.id) ?? groups.find((group) => group.name === source.name);
+      groups.find((group) => group.id === source.id && !isSyncedGroup(group)) ??
+      groups.find((group) => group.name === source.name && !isSyncedGroup(group));
     const links: Link[] = [];
 
     for (const link of source.links) {
@@ -68,7 +78,12 @@ export function mergeBoard(local: Board, incoming: Board): MergeResult {
     }
 
     if (existing) existing.links.push(...links);
-    else if (links.length > 0) groups.push({ ...source, links });
+    // Merged bookmark mirrors become ordinary groups, since the current binding is not replaced.
+    else if (links.length > 0) {
+      const id = seenGroupIds.has(source.id) ? crypto.randomUUID() : source.id;
+      seenGroupIds.add(id);
+      groups.push({ id, name: source.name, links });
+    }
   }
 
   return { board: { groups }, added, skipped };

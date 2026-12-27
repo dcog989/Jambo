@@ -110,17 +110,7 @@ function drawGlyph(
   const sx = (index % GLYPHS_PER_ROW) * SPRITE_SIZE;
   const row = (variantRow + depthLevel(depth)) * GLYPH_ROWS + Math.floor(index / GLYPHS_PER_ROW);
   const sy = row * SPRITE_SIZE;
-  context.drawImage(
-    atlas,
-    sx,
-    sy,
-    SPRITE_SIZE,
-    SPRITE_SIZE,
-    x - SPRITE_PAD,
-    y - SPRITE_PAD,
-    SPRITE_SIZE,
-    SPRITE_SIZE,
-  );
+  context.drawImage(atlas, sx, sy, SPRITE_SIZE, SPRITE_SIZE, x - SPRITE_PAD, y - SPRITE_PAD, SPRITE_SIZE, SPRITE_SIZE);
 }
 
 let canvas: HTMLCanvasElement | undefined = $state();

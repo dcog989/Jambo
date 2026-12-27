@@ -13,6 +13,7 @@ import { isBedtime, nextBedtimeChange } from "./model/bedtime";
 import { PROFILE_IDS } from "./model/types";
 import BoardView from "./page/Board.svelte";
 import SettingsPanel from "./page/SettingsPanel.svelte";
+import { onBookmarksChanged, usesBookmarksIn } from "./platform/browser";
 import { cachedTheme, rememberTheme } from "./platform/theme-cache";
 import { onVisibilityChange } from "./platform/visibility";
 import Quote from "./quotes/Quote.svelte";
@@ -34,6 +35,9 @@ const notice = $derived(session.notice);
 const restoreAccess = $derived(session.restoreAccess);
 const wallpaperSample = $derived(session.wallpaperSample);
 const profileCount = $derived(PROFILE_IDS.filter((id) => profiles[id] !== undefined).length);
+/** Any active or saved profile mirrors a bookmark folder, so keep the grant across imports. */
+const bookmarkAccess = $derived(usesBookmarksIn(settings, profiles));
+const BOOKMARK_REFRESH_MS = 250;
 
 let permissionDialog = $state<HTMLDialogElement>();
 /** Read before the first render: a touch device must not show the stored reveal for a frame. */
@@ -55,6 +59,32 @@ const widgetColour = $derived(bedtime ? NIGHT_WIDGET_COLOUR : (wallpaperSample?.
 const rainLight = $derived(
   isLightColour(wallpaperSample?.background ? parseHex(wallpaperSample.background) : theme.background),
 );
+
+/** Debounces bookmark events and refreshes when the bound folder or this tab returns. */
+$effect(() => {
+  const folder = settings.bookmarkFolder;
+  // Re-subscribe after a restore prompts for access once the folder was already saved.
+  void session.bookmarkAccessRevision;
+  if (!ready || folder === "") return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const schedule = () => {
+    if (timer !== undefined) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = undefined;
+      void session.refreshBookmarks();
+    }, BOOKMARK_REFRESH_MS);
+  };
+  const stopEvents = onBookmarksChanged(schedule);
+  const stopVisibility = onVisibilityChange((visible) => {
+    if (visible) schedule();
+  });
+  schedule();
+  return () => {
+    if (timer !== undefined) clearTimeout(timer);
+    stopEvents();
+    stopVisibility();
+  };
+});
 
 /** Re-checks at the next start or end, and when the tab comes back into view after one passed. */
 $effect(() => {
@@ -226,11 +256,13 @@ onMount(() => session.start());
         {settings}
         {profiles}
         current={currentCounts}
+        {bookmarkAccess}
         onchange={session.updateSettings}
         onsaveprofile={session.saveProfile}
         ondeleteprofile={session.deleteProfile}
         onloadprofile={session.applyProfile}
         onimport={session.importSelected}
+        onbookmarksync={session.setBookmarkFolder}
         onexport={session.exportBackup}
         onrestore={session.restoreBackup}
         onreset={session.resetAll}
@@ -263,8 +295,12 @@ onMount(() => session.start());
       {#if firstRun && !boardFailed && board.groups.length === 0}
         {#await import("./page/Onboarding.svelte") then { default: Onboarding }}
           <Onboarding
+            {settings}
+            {bookmarkAccess}
             onstart={session.startDefaultPage}
             onimport={session.importFirstRun}
+            onbookmarksync={session.setBookmarkFolder}
+            onchange={session.updateSettings}
             onrestore={(backup) => session.restoreBackup(backup, "replace", true)}
           />
         {/await}
@@ -273,6 +309,7 @@ onMount(() => session.start());
           <BoardView
             {board}
             {settings}
+            {bookmarkAccess}
             onchange={session.update}
             onimport={session.importSelected}
             onmanualorder={() => session.updateSettings({ ...settings, sort: "manual" })}

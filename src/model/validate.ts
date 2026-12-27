@@ -76,6 +76,14 @@ const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const HOUR_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 /** Ids reach HTML attributes and a CSS anchor name; keep them to the app's UUID alphabet. */
 const ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
+/** Firefox bookmark folder ids are short GUID strings with underscores. */
+const BOOKMARK_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
+function bookmarkFolderId(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const id = value.trim();
+  return BOOKMARK_ID_PATTERN.test(id) ? id : undefined;
+}
 
 export class InvalidDataError extends Error {
   constructor(message: string) {
@@ -93,6 +101,8 @@ export function parseSettings(raw: unknown): Settings {
   return {
     alignment: parseAlignment(raw.alignment),
     sort: SORT_MODES.includes(raw.sort as SortMode) ? (raw.sort as SortMode) : "manual",
+    bookmarkFolder: bookmarkFolderId(raw.bookmarkFolder) ?? "",
+    bookmarkElidePaths: raw.bookmarkElidePaths === true,
     showIcons: raw.showIcons === true,
     // The icon grid owns the whole icon, so a stored prefix only applies to the text layout.
     showIconPrefix: raw.showIcons !== true && raw.showIconPrefix === true,
@@ -158,10 +168,12 @@ function parseGroup(raw: unknown): Group {
     throw new InvalidDataError(t("errorGroupLinks"));
   }
 
+  const folderId = bookmarkFolderId(raw.bookmarkFolderId);
   return {
     id: validId(raw.id),
     name: nonEmptyString(raw.name)?.trim() ?? t("untitled"),
     links: Array.isArray(raw.links) ? raw.links.map(parseLink) : [],
+    ...(folderId ? { bookmarkFolderId: folderId } : {}),
   };
 }
 

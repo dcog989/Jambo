@@ -10,16 +10,19 @@ import { parseBackup } from "../../model/validate";
 import { downloadJson } from "../../platform/download";
 import { clearLog, logFilename, logger, readLog } from "../../platform/log";
 import { clearIconCache } from "../../storage/icons";
+import BookmarkSync from "./BookmarkSync.svelte";
 import Legend from "./Legend.svelte";
 
 let {
   settings,
   profiles,
   current,
+  bookmarkAccess,
   onchange,
   onsaveprofile,
   ondeleteprofile,
   onimport,
+  onbookmarksync,
   onexport,
   onrestore,
   onreset,
@@ -27,10 +30,12 @@ let {
   settings: Settings;
   profiles: Profiles;
   current: { groups: number; links: number };
+  bookmarkAccess: boolean;
   onchange: (next: Settings, persist?: boolean) => void;
   onsaveprofile: (id: ProfileId) => Promise<boolean>;
   ondeleteprofile: (id: ProfileId) => Promise<boolean>;
   onimport: (folders: ImportFolder[]) => Promise<string>;
+  onbookmarksync: (folderId: string) => Promise<boolean>;
   onexport: () => void;
   onrestore: (backup: Backup, mode: RestoreMode) => Promise<string>;
   onreset: () => Promise<void>;
@@ -261,6 +266,17 @@ async function deleteProfile(id: ProfileId) {
   {#if iconCacheMessage}
     <p class="hint" role="status">{iconCacheMessage}</p>
   {/if}
+</fieldset>
+
+<fieldset>
+  <Legend title={t("bookmarkSync")} hint={t("bookmarkSyncHint")} />
+  <BookmarkSync
+    folder={settings.bookmarkFolder}
+    elidePaths={settings.bookmarkElidePaths}
+    onsync={onbookmarksync}
+    onelide={(elidePaths) => onchange({ ...settings, bookmarkElidePaths: elidePaths })}
+    keepAccess={bookmarkAccess}
+  />
 </fieldset>
 
 <fieldset>

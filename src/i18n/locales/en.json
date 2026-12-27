@@ -29,6 +29,7 @@
   "titleLabel": { "message": "Title" },
   "addLink": { "message": "Add link" },
   "importBookmarks": { "message": "Import bookmarks" },
+  "syncBookmarkFolderAction": { "message": "Sync bookmark folder" },
   "importSettings": { "message": "Import settings" },
   "backupAccessTitle": { "message": "Allow access for this backup?" },
   "backupAccessPrompt": {
@@ -338,6 +339,24 @@
   "uvIndex": { "message": "UV $1" },
   "rainChance": { "message": "Rain $1%" },
   "gusts": { "message": "Gusts $1" },
+  "bookmarkSync": { "message": "Bookmark sync" },
+  "bookmarkSyncHint": {
+    "message": "Mirror one bookmark folder and its subfolders. Synced groups are locked and follow Firefox bookmarks."
+  },
+  "syncBookmarkFolder": { "message": "Choose bookmark folder" },
+  "changeBookmarkFolder": { "message": "Change bookmark folder" },
+  "stopBookmarkSync": { "message": "Stop syncing" },
+  "stopBookmarkSyncConfirm": { "message": "Stop syncing bookmarks? Synced groups will be removed from the board." },
+  "syncedBookmarkFolder": { "message": "Synced folder" },
+  "bookmarkAccessRevoked": {
+    "message": "Bookmark access was revoked; allow access to keep the synced folder updated."
+  },
+  "allowBookmarkSync": { "message": "Allow access to bookmarks to sync a folder." },
+  "bookmarkFolderMissing": { "message": "That bookmark folder no longer exists." },
+  "bookmarkFolderUnavailable": { "message": "Folder path unavailable" },
+  "couldNotSyncBookmarks": { "message": "Could not sync that bookmark folder." },
+  "bookmarkSyncLocked": { "message": "Synced group — edit it in bookmarks." },
+  "bookmarkElidePaths": { "message": "Elide folder paths (show only the folder name)" },
   "allowBookmarks": { "message": "Allow access to bookmarks to import." },
   "noBookmarkFolders": { "message": "No bookmark folders with links were found." },
   "couldNotReadBookmarks": { "message": "Could not read bookmarks." },

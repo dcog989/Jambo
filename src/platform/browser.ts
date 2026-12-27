@@ -14,8 +14,17 @@ interface PermissionsApi {
   getAll(): Promise<{ data_collection?: string[]; origins?: string[] }>;
 }
 
+interface BookmarksEvent {
+  addListener(listener: () => void): void;
+  removeListener(listener: () => void): void;
+}
+
 interface BookmarksApi {
   getTree(): Promise<BookmarkNode[]>;
+  onCreated?: BookmarksEvent;
+  onRemoved?: BookmarksEvent;
+  onChanged?: BookmarksEvent;
+  onMoved?: BookmarksEvent;
 }
 
 export interface StorageChange {
@@ -106,18 +115,20 @@ export async function requestDailyAccess(source: DailySource): Promise<boolean> 
  * Requests every host a restored backup or saved profile needs, from its button click.
  * One call keeps Firefox's user gesture: an awaited request loses it.
  */
-export async function requestSettingsAccess(settings: Settings, icons = false): Promise<boolean> {
+export async function requestSettingsAccess(settings: Settings, icons = false, bookmarks = false): Promise<boolean> {
   const api = browserApi<BrowserApi>();
   if (!api?.permissions) return true;
 
   const origins = [...new Set([...settingsOrigins(settings), ...(icons ? ICON_ORIGINS : [])])];
   const dataCollection = icons ? [ICON_DATA] : [];
-  if (origins.length === 0 && dataCollection.length === 0) return true;
+  const permissions = bookmarks ? ["bookmarks"] : [];
+  if (origins.length === 0 && dataCollection.length === 0 && permissions.length === 0) return true;
 
   try {
     return await api.permissions.request({
       ...(origins.length > 0 ? { origins } : {}),
       ...(dataCollection.length > 0 ? { data_collection: dataCollection } : {}),
+      ...(permissions.length > 0 ? { permissions } : {}),
     });
   } catch (error) {
     logger.warn("permissions", "settings access request failed", error);
@@ -253,6 +264,39 @@ export async function readBookmarks(): Promise<BookmarkNode[]> {
   const api = browserApi<BrowserApi>();
   if (!api?.bookmarks) return [];
   return api.bookmarks.getTree();
+}
+
+export async function hasBookmarkAccess(): Promise<boolean> {
+  const api = browserApi<BrowserApi>();
+  if (!api?.permissions) return true;
+
+  try {
+    return await api.permissions.contains({ permissions: ["bookmarks"] });
+  } catch (error) {
+    logger.warn("permissions", "could not read bookmark access", error);
+    return false;
+  }
+}
+
+/** Calls `listener` after any bookmark change; returns the unsubscribe. */
+export function onBookmarksChanged(listener: () => void): () => void {
+  const api = browserApi<BrowserApi>()?.bookmarks;
+  if (!api) return () => {};
+
+  const events = [api.onCreated, api.onRemoved, api.onChanged, api.onMoved].filter(
+    (event): event is BookmarksEvent => event !== undefined,
+  );
+  if (events.length === 0) return () => {};
+  for (const event of events) event.addListener(listener);
+  return () => {
+    for (const event of events) event.removeListener(listener);
+  };
+}
+
+/** True when the page or any saved profile mirrors a bookmark folder. */
+export function usesBookmarksIn(settings: Settings, profiles: Profiles = {}): boolean {
+  if (settings.bookmarkFolder !== "") return true;
+  return Object.values(profiles).some((profile) => profile !== undefined && profile.settings.bookmarkFolder !== "");
 }
 
 /** Drops the access the folder picker reads with, so the grant does not outlive the import. */

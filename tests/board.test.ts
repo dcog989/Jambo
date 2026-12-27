@@ -8,6 +8,7 @@ import {
   moveGroupTo,
   moveLink,
   removeGroup,
+  removeLink,
   renameGroup,
   setLinkIcon,
   updateLink,
@@ -153,5 +154,27 @@ describe("board operations", () => {
 
   it("ignores a blank rename", () => {
     expect(renameGroup(sample(), "group-a", "   ").groups[0]?.name).toBe("Alpha");
+  });
+
+  it("keeps synced groups locked against edits, moves and deletion", () => {
+    const board = parseBoard({
+      groups: [
+        {
+          id: "sync",
+          name: "Synced",
+          bookmarkFolderId: "menu",
+          links: [{ id: "s1", title: "S", href: "https://s.test/" }],
+        },
+        { id: "manual", name: "Manual", links: [] },
+      ],
+    });
+
+    expect(renameGroup(board, "sync", "Renamed").groups[0]?.name).toBe("Synced");
+    expect(removeGroup(board, "sync").groups.map((group) => group.id)).toEqual(["sync", "manual"]);
+    expect(moveGroup(board, "sync", 1).groups.map((group) => group.id)).toEqual(["sync", "manual"]);
+    expect(moveLink(board, "s1", "manual", 0).groups[0]?.links[0]?.id).toBe("s1");
+    expect(removeLink(board, "sync", "s1").groups[0]?.links).toHaveLength(1);
+    expect(updateLink(board, "sync", "s1", "Edited", "https://e.test/").groups[0]?.links[0]?.title).toBe("S");
+    expect(() => addLink(board, "sync", "X", "https://x.test/")).toThrow(/Synced group/);
   });
 });

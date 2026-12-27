@@ -2,7 +2,7 @@
 import { t } from "../i18n";
 import type { ImportFolder } from "../import/bookmarks";
 import { visibleLinks } from "../model/sort";
-import type { Board, Settings } from "../model/types";
+import { type Board, isSyncedGroup, type Settings } from "../model/types";
 import { usage } from "../model/usage.svelte.js";
 import type { BoardActions, LinkView } from "./actions";
 import BookmarkImport from "./BookmarkImport.svelte";
@@ -25,12 +25,15 @@ import GroupCard from "./GroupCard.svelte";
 let {
   board,
   settings,
+  bookmarkAccess,
   onchange,
   onimport,
   onmanualorder,
 }: {
   board: Board;
   settings: Settings;
+  /** Another active or saved profile needs the bookmark permission kept. */
+  bookmarkAccess: boolean;
   onchange: (next: Board) => void;
   onimport: (folders: ImportFolder[]) => Promise<string>;
   onmanualorder: () => void;
@@ -81,7 +84,11 @@ function useManualOrder() {
 /** Adopts the visible order, so a drop lands where it was released even when the stored order differs. */
 function orderedBoard(): Board {
   if (settings.sort === "manual") return board;
-  return { groups: board.groups.map((group) => ({ ...group, links: visibleLinks(group, settings.sort, usage) })) };
+  return {
+    groups: board.groups.map((group) =>
+      isSyncedGroup(group) ? group : { ...group, links: visibleLinks(group, settings.sort, usage) },
+    ),
+  };
 }
 
 function addGroupFromForm(event: SubmitEvent) {
@@ -113,15 +120,20 @@ function closeAddGroupOnBackdrop(event: PointerEvent) {
 
 function dropOnGroup(groupId: string, after: boolean) {
   if (!dragging) return;
+  const target = board.groups.find((group) => group.id === groupId);
+  if (!target || isSyncedGroup(target)) {
+    dragging = null;
+    return;
+  }
 
   if (dragging.type === "group") {
     if (dragging.id !== groupId) onchange(moveGroupTo(board, dragging.id, groupId, after));
   } else {
     const next = orderedBoard();
-    const target = next.groups.find((group) => group.id === groupId);
-    if (target) {
+    const targetNext = next.groups.find((group) => group.id === groupId);
+    if (targetNext) {
       useManualOrder();
-      onchange(moveLink(next, dragging.id, groupId, target.links.length));
+      onchange(moveLink(next, dragging.id, groupId, targetNext.links.length));
     }
   }
   dragging = null;
@@ -129,6 +141,7 @@ function dropOnGroup(groupId: string, after: boolean) {
 
 function dropOnLink(targetGroupId: string, targetLinkId: string, after: boolean) {
   if (!dragging || dragging.id === targetLinkId) return;
+  if (board.groups.find((group) => group.id === targetGroupId)?.bookmarkFolderId !== undefined) return;
 
   const next = orderedBoard();
   const index = linkDropIndex(next, dragging.id, targetGroupId, targetLinkId, after);
@@ -160,6 +173,7 @@ function updateLinkIn(
     if (targetGroupId !== groupId) {
       const target = next.groups.find((group) => group.id === targetGroupId);
       if (!target) return t("groupMissing");
+      if (isSyncedGroup(target)) return t("bookmarkSyncLocked");
       next = moveLink(next, linkId, targetGroupId, target.links.length);
     }
     onchange(next);
@@ -171,7 +185,8 @@ function updateLinkIn(
 
 function moveGroupBy(groupId: string, delta: number) {
   const index = board.groups.findIndex((group) => group.id === groupId);
-  if (index === -1) return;
+  const source = board.groups[index];
+  if (!source || isSyncedGroup(source)) return;
   onchange(moveGroup(board, groupId, index + delta));
 }
 
@@ -225,7 +240,7 @@ $effect(() => {
 
 <main bind:this={boardElement} class={["board", { icons: settings.showIcons }]}>
   {#each board.groups as group (group.id)}
-    <GroupCard {group} groups={board.groups} {view} {actions} />
+    <GroupCard {group} groups={board.groups} {view} {actions} {bookmarkAccess} />
   {/each}
   <div class="new-group reveal">
     <button
@@ -261,7 +276,7 @@ $effect(() => {
     </form>
     <div class="new-group-import">
       <p class="import-title">{t("importBookmarks")}</p>
-      <BookmarkImport {onimport} />
+      <BookmarkImport {onimport} keepAccess={bookmarkAccess} />
     </div>
   </dialog>
 </main>

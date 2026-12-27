@@ -10,7 +10,13 @@ import {
 import { assertBackupSize } from "../backup/file";
 import type { WallpaperSample } from "../contrast/sample";
 import { plural, t } from "../i18n";
-import { type ImportFolder, mergeImports } from "../import/bookmarks";
+import {
+  detachSyncedGroups,
+  type ImportFolder,
+  mergeImports,
+  removeSyncedGroups,
+  syncBoard,
+} from "../import/bookmarks";
 import { possibleIconUrls } from "../model/icon";
 import { starterBackup } from "../model/starter";
 import {
@@ -27,15 +33,19 @@ import {
 import { pruneUsage, resetUsage } from "../model/usage.svelte.js";
 import { parseBoard, parseProfiles, parseSettings } from "../model/validate";
 import {
+  hasBookmarkAccess,
   hasIconAccess,
   hasSettingsAccess,
   onStorageChanged,
   pageStorage,
+  readBookmarks,
   releaseAllAccess,
+  releaseBookmarkAccess,
   releaseIconAccess,
   releaseUnusedAccess,
   requestSettingsAccess,
   type StorageChange,
+  usesBookmarksIn,
 } from "../platform/browser";
 import { downloadJson } from "../platform/download";
 import { datedFilename } from "../platform/filename";
@@ -77,6 +87,8 @@ export class Session {
   notice = $state<string | null>(null);
   /** A restored backup wants remote icons but this device has not granted access yet. */
   restoreAccess = $state(false);
+  /** Bumped when bookmark access may have been granted, so the page re-subscribes to bookmark events. */
+  bookmarkAccessRevision = $state(0);
   wallpaperSample = $state<WallpaperSample | null>(null);
 
   private readonly storage = pageStorage();
@@ -86,6 +98,10 @@ export class Session {
   private profilesAdopted = false;
   /** A restored backup wants remote icons that this device has not granted yet. */
   private restoreIcons = false;
+  /** A restored backup wants bookmark access that this device has not granted yet. */
+  private restoreBookmarks = false;
+  private bookmarksRefreshing = false;
+  private bookmarksRefreshQueued = false;
 
   constructor(theme: CachedTheme | null) {
     if (theme) this.settings = { ...defaultSettings(), uiColor: theme.uiColor };
@@ -147,6 +163,10 @@ export class Session {
         await preloadIcons(this.boardIconUrls(this.board)).catch((error) =>
           logger.debug("icon", "could not preload the icon cache", error),
         );
+      }
+      if (this.settings.bookmarkFolder !== "") {
+        if (await hasBookmarkAccess()) void this.refreshBookmarks();
+        else this.addError(t("bookmarkAccessRevoked"));
       }
     })();
 
@@ -266,6 +286,101 @@ export class Session {
     return true;
   };
 
+  /** Binds the board to a bookmark folder mirror, or clears it and removes its groups. */
+  setBookmarkFolder = async (folderId: string): Promise<boolean> => {
+    if (folderId === this.settings.bookmarkFolder) {
+      if (folderId && (await hasBookmarkAccess())) this.bookmarkAccessRevision += 1;
+      return true;
+    }
+    if (folderId && !(await hasBookmarkAccess())) {
+      this.addError(t("allowBookmarkSync"));
+      return false;
+    }
+
+    let nextBoard: Board;
+    if (folderId) {
+      try {
+        const tree = await readBookmarks();
+        const synced = syncBoard(this.board, tree, folderId, this.settings.bookmarkElidePaths);
+        if (!synced) {
+          this.addError(t("bookmarkFolderMissing"));
+          return false;
+        }
+        nextBoard = synced;
+      } catch (error) {
+        logger.warn("bookmarks", "could not read bookmarks", error);
+        this.addError(t("couldNotReadBookmarks"));
+        return false;
+      }
+    } else {
+      nextBoard = removeSyncedGroups(this.board);
+    }
+
+    const nextSettings: Settings = { ...this.settings, bookmarkFolder: folderId };
+    try {
+      await saveState(this.storage, nextSettings, nextBoard);
+    } catch (error) {
+      logger.error("storage", "save bookmark sync failed", error);
+      this.addError(t("couldNotSaveBoard"));
+      return false;
+    }
+
+    const hadBookmarks = usesBookmarksIn(this.settings, this.profiles);
+    this.settings = nextSettings;
+    this.replaceBoard(nextBoard);
+    if (folderId) this.bookmarkAccessRevision += 1;
+    if (hadBookmarks && !usesBookmarksIn(nextSettings, this.profiles)) await releaseBookmarkAccess();
+    return true;
+  };
+
+  /** Re-reads the bound folder after a bookmark change or when the page returns. */
+  refreshBookmarks = async (): Promise<void> => {
+    if (this.settings.bookmarkFolder === "") return;
+    if (this.bookmarksRefreshing) {
+      this.bookmarksRefreshQueued = true;
+      return;
+    }
+
+    this.bookmarksRefreshing = true;
+    try {
+      do {
+        this.bookmarksRefreshQueued = false;
+        const folderId = this.settings.bookmarkFolder;
+        if (!folderId || !(await hasBookmarkAccess())) continue;
+
+        let tree: Awaited<ReturnType<typeof readBookmarks>>;
+        try {
+          tree = await readBookmarks();
+        } catch (error) {
+          logger.warn("bookmarks", "could not read bookmarks", error);
+          continue;
+        }
+        if (this.settings.bookmarkFolder !== folderId) continue;
+
+        const next = syncBoard(this.board, tree, folderId, this.settings.bookmarkElidePaths);
+        if (!next) {
+          // The bound folder disappeared; keep the links as ordinary groups and drop the binding.
+          const nextSettings: Settings = { ...this.settings, bookmarkFolder: "" };
+          const nextBoard = detachSyncedGroups(this.board);
+          try {
+            await saveState(this.storage, nextSettings, nextBoard);
+            this.settings = nextSettings;
+            this.replaceBoard(nextBoard);
+            if (!usesBookmarksIn(nextSettings, this.profiles)) await releaseBookmarkAccess();
+            this.addError(t("bookmarkFolderMissing"));
+          } catch (error) {
+            logger.warn("bookmarks", "could not clear the missing folder sync", error);
+          }
+          continue;
+        }
+        if (JSON.stringify(next) === JSON.stringify(this.board)) continue;
+        await this.update(next, { report: false });
+      } while (this.bookmarksRefreshQueued);
+    } finally {
+      this.bookmarksRefreshing = false;
+    }
+  };
+
   /** Applies a settings change; `persist` is false while a slider is still being dragged. */
   updateSettings = async (next: Settings, persist = true): Promise<void> => {
     const previous = this.settings;
@@ -273,10 +388,17 @@ export class Session {
     // Not firstRun: the settings dialog flushes on close, which must not dismiss the welcome after a reset.
     setLoggingEnabled(next.debugLog);
     if (!persist) return;
+    const unbindBookmarks = previous.bookmarkFolder !== "" && next.bookmarkFolder === "";
+    const nextBoard = unbindBookmarks ? removeSyncedGroups(this.board) : null;
     try {
-      await saveSettings(this.storage, next);
+      if (nextBoard) await saveState(this.storage, next, nextBoard);
+      else await saveSettings(this.storage, next);
+      if (nextBoard) this.replaceBoard(nextBoard);
       await this.discardUnusedWallpapers([previous.background]);
       await releaseUnusedAccess(previous, next, this.profiles);
+      if (usesBookmarksIn(previous, this.profiles) && !usesBookmarksIn(next, this.profiles)) {
+        await releaseBookmarkAccess();
+      }
       // Keep consent while any saved profile still loads remote icons, or switching back re-prompts.
       // A newer change may already have switched remote icons back on.
       if (
@@ -285,6 +407,9 @@ export class Session {
         !usesRemoteIconsIn(next, this.profiles)
       ) {
         await releaseIconAccess();
+      }
+      if (next.bookmarkFolder !== "" && previous.bookmarkElidePaths !== next.bookmarkElidePaths) {
+        await this.refreshBookmarks();
       }
     } catch (error) {
       this.addError(t("couldNotSaveSettings"));
@@ -296,6 +421,7 @@ export class Session {
   saveProfile = async (id: ProfileId): Promise<boolean> => {
     const previous = this.profiles[id];
     const hadRemoteIcons = usesRemoteIconsIn(this.settings, this.profiles);
+    const hadBookmarks = usesBookmarksIn(this.settings, this.profiles);
     const next: Profiles = { ...this.profiles };
     next[id] = { settings: this.settings, board: this.board };
     try {
@@ -305,6 +431,9 @@ export class Session {
       if (previous) {
         await this.discardUnusedWallpapers([previous.settings.background]);
         await releaseUnusedAccess(previous.settings, this.settings, next);
+      }
+      if (hadBookmarks && !usesBookmarksIn(this.settings, next)) {
+        await releaseBookmarkAccess();
       }
       // The overwritten profile may have been the last one loading remote icons.
       if (hadRemoteIcons && !usesRemoteIconsIn(this.settings, next)) {
@@ -323,6 +452,7 @@ export class Session {
     const previous = this.profiles[id];
     if (!previous) return false;
     const hadRemoteIcons = usesRemoteIconsIn(this.settings, this.profiles);
+    const hadBookmarks = usesBookmarksIn(this.settings, this.profiles);
     const next: Profiles = { ...this.profiles };
     delete next[id];
     try {
@@ -331,6 +461,9 @@ export class Session {
       const failedDeletes = await this.discardUnusedWallpapers([previous.settings.background]);
       if (failedDeletes > 0) this.addError(t("couldNotDeleteImage"));
       await releaseUnusedAccess(previous.settings, this.settings, next);
+      if (hadBookmarks && !usesBookmarksIn(this.settings, next)) {
+        await releaseBookmarkAccess();
+      }
       // The deleted profile may have been the last one loading remote icons.
       if (hadRemoteIcons && !usesRemoteIconsIn(this.settings, next)) {
         await releaseIconAccess();
@@ -348,9 +481,20 @@ export class Session {
     const profile = this.profiles[id];
     if (!profile) return;
 
+    const bookmarks = profile.settings.bookmarkFolder !== "";
     // The profile button's click is the gesture; ask once before any await loses it.
-    await requestSettingsAccess(profile.settings, profile.settings.iconSource === "remote");
-    const next = await this.settingsForDevice(profile.settings);
+    const accessGranted = await requestSettingsAccess(
+      profile.settings,
+      profile.settings.iconSource === "remote",
+      bookmarks,
+    );
+    if (bookmarks && accessGranted) this.bookmarkAccessRevision += 1;
+    const bookmarksDenied = bookmarks && !accessGranted;
+    let next = await this.settingsForDevice(profile.settings);
+    if (bookmarksDenied) {
+      next = { ...next, bookmarkFolder: "" };
+      this.addError(t("allowBookmarkSync"));
+    }
     // Profiles saved before boards were kept only restore their settings.
     if (!profile.board) {
       await this.updateSettings(next);
@@ -358,21 +502,25 @@ export class Session {
     }
 
     const previous = this.settings;
+    const nextBoard = bookmarksDenied ? detachSyncedGroups(profile.board) : profile.board;
     try {
-      await saveState(this.storage, next, profile.board);
+      await saveState(this.storage, next, nextBoard);
     } catch (error) {
       this.addError(t("couldNotSaveBoard"));
       logger.error("storage", "apply profile failed", error);
       return;
     }
 
-    this.replaceBoard(profile.board);
+    this.replaceBoard(nextBoard);
     this.firstRun = false;
     this.settings = next;
     setLoggingEnabled(next.debugLog);
     const failedDeletes = await this.discardUnusedWallpapers([previous.background]);
     if (failedDeletes > 0) this.addError(t("couldNotDeleteImage"));
     await releaseUnusedAccess(previous, next, this.profiles);
+    if (usesBookmarksIn(previous, this.profiles) && !usesBookmarksIn(next, this.profiles)) {
+      await releaseBookmarkAccess();
+    }
     // Keep consent while any saved profile still loads remote icons, or switching back re-prompts.
     if (
       this.settings.iconSource !== "remote" &&
@@ -381,6 +529,7 @@ export class Session {
     ) {
       await releaseIconAccess();
     }
+    if (next.bookmarkFolder !== "") void this.refreshBookmarks();
   };
 
   /** Deletes blobs no saved background uses any more; only after a successful save. Reports the failures. */
@@ -501,10 +650,17 @@ export class Session {
     const previousProfiles = this.profiles;
     this.restoreAccess = false;
     this.restoreIcons = false;
+    this.restoreBookmarks = false;
     const merged = mode === "merge" ? mergeBoard(this.board, backup.board) : null;
     // The Replace button's click is the gesture; ask once for every host the backup needs.
     const askedAccess = !merged && !offerAccess;
-    const accessGranted = askedAccess ? await requestSettingsAccess(backup.settings, usesRemoteIcons(backup)) : true;
+    const accessGranted = askedAccess
+      ? await requestSettingsAccess(
+          backup.settings,
+          usesRemoteIcons(backup),
+          usesBookmarksIn(backup.settings, backup.profiles),
+        )
+      : true;
     const nextBoard = merged?.board ?? backup.board;
     // A merge adds groups only; the current settings, profiles and wallpaper stay as they are.
     const nextSettings = merged ? this.settings : await this.restorableForDevice(backup.settings);
@@ -536,6 +692,9 @@ export class Session {
       ]);
       if (failedDeletes > 0) this.addError(t("couldNotDeleteImage"));
       await releaseUnusedAccess(previousSettings, nextSettings, nextProfiles, previousProfiles);
+      if (usesBookmarksIn(previousSettings, previousProfiles) && !usesBookmarksIn(nextSettings, nextProfiles)) {
+        await releaseBookmarkAccess();
+      }
       // The restored state no longer loads remote icons, so drop the consent it does not need.
       if (usesRemoteIconsIn(previousSettings, previousProfiles) && !usesRemoteIconsIn(nextSettings, nextProfiles)) {
         await releaseIconAccess();
@@ -543,10 +702,15 @@ export class Session {
       // Firefox only prompts from a click, and the file picker's change event is not one.
       if (offerAccess) {
         this.restoreIcons = await this.needsIconConsent(backup.settings);
-        this.restoreAccess = this.restoreIcons || !(await hasSettingsAccess(nextSettings));
+        this.restoreBookmarks = usesBookmarksIn(nextSettings, nextProfiles) && !(await hasBookmarkAccess());
+        this.restoreAccess = this.restoreIcons || this.restoreBookmarks || !(await hasSettingsAccess(nextSettings));
       }
     }
 
+    if (!merged && !offerAccess && accessGranted && nextSettings.bookmarkFolder !== "") {
+      this.bookmarkAccessRevision += 1;
+      void this.refreshBookmarks();
+    }
     if (!accessGranted) this.addError(t("backupAccessDeclined"));
 
     return message;
@@ -562,6 +726,9 @@ export class Session {
     if (usesRemoteIcons(backup) && !usesRemoteIconsIn(previousSettings, previousProfiles)) {
       await releaseIconAccess();
     }
+    if (usesBookmarksIn(backup.settings, backup.profiles) && !usesBookmarksIn(previousSettings, previousProfiles)) {
+      await releaseBookmarkAccess();
+    }
   }
 
   /** Grants the access a restored backup wants, from the confirmation dialog's click. */
@@ -570,18 +737,22 @@ export class Session {
     this.restoreAccess = false;
     const icons = this.restoreIcons;
     this.restoreIcons = false;
+    const bookmarks = this.restoreBookmarks;
+    this.restoreBookmarks = false;
 
-    if (!(await requestSettingsAccess(this.settings, icons))) {
+    if (!(await requestSettingsAccess(this.settings, icons, bookmarks))) {
       this.addError(t("backupAccessDeclined"));
       return;
     }
-    if (!icons) return;
-
-    this.settings = { ...this.settings, iconSource: "remote" };
-    await saveSettings(this.storage, this.settings).catch((error) => {
-      this.addError(t("couldNotSaveSettings"));
-      logger.error("storage", "save restored icon source failed", error);
-    });
+    if (bookmarks) this.bookmarkAccessRevision += 1;
+    if (icons) {
+      this.settings = { ...this.settings, iconSource: "remote" };
+      await saveSettings(this.storage, this.settings).catch((error) => {
+        this.addError(t("couldNotSaveSettings"));
+        logger.error("storage", "save restored icon source failed", error);
+      });
+    }
+    if (bookmarks && this.settings.bookmarkFolder !== "") void this.refreshBookmarks();
   };
 
   resetAll = async (): Promise<void> => {
@@ -591,6 +762,7 @@ export class Session {
     this.profiles = {};
     this.restoreAccess = false;
     this.restoreIcons = false;
+    this.restoreBookmarks = false;
     this.notice = null;
     this.wallpaperSample = null;
     setLoggingEnabled(false);

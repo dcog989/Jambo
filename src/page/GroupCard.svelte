@@ -15,13 +15,16 @@ let {
   groups,
   view,
   actions,
+  bookmarkAccess,
 }: {
   group: Group;
   groups: Group[];
   view: LinkView;
   actions: BoardActions;
+  bookmarkAccess: boolean;
 } = $props();
 
+const locked = $derived(group.bookmarkFolderId !== undefined);
 let renaming = $state(false);
 let draftName = $state("");
 let addLinkDialog: HTMLDialogElement | undefined = $state();
@@ -37,6 +40,7 @@ const iconColumns = $derived(
 );
 
 function startRename() {
+  if (locked) return;
   draftName = group.name;
   renaming = true;
 }
@@ -73,6 +77,7 @@ const drag = createDrag({
 });
 
 function startDrag(event: DragEvent) {
+  if (locked) return;
   drag.start(event, { type: "group", id: group.id }, showGhost(event));
 }
 
@@ -96,12 +101,22 @@ function showGhost(event: DragEvent): DragImage | null {
   return { image: clone, offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top };
 }
 
+function accept(event: DragEvent) {
+  if (!locked) drag.accept(event);
+}
+
+function leave(event: DragEvent) {
+  if (!locked) drag.leave(event, section);
+}
+
 function drop(event: DragEvent) {
+  if (locked) return;
   event.stopPropagation();
   drag.drop(event, () => actions.dropGroup(event.clientX, event.clientY));
 }
 
 function startAddLink() {
+  if (locked) return;
   addError = null;
   addLinkDialog?.showModal();
   addTitleInput?.select();
@@ -135,6 +150,7 @@ function addLinkFromForm(event: SubmitEvent) {
 }
 
 function confirmRemove() {
+  if (locked) return;
   const linksLabel = plural("linkCount", group.links.length);
   if (confirm(t("deleteGroupConfirm", [group.name, linksLabel]))) {
     actions.removeGroup(group.id);
@@ -162,6 +178,7 @@ function confirmRemove() {
       icons: view.showIcons,
       dragging: drag.dragged,
       "drop-target":
+        !locked &&
         drag.over &&
         actions.dragging !== null &&
         !(actions.dragging.type === "group" && actions.dragging.id === group.id),
@@ -170,9 +187,9 @@ function confirmRemove() {
   aria-label={group.name}
   style="--card-cols: {iconColumns};"
   bind:this={section}
-  ondragenter={drag.accept}
-  ondragover={drag.accept}
-  ondragleave={(event) => drag.leave(event, section)}
+  ondragenter={accept}
+  ondragover={accept}
+  ondragleave={leave}
   ondrop={drop}
 >
   <header>
@@ -188,6 +205,8 @@ function confirmRemove() {
           }}
         >
       </form>
+    {:else if locked}
+      <span class="name locked" title={t("bookmarkSyncLocked")}>{group.name}</span>
     {:else}
       <button
         class="name"
@@ -203,89 +222,98 @@ function confirmRemove() {
       </button>
     {/if}
     <span class="count" title={t("numberOfLinks")}>{group.links.length}</span>
-    <div class="menu">
-      <button
-        type="button"
-        class="icon-button"
-        popovertarget="group-menu-{group.id}"
-        style="anchor-name: --group-menu-{group.id};"
-        aria-label={t("actionsFor", [group.name])}
-        title={t("actions")}
-      >
-        ☰
-      </button>
-      <div id="group-menu-{group.id}" popover class="menu-items" style="position-anchor: --group-menu-{group.id};">
+    {#if !locked}
+      <div class="menu">
         <button
           type="button"
+          class="icon-button"
           popovertarget="group-menu-{group.id}"
-          popovertargetaction="hide"
-          onclick={() => actions.moveGroup(group.id, -1)}
+          style="anchor-name: --group-menu-{group.id};"
+          aria-label={t("actionsFor", [group.name])}
+          title={t("actions")}
         >
-          {t("moveBefore")}
+          ☰
         </button>
-        <button
-          type="button"
-          popovertarget="group-menu-{group.id}"
-          popovertargetaction="hide"
-          onclick={() => actions.moveGroup(group.id, 1)}
-        >
-          {t("moveAfter")}
-        </button>
-        <button type="button" popovertarget="group-menu-{group.id}" popovertargetaction="hide" onclick={confirmRemove}>
-          {t("deleteGroup")}
-        </button>
+        <div id="group-menu-{group.id}" popover class="menu-items" style="position-anchor: --group-menu-{group.id};">
+          <button
+            type="button"
+            popovertarget="group-menu-{group.id}"
+            popovertargetaction="hide"
+            onclick={() => actions.moveGroup(group.id, -1)}
+          >
+            {t("moveBefore")}
+          </button>
+          <button
+            type="button"
+            popovertarget="group-menu-{group.id}"
+            popovertargetaction="hide"
+            onclick={() => actions.moveGroup(group.id, 1)}
+          >
+            {t("moveAfter")}
+          </button>
+          <button
+            type="button"
+            popovertarget="group-menu-{group.id}"
+            popovertargetaction="hide"
+            onclick={confirmRemove}
+          >
+            {t("deleteGroup")}
+          </button>
+        </div>
       </div>
-    </div>
+    {/if}
   </header>
 
   <ul class={["links", { icons: view.showIcons }]}>
     {#each links as link (link.id)}
       <LinkItem {link} groupId={group.id} {groups} {view} {actions} />
     {/each}
-    {#if view.showIcons}
+    {#if view.showIcons && !locked}
       <li class="icon-slot">{@render addToggle()}</li>
     {/if}
   </ul>
 
-  {#if !view.showIcons}
+  {#if !view.showIcons && !locked}
     {@render addToggle()}
   {/if}
 
-  <dialog
-    class="form-dialog"
-    bind:this={addLinkDialog}
-    style="position-anchor: --add-link-{group.id};"
-    aria-labelledby="add-link-title-{group.id}"
-    onpointerdown={closeAddLinkOnBackdrop}
-    onclose={onAddLinkClose}
-  >
-    <h2 id="add-link-title-{group.id}">{t("addLinkTo", [group.name])}</h2>
-    <form class="add-link" onsubmit={addLinkFromForm}>
-      <input
-        bind:this={addTitleInput}
-        bind:value={newTitle}
-        placeholder={t("titleLabel")}
-        aria-label={t("linkTitleLabel")}
-        autocomplete="off"
-      >
-      <input
-        bind:value={newHref}
-        placeholder={t("linkAddressPlaceholder")}
-        aria-label={t("linkAddressLabel")}
-        required
-        autocomplete="off"
-      >
-      <button type="submit" aria-label={t("addLinkTo", [group.name])}>{t("add")}</button>
-      <button type="button" aria-label={t("cancelNewLink")} onclick={cancelAddLink}>×</button>
-      {#if addError}
-        <p class="error" role="alert">{addError}</p>
-      {/if}
-    </form>
-    <div class="add-link-import">
-      <p class="import-title">{t("importBookmarks")}</p>
-      <BookmarkImport onimport={actions.importFolders} />
-    </div>
-  </dialog>
+  {#if !locked}
+    <dialog
+      class="form-dialog"
+      bind:this={addLinkDialog}
+      style="position-anchor: --add-link-{group.id};"
+      aria-labelledby="add-link-title-{group.id}"
+      onpointerdown={closeAddLinkOnBackdrop}
+      onclose={onAddLinkClose}
+    >
+      <h2 id="add-link-title-{group.id}">{t("addLinkTo", [group.name])}</h2>
+      <form class="add-link" onsubmit={addLinkFromForm}>
+        <input
+          bind:this={addTitleInput}
+          bind:value={newTitle}
+          placeholder={t("titleLabel")}
+          aria-label={t("linkTitleLabel")}
+          autocomplete="off"
+        >
+        <input
+          bind:value={newHref}
+          placeholder={t("linkAddressPlaceholder")}
+          aria-label={t("linkAddressLabel")}
+          required
+          autocomplete="off"
+        >
+        <button type="submit" aria-label={t("addLinkTo", [group.name])}>{t("add")}</button>
+        <button type="button" aria-label={t("cancelNewLink")} onclick={cancelAddLink}>×</button>
+        {#if addError}
+          <p class="error" role="alert">{addError}</p>
+        {/if}
+      </form>
+      <div class="add-link-import">
+        <p class="import-title">{t("importBookmarks")}</p>
+        <BookmarkImport onimport={actions.importFolders} keepAccess={bookmarkAccess} />
+      </div>
+    </dialog>
+  {/if}
 </section>
 
 <style>
@@ -358,6 +386,12 @@ header {
 .name:hover,
 .name:focus-visible {
   background: var(--overlay);
+}
+
+.name.locked,
+.name.locked:hover {
+  background: transparent;
+  cursor: default;
 }
 
 .count {

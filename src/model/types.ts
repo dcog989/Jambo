@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export const HORIZONTAL_ALIGNMENTS = ["left", "centre", "right"] as const;
 export type HorizontalAlignment = (typeof HORIZONTAL_ALIGNMENTS)[number];
@@ -284,6 +284,10 @@ export interface BedtimeSettings {
 export interface Settings {
   alignment: Alignment;
   sort: SortMode;
+  /** Bookmark folder id mirrored onto the board; empty when live sync is off. */
+  bookmarkFolder: string;
+  /** Name synced groups with just the folder name instead of its bookmark path. */
+  bookmarkElidePaths: boolean;
   showIcons: boolean;
   /** A small icon before each title in the text layout; off whenever `showIcons` is on. */
   showIconPrefix: boolean;
@@ -340,6 +344,12 @@ export interface Group {
   id: string;
   name: string;
   links: Link[];
+  /** Bookmark folder this group mirrors; synced groups are read-only. */
+  bookmarkFolderId?: string;
+}
+
+export function isSyncedGroup(group: Group): boolean {
+  return group.bookmarkFolderId !== undefined;
 }
 
 export interface Board {
@@ -363,6 +373,8 @@ export function defaultSettings(): Settings {
   return {
     alignment: { horizontal: "left", vertical: "top" },
     sort: "manual",
+    bookmarkFolder: "",
+    bookmarkElidePaths: false,
     showIcons: false,
     showIconPrefix: false,
     iconSize: 2,

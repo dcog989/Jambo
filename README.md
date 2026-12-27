@@ -16,7 +16,7 @@ Respects your privacy: all settings stored locally, no cloud storage, no remote 
 
 ### Links and groups
 
-- Add links manually, import from Firefox bookmarks or HTML file.
+- Add links manually, import from Firefox bookmarks or HTML file, or live-sync a bookmark folder and its subfolders.
 - Sort links manually (drag/drop), A–Z, most-used or recently-used.
 - Resize and reorder groups (drag/drop) or keyboard.
 - Display link text, icon+link text, or large icons using favicon or letters.
@@ -80,7 +80,7 @@ Jambo sets the homepage on desktop. If Firefox does not keep it, set it manually
 ## Usage
 
 1. Open a new tab.
-2. Add a link or import bookmark folders on the first-run panel.
+2. Add a link, import bookmark folders, or sync a bookmark folder on the first-run panel.
 3. Use the top-right settings button for layout, backgrounds, clock, weather, quotes, backup and reset.
 
 > [!NOTE]

@@ -46,7 +46,7 @@ settings or browsing history, and none are sent to the developer.
   data is sent.
 - **Search** — the search bar uses Firefox's built-in search API, so the query goes to the search
   engine you selected in Firefox, not to Jambo or the developer.
-- **Bookmarks** — importing bookmarks reads Firefox's local bookmark tree. It is not transmitted.
+- **Bookmarks** — importing or live-syncing bookmarks reads Firefox's local bookmark tree. It is not transmitted.
 
 ## What the extension does not do
 
@@ -61,7 +61,7 @@ settings or browsing history, and none are sent to the developer.
 - `storage` — to save your board and settings locally.
 - `search` — to list Firefox's search engines and run a search with the one you pick.
 - `tabs` — to redirect a blank new tab to Jambo on Firefox for Android.
-- `bookmarks` (optional) — requested only when you import bookmarks.
+- `bookmarks` (optional) — requested when you import or sync a bookmark folder; kept while live sync is on or a saved profile uses it.
 - Host access to `https://*/*` (optional) — requested per feature, from your click, for weather,
   fetched icons and remote wallpapers. It is released when you switch the feature off.
 - File URL access to `file:///*` (optional) — lets local file links open; grant it from the

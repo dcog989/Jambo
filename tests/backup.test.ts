@@ -122,6 +122,29 @@ describe("mergeBoard", () => {
     expect(links).toHaveLength(2);
     expect(new Set(links.map((link) => link.id)).size).toBe(2);
   });
+
+  it("gives a merged group a new id when a synced group holds the old one", () => {
+    const board = parseBoard({
+      groups: [
+        {
+          id: "g1",
+          name: "Synced",
+          bookmarkFolderId: "menu",
+          links: [{ id: "l1", title: "Old", href: "https://old.test/" }],
+        },
+      ],
+    });
+    const incoming = parseBoard({
+      groups: [{ id: "g1", name: "Synced", links: [{ id: "l2", title: "New", href: "https://new.test/" }] }],
+    });
+
+    const result = mergeBoard(board, incoming);
+    const ids = result.board.groups.map((group) => group.id);
+
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(result.board.groups[1]?.bookmarkFolderId).toBeUndefined();
+    expect(result.board.groups[1]?.links[0]?.href).toBe("https://new.test/");
+  });
 });
 
 describe("restorableSettings", () => {
