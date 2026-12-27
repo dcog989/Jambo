@@ -5,9 +5,9 @@ import { columnCount, createColumns, stepColumns } from "./matrix";
 const CELL = 36;
 const FONT_SIZE = 32;
 /** Seconds a trail cell holds its brightness before it starts to fade. */
-const TRAIL_HOLD_SECONDS = 0.5;
+const TRAIL_HOLD_SECONDS = 0.8;
 /** Seconds until a trail cell is removed from the frame. */
-const TRAIL_LIFE_SECONDS = 2.2;
+const TRAIL_LIFE_SECONDS = 3.6;
 /** Farthest columns blur and dim, so the rain gains depth. */
 const MAX_BLUR = 1.2;
 const FAR_ALPHA = 0.5;
