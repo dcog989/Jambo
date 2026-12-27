@@ -1,5 +1,5 @@
 <script lang="ts">
-import { tick } from "svelte";
+import { onDestroy, tick } from "svelte";
 import type { RestoreMode } from "../../backup/backup";
 import { BackupTooLargeError, readJsonFile } from "../../backup/file";
 import { plural, t } from "../../i18n";
@@ -50,6 +50,22 @@ let resetError = $state<string | null>(null);
 let logStatus = $state<string | null>(null);
 let logError = $state<string | null>(null);
 let profileMessage = $state<string | null>(null);
+let savedProfile = $state<ProfileId | null>(null);
+let savedTimer: ReturnType<typeof setTimeout> | undefined;
+
+const SAVED_FEEDBACK_MS = 2000;
+
+onDestroy(() => {
+  if (savedTimer !== undefined) clearTimeout(savedTimer);
+});
+
+function clearSaved() {
+  if (savedTimer !== undefined) {
+    clearTimeout(savedTimer);
+    savedTimer = undefined;
+  }
+  savedProfile = null;
+}
 
 /** Only saved slots get a delete button, so an empty slot leaves no dead control on the page. */
 const savedProfiles = $derived(PROFILE_IDS.filter((id) => profiles[id] !== undefined));
@@ -202,11 +218,18 @@ async function reset() {
 
 async function saveProfile(id: ProfileId) {
   profileMessage = null;
-  if (await onsaveprofile(id)) profileMessage = t("savedProfile", [String(id)]);
+  if (!(await onsaveprofile(id))) return;
+  clearSaved();
+  savedProfile = id;
+  savedTimer = setTimeout(() => {
+    savedTimer = undefined;
+    savedProfile = null;
+  }, SAVED_FEEDBACK_MS);
 }
 
 async function deleteProfile(id: ProfileId) {
   profileMessage = null;
+  clearSaved();
   if (!confirm(t("deleteProfileConfirm", [String(id)]))) return;
   if (await ondeleteprofile(id)) profileMessage = t("deletedProfile", [String(id)]);
 }
@@ -244,25 +267,32 @@ async function deleteProfile(id: ProfileId) {
   <Legend title={t("profiles")} hint={t("profilesHint")} />
   <div class="row profile-save">
     <span>{t("saveCurrentSettingsTo")}</span>
-    <div class="backup-actions">
+    <div class="backup-actions profile-actions">
       {#each PROFILE_IDS as id (id)}
-        <button type="button" onclick={() => saveProfile(id)}>{t("profile", [String(id)])}</button>
+        <button type="button" class={[{ saved: savedProfile === id }]} onclick={() => saveProfile(id)}>
+          {savedProfile === id ? t("saved") : t("profile", [String(id)])}
+        </button>
       {/each}
     </div>
   </div>
   {#if savedProfiles.length > 0}
     <div class="row profile-save">
       <span>{t("deleteSavedProfile")}</span>
-      <div class="backup-actions">
-        {#each savedProfiles as id (id)}
-          <button
-            type="button"
-            class="destructive"
-            aria-label={t("deleteProfile", [String(id)])}
-            onclick={() => deleteProfile(id)}
-          >
-            {t("profile", [String(id)])}
-          </button>
+      <div class="backup-actions profile-actions">
+        {#each PROFILE_IDS as id (id)}
+          {#if profiles[id]}
+            <button
+              type="button"
+              class="destructive delete-profile"
+              aria-label={t("deleteProfile", [String(id)])}
+              title={t("deleteProfile", [String(id)])}
+              onclick={() => deleteProfile(id)}
+            >
+              ×
+            </button>
+          {:else}
+            <span aria-hidden="true"></span>
+          {/if}
         {/each}
       </div>
     </div>
