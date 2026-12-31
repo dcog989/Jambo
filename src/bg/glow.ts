@@ -13,7 +13,10 @@ export const SOFT_GLOW: readonly (readonly [number, number])[] = [
 const sprites = new Map<string, HTMLCanvasElement>();
 
 /** One pre-blurred disc per colour and falloff, so each frame is a single drawImage. */
-export function glowSprite(color: string, stops: readonly (readonly [number, number])[] = SOFT_GLOW): HTMLCanvasElement {
+export function glowSprite(
+  color: string,
+  stops: readonly (readonly [number, number])[] = SOFT_GLOW,
+): HTMLCanvasElement {
   const key = `${color}|${stops.map(([offset, alpha]) => `${offset}:${alpha}`).join(",")}`;
   const cached = sprites.get(key);
   if (cached) return cached;

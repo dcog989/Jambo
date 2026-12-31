@@ -43,8 +43,8 @@ const MAX_SPARK_LIFE = 2.1;
 const MAX_SPARKS_ALIVE = 1600;
 
 export function createRocket(width: number, height: number, random = Math.random): Rocket {
-  const palette =
-    COLORS[Math.floor(random() * COLORS.length)] ?? COLORS[0] ?? { color: "255 120 150", accent: "255 220 170" };
+  const palette = COLORS[Math.floor(random() * COLORS.length)] ??
+    COLORS[0] ?? { color: "255 120 150", accent: "255 220 170" };
   const x = width * (0.15 + random() * 0.7);
   return {
     x,

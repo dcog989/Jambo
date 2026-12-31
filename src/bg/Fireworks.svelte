@@ -1,13 +1,6 @@
 <script lang="ts">
 import { runCanvasEffect } from "./canvas";
-import {
-  createRocket,
-  type Rocket,
-  type Spark,
-  sparkAlpha,
-  stepRockets,
-  stepSparks,
-} from "./fireworks";
+import { createRocket, type Rocket, type Spark, sparkAlpha, stepRockets, stepSparks } from "./fireworks";
 
 const MIN_LAUNCH_GAP = 0.6;
 const LAUNCH_GAP_RANGE = 1.6;
@@ -76,13 +69,7 @@ $effect(() => {
   });
 });
 
-function drawTrail(
-  context: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  trailX: number,
-  trailY: number,
-): void {
+function drawTrail(context: CanvasRenderingContext2D, x: number, y: number, trailX: number, trailY: number): void {
   context.beginPath();
   context.moveTo(x, y);
   context.lineTo(trailX, trailY);

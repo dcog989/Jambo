@@ -1,6 +1,6 @@
 <script lang="ts">
-import { createStars, starCount, type Star, stepStars } from "./starfield";
 import { runCanvasLoop } from "./loop";
+import { createStars, type Star, starCount, stepStars } from "./starfield";
 
 /** Seconds for a star to travel from the far plane to the camera. */
 const CROSSING_SECONDS = 4.5;
@@ -32,7 +32,7 @@ $effect(() => {
       if (!context) return;
 
       // Fade earlier frames instead of clearing, so fast stars leave a trail behind them.
-      const fade = 1 - Math.pow(TRAIL_KEEP, dt * 60);
+      const fade = 1 - TRAIL_KEEP ** (dt * 60);
       context.globalCompositeOperation = "destination-out";
       context.fillStyle = `rgba(0, 0, 0, ${fade})`;
       context.fillRect(0, 0, width, height);

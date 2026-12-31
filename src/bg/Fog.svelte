@@ -66,13 +66,7 @@ $effect(() => {
         const centreY = height - baseHeight / 2;
 
         context.globalAlpha = alpha;
-        context.drawImage(
-          puff.sprite,
-          centreX - drawWidth / 2,
-          centreY - drawHeight / 2,
-          drawWidth,
-          drawHeight,
-        );
+        context.drawImage(puff.sprite, centreX - drawWidth / 2, centreY - drawHeight / 2, drawWidth, drawHeight);
       }
     },
   });

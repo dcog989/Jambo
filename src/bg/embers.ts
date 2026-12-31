@@ -46,13 +46,7 @@ export function createEmbers(count: number, width: number, height: number, rando
   return Array.from({ length: count }, () => createEmber(width, height, random));
 }
 
-export function stepEmbers(
-  embers: Ember[],
-  dt: number,
-  width: number,
-  height: number,
-  random = Math.random,
-): void {
+export function stepEmbers(embers: Ember[], dt: number, width: number, height: number, random = Math.random): void {
   for (const ember of embers) {
     ember.age += dt;
     if (ember.age >= ember.life) {
