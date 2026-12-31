@@ -302,17 +302,17 @@ describe("mergeImports", () => {
 });
 
 describe("syncBoard", () => {
-  it("mirrors a folder and its subfolders as locked groups", () => {
+  it("mirrors a folder and its subfolders as locked groups, replacing manual groups", () => {
     const board = parseBoard({
       groups: [{ id: "manual", name: "Manual", links: [{ title: "M", href: "https://m.test/" }] }],
     });
     const synced = syncBoard(board, tree, "menu");
 
-    expect(synced?.groups.map((group) => group.name)).toEqual(["Manual", "Bookmarks Menu", "Bookmarks Menu / Dev"]);
-    expect(synced?.groups[1]?.bookmarkFolderId).toBe("menu");
-    expect(synced?.groups[2]?.bookmarkFolderId).toBe("dev");
-    expect(synced?.groups[1]?.links.map((link) => link.href)).toEqual(["https://a.test/"]);
-    expect(synced?.groups[2]?.links.map((link) => link.href)).toEqual(["https://b.test/"]);
+    expect(synced?.groups.map((group) => group.name)).toEqual(["Bookmarks Menu", "Bookmarks Menu / Dev"]);
+    expect(synced?.groups[0]?.bookmarkFolderId).toBe("menu");
+    expect(synced?.groups[1]?.bookmarkFolderId).toBe("dev");
+    expect(synced?.groups[0]?.links.map((link) => link.href)).toEqual(["https://a.test/"]);
+    expect(synced?.groups[1]?.links.map((link) => link.href)).toEqual(["https://b.test/"]);
   });
 
   it("reuses synced group and link ids across refreshes", () => {

@@ -137,9 +137,9 @@ export function detachSyncedGroups(board: Board): Board {
 }
 
 /**
- * Rebuilds the mirrored groups from the bookmark folder tree. Existing synced
- * group and link ids are reused by folder id and URL so visits and icons survive;
- * manual groups stay in order around the synced block.
+ * Rebuilds the mirrored groups from the bookmark folder tree, replacing any
+ * manual groups so the board mirrors only the bound folder. Existing synced
+ * group and link ids are reused by folder id and URL so visits and icons survive.
  */
 export function syncBoard(board: Board, tree: BookmarkNode[], rootId: string, elidePaths = false): Board | null {
   const folders = collectSyncFolders(tree, rootId);
@@ -194,13 +194,7 @@ export function syncBoard(board: Board, tree: BookmarkNode[], rootId: string, el
     linkCount += links.length;
   }
 
-  const firstSynced = board.groups.findIndex(isSyncedGroup);
-  const manual = board.groups.filter((group) => !isSyncedGroup(group));
-  const before =
-    firstSynced === -1
-      ? manual.length
-      : board.groups.slice(0, firstSynced).filter((group) => !isSyncedGroup(group)).length;
-  return { groups: [...manual.slice(0, before), ...synced, ...manual.slice(before)] };
+  return { groups: synced };
 }
 
 /** Additive merge: duplicates by normalised URL are skipped, group names are reused. */
