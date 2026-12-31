@@ -368,9 +368,14 @@ describe("formatWeekday", () => {
     expect(formatWeekday("2026-12-06", "en-GB")).toBe("Sun");
   });
 
-  it("labels today as Today", () => {
+  it("labels today and tomorrow as Today and Tomorrow", () => {
     expect(formatWeekday("2026-12-06", "en-GB", new Date(2026, 11, 6, 12))).toBe("Today");
-    expect(formatWeekday("2026-12-07", "en-GB", new Date(2026, 11, 6, 12))).toBe("Mon");
+    expect(formatWeekday("2026-12-07", "en-GB", new Date(2026, 11, 6, 12))).toBe("Tomorrow");
+    expect(formatWeekday("2026-12-08", "en-GB", new Date(2026, 11, 6, 12))).toBe("Tue");
+  });
+
+  it("handles month and year rollover for tomorrow", () => {
+    expect(formatWeekday("2027-01-01", "en-GB", new Date(2026, 11, 31, 12))).toBe("Tomorrow");
   });
 
   it("returns the raw value when the date is malformed", () => {

@@ -361,11 +361,14 @@ function parseWallClock(value: string | undefined): Date | undefined {
   );
 }
 
-/** Short weekday for an outlook date, in the location's calendar; today's date reads as "Today". */
+/** Short weekday for an outlook date, in the location's calendar; today and tomorrow read as "Today" and "Tomorrow". */
 export function formatWeekday(date: string, locale = uiLocale(), today = new Date()): string {
   const parsed = new Date(`${date}T00:00:00Z`);
   if (Number.isNaN(parsed.getTime())) return date;
   if (date === localCalendarDate(today)) return t("today");
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
+  if (date === localCalendarDate(tomorrow)) return t("tomorrow");
   return new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(parsed);
 }
 

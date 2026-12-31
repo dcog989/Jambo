@@ -323,6 +323,7 @@
   "windAuto": { "message": "Follow temperature" },
   "outlookDays": { "message": "Outlook days" },
   "today": { "message": "Today" },
+  "tomorrow": { "message": "Tomorrow" },
   "weatherExtras": { "message": "UV, rain, and gusts" },
   "hourlyForecast": { "message": "Hourly forecast" },
   "airQuality": { "message": "Air quality" },
