@@ -10,8 +10,9 @@ describe("bubbles", () => {
       expect(bubble.top).toBe(50);
       expect(bubble.size).toBeGreaterThanOrEqual(8);
       expect(bubble.size).toBeLessThanOrEqual(48);
-      expect(bubble.duration).toBe(33);
-      expect(bubble.delay).toBe(-16.5);
+      // At random 0.5 the bubble pops, so its rise is 67.5 of the full 115 and its duration shortens.
+      expect(bubble.duration).toBeCloseTo((33 * 67.5) / 115);
+      expect(bubble.delay).toBe(-bubble.duration / 2);
       expect(bubble.drift).toBe(19);
       expect(bubble.opacity).toBe(0.65);
     }
