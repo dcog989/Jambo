@@ -136,7 +136,7 @@ async function stop() {
 </script>
 
 <div class="bookmark-sync">
-  <div class="synced-folder">
+  <div class="synced-folder row">
     <label for="synced-folder-path">{t("syncedBookmarkFolder")}</label>
     <div class="synced-control">
       <div class="picker">
@@ -217,15 +217,15 @@ async function stop() {
 }
 
 .synced-folder {
-  display: grid;
-  gap: 0.25rem;
   margin: 0;
 }
 
 .synced-control {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
 }
 
 .picker {
