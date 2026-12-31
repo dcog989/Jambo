@@ -161,7 +161,7 @@ function onTabKeydown(event: KeyboardEvent) {
           <img src="./icons/icon.svg" alt="" width="24" height="24">
           <h2 id="settings-title">{t("settings")}</h2>
         </div>
-        <button type="button" class="icon-button" aria-label={t("closeSettings")} onclick={close}>×</button>
+        <button type="button" class="icon-button large" aria-label={t("closeSettings")} onclick={close}>×</button>
       </header>
 
       <div class="tabs" role="tablist" aria-label={t("settings")}>
@@ -359,15 +359,6 @@ header .title {
 header img {
   width: 1.5rem;
   height: 1.5rem;
-}
-
-header button {
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-  font-size: 1.25em;
 }
 
 .tabs {

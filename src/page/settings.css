@@ -78,7 +78,7 @@
 .panel .delete-profile:not(:disabled) {
   border-color: var(--border-contrast-solid);
   background-color: var(--danger-surface);
-  color: #ffffff;
+  color: var(--danger-text);
 }
 
 .panel .delete-profile:not(:disabled):hover {
@@ -99,53 +99,15 @@
   border-bottom-right-radius: 0;
 }
 
-.panel .field-clear,
-.bookmark-sync .field-clear {
-  flex: none;
-  width: 2rem;
-  min-width: 0;
-  margin-left: -1px;
-  padding: 0;
-  border-color: var(--control-border);
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-  font-size: 1rem;
-  line-height: 1;
-}
-
-.panel .field-clear:not(:disabled),
-.bookmark-sync .field-clear:not(:disabled) {
-  border-color: var(--border-contrast-solid);
-  background-color: var(--danger-surface);
-  color: #ffffff;
-}
-
-.panel .field-clear:not(:disabled):hover,
-.bookmark-sync .field-clear:not(:disabled):hover {
-  background-color: var(--danger-surface-hover);
-}
-
 .panel .file-action {
   min-width: var(--button-min-width);
-}
-
-/* White on #b91c1c is APCA Lc 85, well above the 60 needed at this size. */
-.panel .destructive {
-  border-color: var(--danger-surface);
-  background: var(--danger-surface);
-  color: #ffffff;
-}
-
-.panel .destructive:hover:not(:disabled) {
-  border-color: var(--danger-surface-hover);
-  background: var(--danger-surface-hover);
 }
 
 /* White on #166534 clears the text target like the destructive pair. */
 .panel .saved {
   border-color: var(--success-surface);
   background: var(--success-surface);
-  color: #ffffff;
+  color: var(--success-text);
 }
 
 .panel .saved:hover:not(:disabled) {

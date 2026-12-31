@@ -252,7 +252,7 @@ function markUsed(event: MouseEvent) {
           </div>
         {/if}
         <div class="edit-actions">
-          <button type="button" class="delete" onclick={confirmRemove}>{t("delete")}</button>
+          <button type="button" class="destructive delete" onclick={confirmRemove}>{t("delete")}</button>
           <button type="submit">{t("save")}</button>
           <button type="button" onclick={cancelEdit}>{t("cancel")}</button>
         </div>

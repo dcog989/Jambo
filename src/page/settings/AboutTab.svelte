@@ -13,8 +13,8 @@ const year = new Date().getFullYear();
   <p class="tagline">{t("aboutTagline")}</p>
   <p class="version">{t("aboutVersion", [manifest.version])}</p>
   <div class="links">
-    <a href={REPOSITORY} target="_blank" rel="noreferrer">{t("github")}</a>
-    <a href={ISSUES} target="_blank" rel="noreferrer">{t("reportIssue")}</a>
+    <a class="link-button" href={REPOSITORY} target="_blank" rel="noreferrer">{t("github")}</a>
+    <a class="link-button" href={ISSUES} target="_blank" rel="noreferrer">{t("reportIssue")}</a>
   </div>
   <p class="copyright">© {year} dcog989 . GNU GPL v3</p>
 </div>
@@ -63,29 +63,7 @@ h3 {
   margin-top: 0.75rem;
 }
 
-.links a {
-  padding: 0.35rem 0.75rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-small);
-  background: var(--control-surface);
-  text-decoration: none;
-  transition:
-    background-color var(--hover-duration) ease,
-    border-color var(--hover-duration) ease;
-}
-
-.links a:hover {
-  border-color: var(--control-border-hover);
-  background: var(--surface-active);
-}
-
 .copyright {
   margin-top: 0.75rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .links a {
-    transition: none;
-  }
 }
 </style>

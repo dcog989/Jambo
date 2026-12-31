@@ -436,8 +436,8 @@ onMount(() => session.start());
 }
 
 .errors {
-  background: #7f1d1d;
-  color: #ffffff;
+  background: var(--danger-surface-deep);
+  color: var(--danger-text);
 }
 
 .notice {
@@ -477,11 +477,6 @@ onMount(() => session.start());
 .access-dialog {
   box-sizing: border-box;
   width: min(28rem, calc(100vw - 4rem));
-}
-
-.access-dialog[open] {
-  display: grid;
-  gap: 0.75rem;
 }
 
 .access-dialog p {

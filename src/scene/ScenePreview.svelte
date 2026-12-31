@@ -73,7 +73,7 @@ function clockLabel(minutes: number): string {
   padding: 0.4rem 0.6rem;
   border-radius: var(--radius-medium);
   background: rgb(0 0 0 / 0.65);
-  color: #f2f2f2;
+  color: var(--text);
   font-size: 0.75rem;
   opacity: 0.55;
   transition: opacity var(--hover-duration) ease;

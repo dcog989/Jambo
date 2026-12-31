@@ -7,8 +7,11 @@
   --danger: #fca5a5;
   --danger-surface: #b91c1c;
   --danger-surface-hover: #991b1b;
+  --danger-surface-deep: #7f1d1d;
+  --danger-text: #ffffff;
   --success-surface: #166534;
   --success-surface-hover: #14532d;
+  --success-text: #ffffff;
   --surface: rgb(24, 24, 24);
   --surface-raised: #1a1a1a;
   --surface-active: rgb(40, 40, 40);
@@ -78,7 +81,7 @@ textarea {
   color: inherit;
 }
 
-:where(button, .file-action) {
+:where(button, .file-action, .link-button) {
   appearance: none;
   padding: 0.35rem 0.75rem;
   border: 1px solid var(--border-strong);
@@ -91,13 +94,17 @@ textarea {
     border-color var(--hover-duration) ease;
 }
 
-:where(button:hover:not(:disabled), .file-action:hover) {
+:where(button:hover:not(:disabled), .file-action:hover, .link-button:hover) {
   border-color: var(--control-border-hover);
   background: var(--surface-active);
 }
 
-:where(button:active:not(:disabled), .file-action:active) {
+:where(button:active:not(:disabled), .file-action:active, .link-button:active) {
   background: var(--overlay-active);
+}
+
+.link-button {
+  text-decoration: none;
 }
 
 :where(button:disabled) {
@@ -121,6 +128,50 @@ textarea {
 .icon-button:hover,
 .icon-button:focus-visible {
   background: var(--overlay-hover);
+}
+
+/* Larger glyph control for dialog headers. */
+.icon-button.large {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  font-size: 1.25em;
+}
+
+/* Clear affordance joined to the right edge of a field. */
+.field-clear {
+  flex: none;
+  width: 2rem;
+  min-width: 0;
+  margin-left: -1px;
+  padding: 0;
+  border-color: var(--control-border);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.field-clear:not(:disabled) {
+  border-color: var(--border-contrast-solid);
+  background-color: var(--danger-surface);
+  color: var(--danger-text);
+}
+
+.field-clear:not(:disabled):hover {
+  background-color: var(--danger-surface-hover);
+}
+
+/* White on #b91c1c is APCA Lc 85, well above the 60 needed at this size. */
+.destructive {
+  border-color: var(--danger-surface);
+  background: var(--danger-surface);
+  color: var(--danger-text);
+}
+
+.destructive:hover:not(:disabled) {
+  border-color: var(--danger-surface-hover);
+  background: var(--danger-surface-hover);
 }
 
 /* Full-viewport decoration behind the page: wallpaper, diorama and ambient effects. */
@@ -287,6 +338,11 @@ dialog {
   font-size: var(--font-ui);
 }
 
+dialog[open] {
+  display: grid;
+  gap: 0.75rem;
+}
+
 dialog::backdrop {
   background: rgba(0, 0, 0, 0.6);
   backdrop-filter: blur(8px);
@@ -396,6 +452,7 @@ dialog h2 {
 
   button,
   .file-action,
+  .link-button,
   .widget {
     transition: none;
   }

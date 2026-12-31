@@ -278,7 +278,7 @@ async function stop() {
     </div>
   </div>
 
-  <label class="option">
+  <label class="check">
     <input
       type="checkbox"
       checked={elidePaths}
@@ -337,7 +337,7 @@ async function stop() {
   overflow-y: auto;
   padding: 0.25rem;
   border: 1px solid var(--border);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-small);
   background: var(--surface);
 }
 
@@ -357,11 +357,5 @@ async function stop() {
 
 .count {
   color: var(--text-muted);
-}
-
-.option {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
 }
 </style>

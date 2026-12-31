@@ -366,9 +366,4 @@ async function deleteProfile(id: ProfileId) {
   box-sizing: border-box;
   width: min(30rem, calc(100vw - 4rem));
 }
-
-.confirm[open] {
-  display: grid;
-  gap: 0.75rem;
-}
 </style>
