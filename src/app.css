@@ -38,7 +38,7 @@
   --bedtime-icon-saturation: 0.15;
   /* Page edge; the corner blocks and the settings panel all inset from it. */
   --page-inset: 2rem;
-  --gear-inset: 1rem;
+  --gear-inset: var(--page-inset);
   --gear-size: 2.5rem;
   /* Gap between the saved-profile buttons stacked under the gear. */
   --profile-gap: 0.35rem;
@@ -153,8 +153,8 @@ textarea {
 /* Clock and weather share one box, reveal and hover zoom; each sets --reveal and --widget-size. */
 .widget {
   box-sizing: border-box;
-  /* rem, not em: the outer padding must stay on the page inset when the widget is magnified. */
-  padding: 0.75rem 0.75rem 0;
+  /* No side padding so the widget text meets the page inset like the quote panel. */
+  padding: 0.75rem 0 0;
   border-radius: 0.75em;
   font-size: calc(1rem * var(--widget-size, 1));
   text-align: right;

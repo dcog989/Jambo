@@ -2,8 +2,8 @@ import type { WidgetCorner } from "../contrast/sample";
 import type { Alignment } from "../model/types";
 
 const GAP = "var(--page-inset)";
-/** Clears the settings button and the add-group button where they share an edge. */
-const CLEARANCE = "4.5rem";
+/** Clears the settings button and every saved-profile button stacked under it. */
+const CLEARANCE = "calc(var(--page-inset) + var(--gear-size) + 1rem)";
 /** One saved-profile button plus the gap under it, as stacked below the gear. */
 const PROFILE_STEP = "(var(--gear-size) + var(--profile-gap))";
 
@@ -34,8 +34,8 @@ const SEARCH_TOP = box("search", { top: GAP, left: "50%", shift: "translateX(-50
 const SEARCH_RIGHT = box("search", { top: "50%", right: GAP, shift: "translateY(-50%)" });
 const SEARCH_LEFT = box("search", { top: "50%", left: GAP, shift: "translateY(-50%)" });
 
-const quoteBottomLeft = (left: string) => box("quote", { bottom: GAP, left, origin: "left bottom" });
 const quoteTopRight = (top: string) => box("quote", { top, right: GAP, origin: "right top" });
+const QUOTE_BOTTOM_LEFT = box("quote", { bottom: GAP, left: GAP, origin: "left bottom" });
 const QUOTE_TOP_LEFT = box("quote", { top: GAP, left: GAP, origin: "left top" });
 
 /** Top offset that clears the gear and every saved-profile button stacked under it. */
@@ -67,12 +67,9 @@ export function layoutVars(alignment: Alignment, profileCount = 0): string {
   const { horizontal, vertical } = alignment;
   const top = clearance(profileCount);
   const widgets = widgetsBox(widgetCorner(alignment), top);
-  if (vertical === "top") {
-    // A centred board leaves the add-group button in the bottom-left corner.
-    return quoteBottomLeft(horizontal === "centre" ? CLEARANCE : GAP) + widgets + SEARCH_BOTTOM;
-  }
+  if (vertical === "top") return QUOTE_BOTTOM_LEFT + widgets + SEARCH_BOTTOM;
   if (vertical === "bottom") return QUOTE_TOP_LEFT + widgets + SEARCH_TOP;
   if (horizontal === "left") return quoteTopRight(top) + widgets + SEARCH_RIGHT;
   if (horizontal === "right") return QUOTE_TOP_LEFT + widgets + SEARCH_LEFT;
-  return quoteBottomLeft(CLEARANCE) + widgets + SEARCH_BOTTOM;
+  return QUOTE_BOTTOM_LEFT + widgets + SEARCH_BOTTOM;
 }
