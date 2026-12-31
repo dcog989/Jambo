@@ -3,6 +3,33 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.18.0 - 2026-12-31
+#### Features
+- (**board**) cap icon group width by its link count - (0ec74e5) - dcog989
+- (**effects**) add bubbles, embers, fireworks, fog, leaves, starfield - (c0b3928) - dcog989
+- (**links**) add show link count setting - (a9d6f2e) - dcog989
+- (**rain**) widen opacity spread and add bright glints - (ac37b3d) - dcog989
+- (**settings**) add inline clear buttons to fields - (f298dcd) - dcog989
+- (**settings**) merge profile delete into save buttons - (53f8911) - dcog989
+- (**settings**) place synced folder input beside its label - (2fdf8f3) - dcog989
+- (**sync**) make bookmark folder sync replace manual groups - (924c5c1) - dcog989
+#### Bug Fixes
+- (**board**) hide new group button when bookmark sync is active - (638a33d) - dcog989
+- (**fog**) type sprite pixels as ArrayBuffer-backed - (846125c) - dcog989
+- (**settings**) give synced folder input combobox role - (df69f54) - dcog989
+- (**weather**) label tomorrow's forecast entry as Tomorrow - (8094ec9) - dcog989
+- correct v0.18.0 sync, weather and fog issues - (c0261f0) - dcog989
+#### Tests
+- (**bubbles**) account for popped duration in factory test - (7d6337b) - dcog989
+#### Refactoring
+- (**settings**) replace bookmark sync buttons with path input and clear button - (a67bd3d) - dcog989
+#### Miscellaneous Chores
+- (**bg**) format effect sources - (99a46eb) - dcog989
+- (**deps**) bump taiki-e/install-action from 2.91.3 to 2.91.8 - (4c695b9) - dependabot[bot]
+- updates - (f3a219f) - dcog989
+
+- - -
+
 ## v0.17.0 - 2026-12-27
 #### Features
 - (**bookmarks**) live-sync a locked bookmark folder tree - (4bb8427) - dcog989
