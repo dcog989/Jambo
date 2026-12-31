@@ -19,7 +19,7 @@ export function createFogPixels(
   width = FOG_SPRITE_WIDTH,
   height = FOG_SPRITE_HEIGHT,
   random = Math.random,
-): Uint8ClampedArray {
+): Uint8ClampedArray<ArrayBuffer> {
   const pixels = new Uint8ClampedArray(width * height * 4);
   const octaves: { cellsX: number; cellsY: number; lattice: number[]; amplitude: number }[] = [];
   let amplitude = 1;
@@ -55,11 +55,7 @@ export function createFogPixels(
   return pixels;
 }
 
-function samplePeriodic(
-  octave: { cellsX: number; cellsY: number; lattice: number[] },
-  u: number,
-  v: number,
-): number {
+function samplePeriodic(octave: { cellsX: number; cellsY: number; lattice: number[] }, u: number, v: number): number {
   const fx = u * octave.cellsX;
   const fy = v * octave.cellsY;
   const x0 = Math.floor(fx);
@@ -84,7 +80,7 @@ function smoothstep(t: number): number {
 
 /** Builds a canvas from the fog pixels, ready to be drawn as a cloud puff. */
 export function createFogCanvas(
-  pixels: Uint8ClampedArray,
+  pixels: Uint8ClampedArray<ArrayBuffer>,
   width = FOG_SPRITE_WIDTH,
   height = FOG_SPRITE_HEIGHT,
 ): HTMLCanvasElement {
