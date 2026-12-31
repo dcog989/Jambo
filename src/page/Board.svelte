@@ -52,7 +52,7 @@ const view = $derived<LinkView>({
   sort: settings.sort,
   iconSource: settings.iconSource,
   iconSize: settings.iconSize,
-  maxIconColumns: settings.iconColumns,
+  iconColumns: settings.iconColumns,
 });
 
 const actions: BoardActions = {
@@ -294,10 +294,11 @@ $effect(() => {
   gap: 2rem;
 }
 
-/* Icon cards size themselves to their icons, so a grid would leave their tracks empty. */
+/* Icon cards size themselves to their icon slots and keep their content height. */
 .board.icons {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
 }
 
 @media (max-width: 720px) {

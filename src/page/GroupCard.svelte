@@ -35,8 +35,9 @@ let addError = $state<string | null>(null);
 let nameButton: HTMLButtonElement | undefined = $state();
 
 const links = $derived(visibleLinks(group, view.sort, usage));
+/** Short groups shrink to the slots they have; longer groups wrap at the column cap. */
 const iconColumns = $derived(
-  Math.min(view.maxIconColumns, Math.max(1, Math.ceil(Math.sqrt(links.length + (view.showIcons ? 1 : 0))))),
+  Math.min(view.iconColumns, Math.max(1, links.length + (view.showIcons && !locked ? 1 : 0))),
 );
 
 function startRename() {
@@ -331,7 +332,7 @@ function confirmRemove() {
   border-radius: var(--radius-large);
 }
 
-/* Icon view has no titles to widen a card, so each card fits its icon block. */
+/* Icon view sizes each card to the slots its links fill, capped by the column setting. */
 .group.icons {
   --icon-gap: 0.375rem;
   --card-min: 8.5rem;

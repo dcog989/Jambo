@@ -109,7 +109,7 @@
   "accentColour": { "message": "Accent colour" },
   "iconSource": { "message": "Icon source" },
   "iconSize": { "message": "Icon size" },
-  "maxIconColumns": { "message": "Max columns" },
+  "maxIconColumns": { "message": "Columns" },
   "maxGroupWidth": { "message": "Max width" },
   "monogram": { "message": "Monogram" },
   "remote": { "message": "Remote" },

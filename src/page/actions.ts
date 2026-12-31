@@ -10,7 +10,7 @@ export interface LinkView {
   sort: SortMode;
   iconSource: IconSource;
   iconSize: number;
-  maxIconColumns: number;
+  iconColumns: number;
 }
 
 /** Board operations every card can call; the board owns the handlers and the drag state. */
