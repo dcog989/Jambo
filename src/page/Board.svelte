@@ -242,18 +242,20 @@ $effect(() => {
   {#each board.groups as group (group.id)}
     <GroupCard {group} groups={board.groups} {view} {actions} {bookmarkAccess} />
   {/each}
-  <div class="new-group reveal">
-    <button
-      class="add-group-toggle"
-      type="button"
-      style="anchor-name: --add-group;"
-      aria-label={t("newGroup")}
-      title={t("newGroup")}
-      onclick={startAddGroup}
-    >
-      +
-    </button>
-  </div>
+  {#if !settings.bookmarkFolder}
+    <div class="new-group reveal">
+      <button
+        class="add-group-toggle"
+        type="button"
+        style="anchor-name: --add-group;"
+        aria-label={t("newGroup")}
+        title={t("newGroup")}
+        onclick={startAddGroup}
+      >
+        +
+      </button>
+    </div>
+  {/if}
 
   <dialog
     class="form-dialog"
