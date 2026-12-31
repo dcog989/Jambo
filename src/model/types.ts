@@ -43,7 +43,20 @@ export type ClockSeconds = (typeof CLOCK_SECONDS)[number];
 export const SORT_MODES = ["manual", "alpha", "most", "recent"] as const;
 export type SortMode = (typeof SORT_MODES)[number];
 
-export const EFFECTS = ["dust", "matrix", "none", "rain", "snow", "spotlights"] as const;
+export const EFFECTS = [
+  "bubbles",
+  "dust",
+  "embers",
+  "fireworks",
+  "fog",
+  "leaves",
+  "matrix",
+  "none",
+  "rain",
+  "snow",
+  "spotlights",
+  "starfield",
+] as const;
 export type Effect = (typeof EFFECTS)[number];
 
 export const QUOTE_SOURCES = [

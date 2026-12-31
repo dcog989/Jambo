@@ -184,11 +184,17 @@ describe("parseSettings", () => {
   });
 
   it("keeps an ambient effect it knows", () => {
+    expect(parseSettings({ effect: "bubbles" }).effect).toBe("bubbles");
     expect(parseSettings({ effect: "dust" }).effect).toBe("dust");
+    expect(parseSettings({ effect: "embers" }).effect).toBe("embers");
+    expect(parseSettings({ effect: "fireworks" }).effect).toBe("fireworks");
+    expect(parseSettings({ effect: "fog" }).effect).toBe("fog");
+    expect(parseSettings({ effect: "leaves" }).effect).toBe("leaves");
     expect(parseSettings({ effect: "spotlights" }).effect).toBe("spotlights");
     expect(parseSettings({ effect: "matrix" }).effect).toBe("matrix");
     expect(parseSettings({ effect: "rain" }).effect).toBe("rain");
     expect(parseSettings({ effect: "snow" }).effect).toBe("snow");
+    expect(parseSettings({ effect: "starfield" }).effect).toBe("starfield");
   });
 
   it("keeps a valid accent colour and falls back otherwise", () => {
