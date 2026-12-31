@@ -224,6 +224,14 @@ function revealSteps(value: number): number[] {
       {/each}
     </span>
   </div>
+  <label class="row">
+    <span>{t("linkCount")}</span>
+    <input
+      type="checkbox"
+      checked={settings.showLinkCount}
+      onchange={(event) => onchange({ ...settings, showLinkCount: (event.currentTarget as HTMLInputElement).checked })}
+    >
+  </label>
   <label class={["row", { disabled: settings.showIcons }]}>
     <span>{t("maxGroupWidth")}</span>
     <input

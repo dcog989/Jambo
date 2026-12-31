@@ -104,6 +104,7 @@ export function parseSettings(raw: unknown): Settings {
     bookmarkFolder: bookmarkFolderId(raw.bookmarkFolder) ?? "",
     bookmarkElidePaths: raw.bookmarkElidePaths === true,
     showIcons: raw.showIcons === true,
+    showLinkCount: raw.showLinkCount !== false,
     // The icon grid owns the whole icon, so a stored prefix only applies to the text layout.
     showIconPrefix: raw.showIcons !== true && raw.showIconPrefix === true,
     iconSize: clamp(raw.iconSize, ICON_SIZE_MIN, ICON_SIZE_MAX, defaults.iconSize),

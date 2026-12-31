@@ -289,6 +289,8 @@ export interface Settings {
   /** Name synced groups with just the folder name instead of its bookmark path. */
   bookmarkElidePaths: boolean;
   showIcons: boolean;
+  /** Show each group's link count in its card header. */
+  showLinkCount: boolean;
   /** A small icon before each title in the text layout; off whenever `showIcons` is on. */
   showIconPrefix: boolean;
   iconSize: number;
@@ -376,6 +378,7 @@ export function defaultSettings(): Settings {
     bookmarkFolder: "",
     bookmarkElidePaths: false,
     showIcons: false,
+    showLinkCount: true,
     showIconPrefix: false,
     iconSize: 2,
     iconColumns: 4,

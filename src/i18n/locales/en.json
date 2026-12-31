@@ -93,6 +93,7 @@
   "cache": { "message": "Cache" },
   "cacheHint": { "message": "Cached site icons; clearing fetches them again." },
   "linkFormat": { "message": "Link format" },
+  "linkCount": { "message": "Show link count" },
   "text": { "message": "Text" },
   "iconText": { "message": "Icon + text" },
   "visuals": { "message": "Visuals" },

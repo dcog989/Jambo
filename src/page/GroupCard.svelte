@@ -221,7 +221,9 @@ function confirmRemove() {
         {group.name}
       </button>
     {/if}
-    <span class="count" title={t("numberOfLinks")}>{group.links.length}</span>
+    {#if view.showLinkCount}
+      <span class="count" title={t("numberOfLinks")}>{group.links.length}</span>
+    {/if}
     {#if !locked}
       <div class="menu">
         <button
