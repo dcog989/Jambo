@@ -180,18 +180,16 @@ async function stop() {
           </div>
         {/if}
       </div>
-      {#if folder}
-        <button
-          type="button"
-          class="destructive clear-folder"
-          onclick={stop}
-          disabled={loading}
-          aria-label={t("stopBookmarkSync")}
-          title={t("stopBookmarkSync")}
-        >
-          ×
-        </button>
-      {/if}
+      <button
+        type="button"
+        class="field-clear"
+        onclick={stop}
+        disabled={loading || !folder}
+        aria-label={t("stopBookmarkSync")}
+        title={t("stopBookmarkSync")}
+      >
+        ×
+      </button>
     </div>
   </div>
 
@@ -222,8 +220,7 @@ async function stop() {
 .synced-control {
   display: flex;
   flex: 1;
-  align-items: center;
-  gap: 0.5rem;
+  align-items: stretch;
   min-width: 0;
 }
 
@@ -236,18 +233,8 @@ async function stop() {
 .path-input {
   width: 100%;
   cursor: pointer;
-}
-
-.bookmark-sync .clear-folder {
-  justify-self: center;
-  flex: none;
-  width: 2rem;
-  height: 2rem;
-  min-width: 0;
-  padding: 0;
-  border-radius: 50%;
-  font-size: 1rem;
-  line-height: 1;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
 }
 
 .folders {

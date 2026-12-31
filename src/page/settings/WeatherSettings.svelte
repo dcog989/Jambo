@@ -1,4 +1,5 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import { t } from "../../i18n";
 import {
   OUTLOOK_DAYS_MAX,
@@ -115,11 +116,14 @@ function setOutlookDays(event: Event) {
 /** Saves the value a slider moved to on release; dragging only updates the preview. */
 const commit = () => commitChange(settings, onchange);
 
+let weatherLinkText = $state(untrack(() => settings.weather.link ?? ""));
+
 function setWeatherLink(event: Event) {
   const input = event.currentTarget as HTMLInputElement;
   weatherError = null;
   const raw = input.value.trim();
   if (!raw) {
+    weatherLinkText = "";
     setWeather({ link: undefined });
     return;
   }
@@ -127,26 +131,42 @@ function setWeatherLink(event: Event) {
   const link = httpsUrl(raw);
   if (!link) {
     weatherError = t("notHttpsUrl", [raw]);
-    // The stored link did not change, so Svelte leaves the invalid text in the field.
-    input.value = settings.weather.link ?? "";
+    weatherLinkText = settings.weather.link ?? "";
     return;
   }
-  input.value = link;
+  weatherLinkText = link;
   setWeather({ link });
+}
+
+function clearWeatherLink() {
+  weatherError = null;
+  weatherLinkText = "";
+  setWeather({ link: undefined });
 }
 </script>
 
 <fieldset>
   <Legend title={t("weather")} hint={t("weatherHint")} />
   <form class="search" onsubmit={submitCity}>
-    <input
-      bind:value={city}
-      placeholder={settings.weather.place ?? t("city")}
-      aria-label={t("cityForWeather")}
-      autocomplete="off"
-    >
+    <div class="field-group">
+      <input
+        bind:value={city}
+        placeholder={settings.weather.place ?? t("city")}
+        aria-label={t("cityForWeather")}
+        autocomplete="off"
+      >
+      <button
+        type="button"
+        class="field-clear"
+        onclick={clearWeather}
+        disabled={!city && !settings.weather.place}
+        aria-label={t("clearWeather")}
+        title={t("clearWeather")}
+      >
+        ×
+      </button>
+    </div>
     <button type="submit" disabled={searching}>{t("search")}</button>
-    <button type="button" onclick={clearWeather}>{t("clearWeather")}</button>
   </form>
   <div class="rows">
     <label class="row">
@@ -254,16 +274,29 @@ function setWeatherLink(event: Event) {
     >
     <output for="weather-outlook">{settings.weather.outlookDays || t("none")}</output>
   </label>
-  <label class="row">
-    <span>{t("weatherLink")}</span>
-    <input
-      type="url"
-      inputmode="url"
-      placeholder="https://…"
-      value={settings.weather.link ?? ""}
-      onchange={setWeatherLink}
-    >
-  </label>
+  <div class="row">
+    <label for="weather-link">{t("weatherLink")}</label>
+    <div class="field-group">
+      <input
+        id="weather-link"
+        type="url"
+        inputmode="url"
+        placeholder="https://…"
+        bind:value={weatherLinkText}
+        onchange={setWeatherLink}
+      >
+      <button
+        type="button"
+        class="field-clear"
+        onclick={clearWeatherLink}
+        disabled={!weatherLinkText.trim()}
+        aria-label={t("clearWeatherLink")}
+        title={t("clearWeatherLink")}
+      >
+        ×
+      </button>
+    </div>
+  </div>
   <label class="row">
     <span>{t("size")}</span>
     <input

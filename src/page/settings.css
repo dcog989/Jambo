@@ -85,6 +85,43 @@
   background-color: var(--danger-surface-hover);
 }
 
+.panel .field-group {
+  display: flex;
+  flex: 1;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.panel .field-group > input {
+  flex: 1;
+  min-width: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.panel .field-clear {
+  flex: none;
+  width: 2rem;
+  min-width: 0;
+  margin-left: -1px;
+  padding: 0;
+  border-color: var(--control-border);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.panel .field-clear:not(:disabled) {
+  border-color: var(--border-contrast-solid);
+  background-color: var(--danger-surface);
+  color: #ffffff;
+}
+
+.panel .field-clear:not(:disabled):hover {
+  background-color: var(--danger-surface-hover);
+}
+
 .panel .file-action {
   min-width: var(--button-min-width);
 }

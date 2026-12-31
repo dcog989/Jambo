@@ -125,13 +125,21 @@ function onZoneChange() {
   if (zone !== settings.clock.secondZone) setClock("secondZone", zone);
 }
 
+function clearZone() {
+  zoneQuery = "";
+  zoneError = null;
+  if (settings.clock.secondZone !== "") setClock("secondZone", "");
+}
+
 let clockError = $state<string | null>(null);
+let clockLinkText = $state(untrack(() => settings.clock.link ?? ""));
 
 function setClockLink(event: Event) {
   const input = event.currentTarget as HTMLInputElement;
   clockError = null;
   const raw = input.value.trim();
   if (!raw) {
+    clockLinkText = "";
     setClock("link", undefined);
     return;
   }
@@ -139,12 +147,17 @@ function setClockLink(event: Event) {
   const link = httpsUrl(raw);
   if (!link) {
     clockError = t("notHttpsUrl", [raw]);
-    // The stored link did not change, so Svelte leaves the invalid text in the field.
-    input.value = settings.clock.link ?? "";
+    clockLinkText = settings.clock.link ?? "";
     return;
   }
-  input.value = link;
+  clockLinkText = link;
   setClock("link", link);
+}
+
+function clearClockLink() {
+  clockError = null;
+  clockLinkText = "";
+  setClock("link", undefined);
 }
 
 function setQuote(patch: Partial<QuoteSettings>) {
@@ -202,6 +215,18 @@ const dateFormats = $derived(
 let zoneQuery = $state(untrack(() => settings.clock.secondZone));
 let zoneError = $state<string | null>(null);
 </script>
+
+<style>
+.zone-field {
+  display: flex;
+  align-items: stretch;
+}
+
+.zone-field .zone-input {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+</style>
 
 <fieldset>
   <Legend title={t("clock")} hint={t("clockHint")} />
@@ -273,19 +298,32 @@ let zoneError = $state<string | null>(null);
       {/each}
     </select>
   </label>
-  <label class="row">
-    <span>{t("secondClock")}</span>
-    <input
-      class="zone-input"
-      list="clock-zones"
-      value={zoneQuery}
-      placeholder={t("searchTimezones")}
-      spellcheck="false"
-      autocomplete="off"
-      oninput={onZoneInput}
-      onchange={onZoneChange}
-    >
-  </label>
+  <div class="row">
+    <label for="second-clock-zone">{t("secondClock")}</label>
+    <div class="zone-field">
+      <input
+        id="second-clock-zone"
+        class="zone-input"
+        list="clock-zones"
+        value={zoneQuery}
+        placeholder={t("searchTimezones")}
+        spellcheck="false"
+        autocomplete="off"
+        oninput={onZoneInput}
+        onchange={onZoneChange}
+      >
+      <button
+        type="button"
+        class="field-clear"
+        onclick={clearZone}
+        disabled={!zoneQuery}
+        aria-label={t("clearSecondClock")}
+        title={t("clearSecondClock")}
+      >
+        ×
+      </button>
+    </div>
+  </div>
   <datalist id="clock-zones">
     {#each TIME_ZONES as zone (zone)}
       <option value={zone}></option>
@@ -294,10 +332,29 @@ let zoneError = $state<string | null>(null);
   {#if zoneError}
     <p class="error" role="alert">{zoneError}</p>
   {/if}
-  <label class="row">
-    <span>{t("clockLink")}</span>
-    <input type="url" inputmode="url" placeholder="https://…" value={settings.clock.link ?? ""} onchange={setClockLink}>
-  </label>
+  <div class="row">
+    <label for="clock-link">{t("clockLink")}</label>
+    <div class="field-group">
+      <input
+        id="clock-link"
+        type="url"
+        inputmode="url"
+        placeholder="https://…"
+        bind:value={clockLinkText}
+        onchange={setClockLink}
+      >
+      <button
+        type="button"
+        class="field-clear"
+        onclick={clearClockLink}
+        disabled={!clockLinkText.trim()}
+        aria-label={t("clearClockLink")}
+        title={t("clearClockLink")}
+      >
+        ×
+      </button>
+    </div>
+  </div>
   {#if clockError}
     <p class="error" role="alert">{clockError}</p>
   {/if}
