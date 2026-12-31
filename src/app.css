@@ -14,6 +14,7 @@
   --surface-active: rgb(40, 40, 40);
   --border: rgba(255, 255, 255, 0.12);
   --border-strong: rgba(255, 255, 255, 0.2);
+  --border-contrast-solid: rgb(124 124 124);
   --control-border: rgba(255, 255, 255, 0.25);
   --control-border-hover: rgba(255, 255, 255, 0.35);
   --control-surface: rgba(0, 0, 0, 0.35);

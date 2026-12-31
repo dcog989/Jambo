@@ -207,7 +207,6 @@
   "saved": { "message": "Saved" },
   "deletedProfile": { "message": "Deleted Profile $1." },
   "profile": { "message": "Profile $1" },
-  "deleteSavedProfile": { "message": "Delete saved profile" },
   "deleteProfile": { "message": "Delete Profile $1" },
   "deleteProfileConfirm": { "message": "Delete Profile $1? Its saved page and settings are lost." },
   "exportSettings": { "message": "Export settings" },

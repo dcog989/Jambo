@@ -33,6 +33,8 @@ const DANGER_CHROMA = 0.14;
 
 const BORDER_ALPHA = 0.12;
 const BORDER_STRONG_ALPHA = 0.2;
+/** Stronger edge for opaque borders that must stay visible over a coloured fill. */
+const BORDER_CONTRAST_ALPHA = 0.45;
 const CONTROL_BORDER_ALPHA = 0.25;
 const CONTROL_BORDER_HOVER_ALPHA = 0.35;
 const CONTROL_SURFACE_ALPHA = 0.35;
@@ -102,6 +104,7 @@ export function uiThemeStyle(theme: UiTheme): string {
     `--danger: ${rgbCss(theme.danger)};`,
     `--border: ${rgbaCss(theme.edge, BORDER_ALPHA)};`,
     `--border-strong: ${rgbaCss(theme.edge, BORDER_STRONG_ALPHA)};`,
+    `--border-contrast-solid: ${rgbCss(blendRgb(controlSurface(theme), theme.edge, BORDER_CONTRAST_ALPHA))};`,
     `--control-border: ${rgbaCss(theme.edge, CONTROL_BORDER_ALPHA)};`,
     `--control-border-hover: ${rgbaCss(theme.edge, CONTROL_BORDER_HOVER_ALPHA)};`,
     `--control-surface: ${rgbaCss(theme.shade, CONTROL_SURFACE_ALPHA)};`,
@@ -109,6 +112,19 @@ export function uiThemeStyle(theme: UiTheme): string {
     `--overlay-hover: ${rgbaCss(theme.edge, OVERLAY_HOVER_ALPHA)};`,
     `--overlay-active: ${rgbaCss(theme.edge, OVERLAY_ACTIVE_ALPHA)};`,
   ].join(" ");
+}
+
+function controlSurface(theme: UiTheme): Rgb {
+  return blendRgb(theme.surfaceRaised, theme.shade, CONTROL_SURFACE_ALPHA);
+}
+
+/** Opaque border colour, for controls whose fill must not show through the translucent border. */
+function blendRgb(base: Rgb, top: Rgb, alpha: number): Rgb {
+  return {
+    r: Math.round(base.r + (top.r - base.r) * alpha),
+    g: Math.round(base.g + (top.g - base.g) * alpha),
+    b: Math.round(base.b + (top.b - base.b) * alpha),
+  };
 }
 
 function surfaceChroma(chroma: number): number {
