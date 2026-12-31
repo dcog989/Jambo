@@ -145,10 +145,9 @@ async function stop() {
           class="path-input"
           type="text"
           readonly
-          value={folder
-            ? (currentPath ?? (resolvingPath ? t("loading") : t("bookmarkFolderUnavailable")))
-            : ""}
+          value={folder ? (currentPath ?? (resolvingPath ? t("loading") : t("bookmarkFolderUnavailable"))) : ""}
           placeholder={t("syncBookmarkFolder")}
+          role="combobox"
           aria-label={t("syncedBookmarkFolder")}
           aria-expanded={choosing && folders !== null}
           aria-controls="synced-folder-list"
