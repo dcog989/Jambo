@@ -117,6 +117,13 @@ function setOutlookDays(event: Event) {
 const commit = () => commitChange(settings, onchange);
 
 let weatherLinkText = $state(untrack(() => settings.weather.link ?? ""));
+const hasWeather = $derived(
+  city.trim() !== "" ||
+    settings.weather.latitude !== undefined ||
+    settings.weather.longitude !== undefined ||
+    settings.weather.place !== undefined ||
+    settings.weather.cached !== undefined,
+);
 
 function setWeatherLink(event: Event) {
   const input = event.currentTarget as HTMLInputElement;
@@ -159,7 +166,7 @@ function clearWeatherLink() {
         type="button"
         class="field-clear"
         onclick={clearWeather}
-        disabled={!city && !settings.weather.place}
+        disabled={!hasWeather}
         aria-label={t("clearWeather")}
         title={t("clearWeather")}
       >

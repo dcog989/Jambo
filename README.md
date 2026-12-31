@@ -24,7 +24,7 @@ Respects your privacy: all settings stored locally, no cloud storage, no remote 
 ### Look and feel
 
 - Plain color, static images or slideshow, images can be dimmed, blurred or desaturated.
-- Ambient effects: dust, matrix, rain, snow or spotlights.
+- Ambient effects: bubbles, dust, embers, fireworks, fog, leaves, matrix, rain, snow, spotlights or starfield.
 - Bedtime replaces the background between set times with a dynamic night sky - moon, twinkling stars and the occasional meteor.
 - Multiple alignments for the link groups and other UI auto-aligns to suit.
 - Customizable opacity for all UI elements, revealed on hover.

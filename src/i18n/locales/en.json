@@ -351,12 +351,12 @@
   "gusts": { "message": "Gusts $1" },
   "bookmarkSync": { "message": "Bookmark sync" },
   "bookmarkSyncHint": {
-    "message": "Mirror one bookmark folder and its subfolders. Synced groups are locked and follow Firefox bookmarks."
+    "message": "Mirror one bookmark folder and its subfolders. Synced groups are locked and follow Firefox bookmarks; choosing a folder replaces manual groups."
   },
   "syncBookmarkFolder": { "message": "Choose bookmark folder" },
   "stopBookmarkSync": { "message": "Stop syncing" },
-
   "stopBookmarkSyncConfirm": { "message": "Stop syncing bookmarks? Synced groups will be removed from the board." },
+  "replaceManualGroupsConfirm": { "message": "Replace the current $1 and $2 with the synced bookmark folder?" },
   "syncedBookmarkFolder": { "message": "Synced folder" },
   "bookmarkAccessRevoked": {
     "message": "Bookmark access was revoked; allow access to keep the synced folder updated."

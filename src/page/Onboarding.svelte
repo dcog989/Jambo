@@ -9,6 +9,7 @@ import BookmarkSync from "./settings/BookmarkSync.svelte";
 
 let {
   settings,
+  manualGroups,
   bookmarkAccess,
   onstart,
   onimport,
@@ -17,6 +18,7 @@ let {
   onrestore,
 }: {
   settings: Settings;
+  manualGroups: { groups: number; links: number };
   /** Another active or saved profile needs the bookmark permission kept. */
   bookmarkAccess: boolean;
   onstart: () => void;
@@ -86,6 +88,7 @@ async function chooseBackup(event: Event) {
       <BookmarkSync
         folder={settings.bookmarkFolder}
         elidePaths={settings.bookmarkElidePaths}
+        {manualGroups}
         onsync={onbookmarksync}
         onelide={(bookmarkElidePaths) => onchange({ ...settings, bookmarkElidePaths })}
         keepAccess={bookmarkAccess}

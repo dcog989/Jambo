@@ -40,6 +40,7 @@ describe("fetchWeather", () => {
       2,
       1,
       fetcher({
+        timezone: "Europe/London",
         current,
         hourly: {
           time: ["2026-12-06T08:00", "2026-12-06T09:00", "2026-12-06T10:00"],
@@ -77,6 +78,7 @@ describe("fetchWeather", () => {
       moonrise: "2026-12-06T21:04",
       moonset: "2026-12-06T07:12",
       daily: [{ date: "2026-12-06", code: 3, minC: -1.2, maxC: 5.4 }],
+      timezone: "Europe/London",
       hourly: [
         { time: "2026-12-06T09:00", code: 2, temperatureC: 2.5, isDay: true },
         { time: "2026-12-06T10:00", code: 3, temperatureC: 3.5, isDay: true },
@@ -198,6 +200,7 @@ describe("needsRefresh", () => {
     daily: [{ date: "2026-12-06", code: 0, minC: 0, maxC: 1 }],
     hourly: [{ time: "2026-12-06T09:00", code: 0, temperatureC: 1 }],
     airQualityAt: 1,
+    timezone: "Europe/London",
     fetchedAt: Date.now(),
   };
   const needs = {
@@ -221,6 +224,10 @@ describe("needsRefresh", () => {
 
   it("refreshes a reading without day or night", () => {
     expect(needsRefresh({ ...fresh, isDay: undefined }, needs)).toBe(true);
+  });
+
+  it("refreshes a reading cached before the location timezone was stored", () => {
+    expect(needsRefresh({ ...fresh, timezone: undefined }, needs)).toBe(true);
   });
 
   it("asks for sun times only when they are shown and missing", () => {
@@ -376,6 +383,13 @@ describe("formatWeekday", () => {
 
   it("handles month and year rollover for tomorrow", () => {
     expect(formatWeekday("2027-01-01", "en-GB", new Date(2026, 11, 31, 12))).toBe("Tomorrow");
+  });
+
+  it("uses the location timezone for Today and Tomorrow", () => {
+    const now = new Date("2026-12-31T16:00:00Z");
+    expect(formatWeekday("2027-01-01", "en-GB", now, "Asia/Tokyo")).toBe("Today");
+    expect(formatWeekday("2027-01-02", "en-GB", now, "Asia/Tokyo")).toBe("Tomorrow");
+    expect(formatWeekday("2026-12-31", "en-GB", now, "Asia/Tokyo")).toBe("Thu");
   });
 
   it("returns the raw value when the date is malformed", () => {

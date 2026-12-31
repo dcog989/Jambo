@@ -31,15 +31,21 @@ $effect(() => {
   let puffs: Puff[] = [];
   let time = 0;
 
+  function ensureSprites(): void {
+    if (sprites.length > 0) return;
+    sprites = [
+      createFogCanvas(createFogPixels()),
+      createFogCanvas(createFogPixels()),
+      createFogCanvas(createFogPixels()),
+    ];
+  }
+
   return runCanvasEffect(element, {
     init() {
-      sprites = [
-        createFogCanvas(createFogPixels()),
-        createFogCanvas(createFogPixels()),
-        createFogCanvas(createFogPixels()),
-      ];
+      ensureSprites();
     },
     resize(_context, nextWidth, nextHeight) {
+      ensureSprites();
       width = nextWidth;
       height = nextHeight;
       time = 0;

@@ -17,6 +17,7 @@ let {
   settings,
   profiles,
   current,
+  manualGroups,
   bookmarkAccess,
   onchange,
   onsaveprofile,
@@ -30,6 +31,7 @@ let {
   settings: Settings;
   profiles: Profiles;
   current: { groups: number; links: number };
+  manualGroups: { groups: number; links: number };
   bookmarkAccess: boolean;
   onchange: (next: Settings, persist?: boolean) => void;
   onsaveprofile: (id: ProfileId) => Promise<boolean>;
@@ -271,6 +273,7 @@ async function deleteProfile(id: ProfileId) {
   <BookmarkSync
     folder={settings.bookmarkFolder}
     elidePaths={settings.bookmarkElidePaths}
+    {manualGroups}
     onsync={onbookmarksync}
     onelide={(elidePaths) => onchange({ ...settings, bookmarkElidePaths: elidePaths })}
     keepAccess={bookmarkAccess}

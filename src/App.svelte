@@ -10,7 +10,7 @@ import { widgetRegion } from "./contrast/sample";
 import { uiTheme, uiThemeStyle } from "./contrast/theme";
 import { t } from "./i18n";
 import { isBedtime, nextBedtimeChange } from "./model/bedtime";
-import { PROFILE_IDS } from "./model/types";
+import { isSyncedGroup, PROFILE_IDS } from "./model/types";
 import BoardView from "./page/Board.svelte";
 import SettingsPanel from "./page/SettingsPanel.svelte";
 import { onBookmarksChanged, usesBookmarksIn } from "./platform/browser";
@@ -145,6 +145,16 @@ const currentCounts = $derived({
   groups: board.groups.length,
   links: board.groups.reduce((total, group) => total + group.links.length, 0),
 });
+const manualCounts = $derived.by(() => {
+  let groups = 0;
+  let links = 0;
+  for (const group of board.groups) {
+    if (isSyncedGroup(group)) continue;
+    groups += 1;
+    links += group.links.length;
+  }
+  return { groups, links };
+});
 const pageStyle = $derived(
   `--reveal-groups: ${reveal(settings.reveal.groups)};` +
     ` --reveal-clock: ${reveal(settings.reveal.clock)};` +
@@ -256,6 +266,7 @@ onMount(() => session.start());
         {settings}
         {profiles}
         current={currentCounts}
+        manualGroups={manualCounts}
         {bookmarkAccess}
         onchange={session.updateSettings}
         onsaveprofile={session.saveProfile}
@@ -296,6 +307,7 @@ onMount(() => session.start());
         {#await import("./page/Onboarding.svelte") then { default: Onboarding }}
           <Onboarding
             {settings}
+            manualGroups={manualCounts}
             {bookmarkAccess}
             onstart={session.startDefaultPage}
             onimport={session.importFirstRun}

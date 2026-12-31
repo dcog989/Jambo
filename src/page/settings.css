@@ -99,7 +99,8 @@
   border-bottom-right-radius: 0;
 }
 
-.panel .field-clear {
+.panel .field-clear,
+.bookmark-sync .field-clear {
   flex: none;
   width: 2rem;
   min-width: 0;
@@ -112,13 +113,15 @@
   line-height: 1;
 }
 
-.panel .field-clear:not(:disabled) {
+.panel .field-clear:not(:disabled),
+.bookmark-sync .field-clear:not(:disabled) {
   border-color: var(--border-contrast-solid);
   background-color: var(--danger-surface);
   color: #ffffff;
 }
 
-.panel .field-clear:not(:disabled):hover {
+.panel .field-clear:not(:disabled):hover,
+.bookmark-sync .field-clear:not(:disabled):hover {
   background-color: var(--danger-surface-hover);
 }
 

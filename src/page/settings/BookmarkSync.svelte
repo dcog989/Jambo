@@ -1,6 +1,6 @@
 <script lang="ts">
 import { onDestroy } from "svelte";
-import { t } from "../../i18n";
+import { plural, t } from "../../i18n";
 import { collectSyncFolders, type FolderOption, listFolders } from "../../import/bookmarks";
 import { hasBookmarkAccess, readBookmarks, releaseBookmarkAccess, requestBookmarkAccess } from "../../platform/browser";
 import { logger } from "../../platform/log";
@@ -8,12 +8,14 @@ import { logger } from "../../platform/log";
 let {
   folder,
   elidePaths,
+  manualGroups,
   onsync,
   onelide,
   keepAccess,
 }: {
   folder: string;
   elidePaths: boolean;
+  manualGroups: { groups: number; links: number };
   onsync: (folderId: string) => Promise<boolean>;
   onelide: (elidePaths: boolean) => void;
   /** Another profile or a saved profile still needs the bookmark grant. */
@@ -26,6 +28,17 @@ let resolvingPath = $state(false);
 let loading = $state(false);
 let choosing = $state(false);
 let error = $state<string | null>(null);
+let activeIndex = $state(-1);
+let folderList: HTMLDivElement | undefined = $state();
+
+const optionId = (index: number) => `synced-folder-option-${index}`;
+const activeOptionId = $derived(choosing && folders && activeIndex >= 0 ? optionId(activeIndex) : undefined);
+
+$effect(() => {
+  if (!choosing || activeIndex < 0) return;
+  const active = folderList?.children[activeIndex];
+  if (active instanceof HTMLElement) active.scrollIntoView({ block: "nearest" });
+});
 
 onDestroy(() => {
   if (!keepAccess && !folder) void releaseBookmarkAccess();
@@ -78,6 +91,10 @@ async function startChoose() {
       return;
     }
     folders = options;
+    activeIndex = Math.max(
+      0,
+      options.findIndex((option) => option.id === folder),
+    );
   } catch (cause) {
     logger.warn("bookmarks", "could not read bookmark folders", cause);
     error = t("couldNotReadBookmarks");
@@ -88,14 +105,77 @@ async function startChoose() {
 }
 
 function cancelChoose() {
+  if (loading) return;
   folders = null;
   choosing = false;
+  activeIndex = -1;
   error = null;
   if (!keepAccess && !folder) void releaseBookmarkAccess();
 }
 
+function toggleChoose() {
+  if (loading) return;
+  if (choosing) cancelChoose();
+  else void startChoose();
+}
+
+function moveActive(delta: number) {
+  if (!folders || folders.length === 0) return;
+  if (activeIndex < 0) activeIndex = delta > 0 ? 0 : folders.length - 1;
+  else activeIndex = (activeIndex + delta + folders.length) % folders.length;
+}
+
+function onInputKeydown(event: KeyboardEvent) {
+  if (event.key === "Escape" && choosing) {
+    event.preventDefault();
+    event.stopPropagation();
+    cancelChoose();
+    return;
+  }
+  if (loading) return;
+  if (!choosing) {
+    if (event.key === "Enter" || event.key === " " || event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      void startChoose();
+    }
+    return;
+  }
+  switch (event.key) {
+    case "ArrowDown":
+      event.preventDefault();
+      moveActive(1);
+      break;
+    case "ArrowUp":
+      event.preventDefault();
+      moveActive(-1);
+      break;
+    case "Home":
+      event.preventDefault();
+      if (folders?.length) activeIndex = 0;
+      break;
+    case "End":
+      event.preventDefault();
+      if (folders?.length) activeIndex = folders.length - 1;
+      break;
+    case "Tab":
+      cancelChoose();
+      break;
+    case "Enter": {
+      event.preventDefault();
+      const option = folders?.[activeIndex];
+      if (option) void choose(option);
+      break;
+    }
+  }
+}
+
 async function choose(option: FolderOption) {
   if (loading) return;
+  if (option.id !== folder && manualGroups.groups > 0) {
+    const groups = plural("groupCount", manualGroups.groups);
+    const links = plural("linkCount", manualGroups.links);
+    if (!confirm(t("replaceManualGroupsConfirm", [groups, links]))) return;
+  }
   error = null;
   loading = true;
   try {
@@ -106,6 +186,7 @@ async function choose(option: FolderOption) {
     currentPath = option.path;
     folders = null;
     choosing = false;
+    activeIndex = -1;
   } catch (cause) {
     logger.warn("bookmarks", "could not sync the bookmark folder", cause);
     error = t("couldNotSyncBookmarks");
@@ -126,6 +207,7 @@ async function stop() {
     currentPath = null;
     folders = null;
     choosing = false;
+    activeIndex = -1;
   } catch (cause) {
     logger.warn("bookmarks", "could not stop syncing the bookmark folder", cause);
     error = t("couldNotSyncBookmarks");
@@ -136,7 +218,7 @@ async function stop() {
 </script>
 
 <div class="bookmark-sync">
-  <div class="synced-folder row">
+  <div class="synced-folder">
     <label for="synced-folder-path">{t("syncedBookmarkFolder")}</label>
     <div class="synced-control">
       <div class="picker">
@@ -150,26 +232,29 @@ async function stop() {
           role="combobox"
           aria-label={t("syncedBookmarkFolder")}
           aria-expanded={choosing && folders !== null}
-          aria-controls="synced-folder-list"
-          disabled={loading}
-          onclick={() => (choosing ? cancelChoose() : void startChoose())}
-          onkeydown={(event) => {
-            if (event.key === "Enter" || event.key === " " || event.key === "ArrowDown") {
-              event.preventDefault();
-              if (!choosing) void startChoose();
-            } else if (event.key === "Escape" && choosing) {
-              cancelChoose();
-            }
-          }}
+          aria-controls={choosing && folders ? "synced-folder-list" : undefined}
+          aria-activedescendant={activeOptionId}
+          aria-busy={loading}
+          onclick={toggleChoose}
+          onkeydown={onInputKeydown}
         >
         {#if choosing && folders}
-          <div class="folders" id="synced-folder-list" role="listbox" aria-label={t("syncBookmarkFolder")}>
-            {#each folders as option (option.id)}
+          <div
+            class="folders"
+            id="synced-folder-list"
+            role="listbox"
+            aria-label={t("syncBookmarkFolder")}
+            bind:this={folderList}
+          >
+            {#each folders as option, index (option.id)}
               <button
                 type="button"
-                class="folder"
+                id={optionId(index)}
+                class={["folder", { active: index === activeIndex }]}
                 role="option"
                 aria-selected={option.id === folder}
+                tabindex="-1"
+                onmousedown={(event) => event.preventDefault()}
                 onclick={() => choose(option)}
                 disabled={loading}
               >
@@ -214,6 +299,10 @@ async function stop() {
 }
 
 .synced-folder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
   margin: 0;
 }
 
@@ -259,6 +348,11 @@ async function stop() {
   gap: 0.75rem;
   min-width: 0;
   text-align: left;
+}
+
+.folder.active {
+  border-color: var(--control-border-hover);
+  background: var(--surface-active);
 }
 
 .count {

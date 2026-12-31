@@ -265,7 +265,7 @@ $effect(() => {
       <span class="outlook">
         {#each outlook as day (day.date)}
           <span class="day">
-            <span class="weekday">{formatWeekday(day.date)}</span>
+            <span class="weekday">{formatWeekday(day.date, undefined, new Date(), settings.cached.timezone)}</span>
             <span class="day-icon" aria-hidden="true">{weatherIcon(day.code)}</span>
             <span class="range">
               {formatTemperatureShort(day.maxC, settings.unit)} / {formatTemperatureShort(day.minC, settings.unit)}

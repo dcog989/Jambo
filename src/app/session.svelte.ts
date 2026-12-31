@@ -286,7 +286,7 @@ export class Session {
     return true;
   };
 
-  /** Binds the board to a bookmark folder mirror, or clears it and removes its groups. */
+  /** Binds the board to a bookmark folder mirror, replacing manual groups, or clears it and removes its groups. */
   setBookmarkFolder = async (folderId: string): Promise<boolean> => {
     if (folderId === this.settings.bookmarkFolder) {
       if (folderId && (await hasBookmarkAccess())) this.bookmarkAccessRevision += 1;
@@ -301,7 +301,7 @@ export class Session {
     if (folderId) {
       try {
         const tree = await readBookmarks();
-        const synced = syncBoard(this.board, tree, folderId, this.settings.bookmarkElidePaths);
+        const synced = syncBoard(this.board, tree, folderId, this.settings.bookmarkElidePaths, true);
         if (!synced) {
           this.addError(t("bookmarkFolderMissing"));
           return false;

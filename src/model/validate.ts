@@ -436,6 +436,7 @@ function parseWeatherCache(value: unknown): WeatherCache | undefined {
   const daily = parseDailyForecast(value.daily);
   const hourly = parseHourlyForecast(value.hourly);
   const airQualityAt = finiteNumber(value.airQualityAt);
+  const timezone = typeof value.timezone === "string" ? timeZoneName(value.timezone) : undefined;
   return compact({
     temperatureC: finiteNumber(value.temperatureC) ?? 0,
     code: intInRange(value.code, 0, 0, 999),
@@ -457,6 +458,7 @@ function parseWeatherCache(value: unknown): WeatherCache | undefined {
     hourly: hourly.length > 0 ? hourly : undefined,
     airQuality: parseAirQuality(value.airQuality),
     airQualityAt: airQualityAt !== undefined && airQualityAt >= 0 ? airQualityAt : undefined,
+    timezone,
     fetchedAt: finiteNumber(value.fetchedAt) ?? 0,
   });
 }

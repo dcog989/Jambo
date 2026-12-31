@@ -207,6 +207,8 @@ export interface WeatherCache {
   airQuality?: AirQuality;
   /** When air quality was last attempted, so a place without coverage is not polled again. */
   airQualityAt?: number;
+  /** Location's IANA timezone from Open-Meteo, for local day labels. */
+  timezone?: string;
   fetchedAt: number;
 }
 

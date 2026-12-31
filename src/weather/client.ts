@@ -141,6 +141,7 @@ export async function fetchWeather(
 
   const daily = isRecord(data) && isRecord(data.daily) ? data.daily : undefined;
   const hourlyData = isRecord(data) && isRecord(data.hourly) ? data.hourly : undefined;
+  const timezone = isRecord(data) && typeof data.timezone === "string" ? data.timezone : undefined;
   const sunrise = stringAt(daily, "sunrise");
   const sunset = stringAt(daily, "sunset");
   const daylightSeconds = numberAt(daily, "daylight_duration");
@@ -170,6 +171,7 @@ export async function fetchWeather(
     moonset,
     daily: forecast.length > 0 ? forecast : undefined,
     hourly: hourly.length > 0 ? hourly : undefined,
+    timezone,
     fetchedAt: Date.now(),
   });
 }
@@ -250,6 +252,8 @@ export interface WeatherNeeds {
 /** Readings cached before the shown fields existed must be fetched again. */
 export function needsRefresh(cached: WeatherCache | undefined, needs?: WeatherNeeds, interval = REFRESH_MS): boolean {
   if (isStale(cached, Date.now(), interval) || cached?.isDay === undefined) return true;
+  // Readings cached before the location timezone was stored cannot label local days correctly.
+  if (cached?.timezone === undefined) return true;
   if (needs?.sunTimes && (!cached.sunrise || !cached.sunset)) return true;
   if (needs?.dayLength && cached.daylightSeconds === undefined) return true;
   // A day without a moonrise has no moonset either, so both missing marks a cache from before moon data.
@@ -362,20 +366,41 @@ function parseWallClock(value: string | undefined): Date | undefined {
 }
 
 /** Short weekday for an outlook date, in the location's calendar; today and tomorrow read as "Today" and "Tomorrow". */
-export function formatWeekday(date: string, locale = uiLocale(), today = new Date()): string {
+export function formatWeekday(date: string, locale = uiLocale(), today = new Date(), timeZone?: string): string {
   const parsed = new Date(`${date}T00:00:00Z`);
   if (Number.isNaN(parsed.getTime())) return date;
-  if (date === localCalendarDate(today)) return t("today");
-  const tomorrow = new Date(today);
-  tomorrow.setDate(today.getDate() + 1);
-  if (date === localCalendarDate(tomorrow)) return t("tomorrow");
+  const current = calendarDate(today, timeZone);
+  if (date === current) return t("today");
+  if (date === nextCalendarDate(current)) return t("tomorrow");
   return new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(parsed);
 }
 
-function localCalendarDate(date: Date): string {
+function calendarDate(date: Date, timeZone?: string): string {
+  if (timeZone) {
+    try {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).formatToParts(date);
+      const year = parts.find((part) => part.type === "year")?.value;
+      const month = parts.find((part) => part.type === "month")?.value;
+      const day = parts.find((part) => part.type === "day")?.value;
+      if (year && month && day) return `${year}-${month}-${day}`;
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+    }
+  }
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function nextCalendarDate(date: string): string {
+  const [year, month, day] = date.split("-").map(Number);
+  if (year === undefined || month === undefined || day === undefined) return date;
+  return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
 }
 
 export function formatTemperature(celsius: number, unit: TemperatureUnit, locale = uiLocale()): string {

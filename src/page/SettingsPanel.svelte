@@ -20,6 +20,7 @@ let {
   settings,
   profiles,
   current,
+  manualGroups,
   bookmarkAccess,
   onchange,
   onsaveprofile,
@@ -34,6 +35,7 @@ let {
   settings: Settings;
   profiles: Profiles;
   current: { groups: number; links: number };
+  manualGroups: { groups: number; links: number };
   bookmarkAccess: boolean;
   onchange: SettingsChange;
   onsaveprofile: (id: ProfileId) => Promise<boolean>;
@@ -199,6 +201,7 @@ function onTabKeydown(event: KeyboardEvent) {
                 {settings}
                 {profiles}
                 {current}
+                {manualGroups}
                 {bookmarkAccess}
                 {onchange}
                 {onsaveprofile}
