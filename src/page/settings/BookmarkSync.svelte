@@ -61,6 +61,7 @@ $effect(() => {
 });
 
 async function startChoose() {
+  if (loading) return;
   error = null;
   choosing = true;
   loading = true;
@@ -135,35 +136,65 @@ async function stop() {
 </script>
 
 <div class="bookmark-sync">
-  {#if folder}
-    <p class="synced-folder">
-      <span>{t("syncedBookmarkFolder")}</span>
-      <span class="path">{currentPath ?? (resolvingPath ? t("loading") : t("bookmarkFolderUnavailable"))}</span>
-    </p>
-  {/if}
-
-  {#if choosing && folders}
-    <div class="folders" role="group" aria-label={t("syncBookmarkFolder")}>
-      {#each folders as option (option.id)}
-        <button type="button" class="folder" onclick={() => choose(option)} disabled={loading}>
-          <span>{option.path}</span>
-          <span class="count">{option.links}</span>
-        </button>
-      {/each}
-    </div>
-    <div class="actions">
-      <button type="button" onclick={cancelChoose} disabled={loading}>{t("cancel")}</button>
-    </div>
-  {:else}
-    <div class="actions">
-      <button type="button" onclick={startChoose} disabled={loading}>
-        {loading ? t("loading") : folder ? t("changeBookmarkFolder") : t("syncBookmarkFolder")}
-      </button>
+  <div class="synced-folder">
+    <label for="synced-folder-path">{t("syncedBookmarkFolder")}</label>
+    <div class="synced-control">
+      <div class="picker">
+        <input
+          id="synced-folder-path"
+          class="path-input"
+          type="text"
+          readonly
+          value={folder
+            ? (currentPath ?? (resolvingPath ? t("loading") : t("bookmarkFolderUnavailable")))
+            : ""}
+          placeholder={t("syncBookmarkFolder")}
+          aria-label={t("syncedBookmarkFolder")}
+          aria-expanded={choosing && folders !== null}
+          aria-controls="synced-folder-list"
+          disabled={loading}
+          onclick={() => (choosing ? cancelChoose() : void startChoose())}
+          onkeydown={(event) => {
+            if (event.key === "Enter" || event.key === " " || event.key === "ArrowDown") {
+              event.preventDefault();
+              if (!choosing) void startChoose();
+            } else if (event.key === "Escape" && choosing) {
+              cancelChoose();
+            }
+          }}
+        >
+        {#if choosing && folders}
+          <div class="folders" id="synced-folder-list" role="listbox" aria-label={t("syncBookmarkFolder")}>
+            {#each folders as option (option.id)}
+              <button
+                type="button"
+                class="folder"
+                role="option"
+                aria-selected={option.id === folder}
+                onclick={() => choose(option)}
+                disabled={loading}
+              >
+                <span>{option.path}</span>
+                <span class="count">{option.links}</span>
+              </button>
+            {/each}
+          </div>
+        {/if}
+      </div>
       {#if folder}
-        <button type="button" class="destructive" onclick={stop} disabled={loading}>{t("stopBookmarkSync")}</button>
+        <button
+          type="button"
+          class="destructive clear-folder"
+          onclick={stop}
+          disabled={loading}
+          aria-label={t("stopBookmarkSync")}
+          title={t("stopBookmarkSync")}
+        >
+          ×
+        </button>
       {/if}
     </div>
-  {/if}
+  </div>
 
   <label class="option">
     <input
@@ -187,37 +218,65 @@ async function stop() {
 
 .synced-folder {
   display: grid;
-  gap: 0.15rem;
+  gap: 0.25rem;
   margin: 0;
 }
 
-.path {
-  overflow-wrap: anywhere;
-  color: var(--text-muted);
+.synced-control {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.picker {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.path-input {
+  width: 100%;
+  cursor: pointer;
+}
+
+.bookmark-sync .clear-folder {
+  justify-self: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  min-width: 0;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1rem;
+  line-height: 1;
 }
 
 .folders {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  inset-inline: 0;
+  z-index: var(--layer-popover);
   display: grid;
   gap: 0.25rem;
   max-height: 12rem;
   overflow-y: auto;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  background: var(--surface);
 }
 
 .folder {
+  justify-self: stretch;
   display: flex;
   justify-content: space-between;
   gap: 0.75rem;
+  min-width: 0;
   text-align: left;
 }
 
 .count {
   color: var(--text-muted);
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
 }
 
 .option {

@@ -345,8 +345,8 @@
     "message": "Mirror one bookmark folder and its subfolders. Synced groups are locked and follow Firefox bookmarks."
   },
   "syncBookmarkFolder": { "message": "Choose bookmark folder" },
-  "changeBookmarkFolder": { "message": "Change bookmark folder" },
   "stopBookmarkSync": { "message": "Stop syncing" },
+
   "stopBookmarkSyncConfirm": { "message": "Stop syncing bookmarks? Synced groups will be removed from the board." },
   "syncedBookmarkFolder": { "message": "Synced folder" },
   "bookmarkAccessRevoked": {
