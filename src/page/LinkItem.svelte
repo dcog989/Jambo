@@ -309,6 +309,11 @@ function markUsed(event: MouseEvent) {
   transition: transform var(--hover-duration) ease;
 }
 
+:global(html[dir="rtl"]) .link:not(.icons) a,
+:global(html[dir="rtl"]) .link:not(.icons) .invalid {
+  transform-origin: right center;
+}
+
 .link:not(.icons) .label {
   min-width: 0;
   overflow: hidden;
@@ -419,7 +424,7 @@ function markUsed(event: MouseEvent) {
 .icons .actions {
   position: absolute;
   top: 0;
-  right: 0;
+  inset-inline-end: 0;
   z-index: var(--layer-popover);
 }
 

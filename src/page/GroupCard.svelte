@@ -381,7 +381,7 @@ header {
   background: transparent;
   color: inherit;
   font-weight: 600;
-  text-align: left;
+  text-align: start;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

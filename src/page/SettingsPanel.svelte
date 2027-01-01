@@ -234,7 +234,7 @@ function onTabKeydown(event: KeyboardEvent) {
 .trigger {
   position: fixed;
   top: var(--gear-inset);
-  right: var(--gear-inset);
+  inset-inline-end: var(--gear-inset);
   z-index: var(--layer-settings);
   display: grid;
   place-items: center;
@@ -263,7 +263,7 @@ function onTabKeydown(event: KeyboardEvent) {
 .profiles {
   position: fixed;
   top: calc(var(--gear-inset) + var(--gear-size) + 0.5rem);
-  right: var(--gear-inset);
+  inset-inline-end: var(--gear-inset);
   z-index: var(--layer-settings);
   display: grid;
   justify-items: center;
@@ -290,7 +290,10 @@ function onTabKeydown(event: KeyboardEvent) {
   --content-inset: var(--page-inset);
   --gear-offset: calc(var(--gear-inset) + var(--gear-size) / 2 - var(--content-inset));
   position: fixed;
-  inset: var(--content-inset) var(--content-inset) auto auto;
+  inset-block-start: var(--content-inset);
+  inset-block-end: auto;
+  inset-inline-end: var(--content-inset);
+  inset-inline-start: auto;
   box-sizing: border-box;
   width: min(44rem, calc(100vw - 2 * var(--content-inset)));
   height: auto;
@@ -308,6 +311,10 @@ function onTabKeydown(event: KeyboardEvent) {
     display var(--fade-duration) ease,
     overlay var(--fade-duration) ease;
   transition-behavior: allow-discrete;
+}
+
+:global(html[dir="rtl"]) .settings {
+  transform-origin: var(--gear-offset) var(--gear-offset);
 }
 
 .settings[open] {

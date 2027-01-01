@@ -127,7 +127,7 @@ header {
 .steps {
   display: flex;
   gap: 0.25em;
-  margin-left: auto;
+  margin-inline-start: auto;
   align-self: center;
 }
 

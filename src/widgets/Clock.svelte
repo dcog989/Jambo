@@ -436,7 +436,7 @@ $effect(() => {
   flex-direction: column;
   align-self: center;
   gap: 0.15em;
-  margin-left: 0.25em;
+  margin-inline-start: 0.25em;
   color: color-mix(in srgb, var(--neon-2) 30%, #fff);
   font-size: 0.28em;
   font-weight: 600;
@@ -562,8 +562,8 @@ $effect(() => {
   position: relative;
   width: 6em;
   height: 6em;
-  /* Keep the face against the widget's right edge when a longer date widens the box. */
-  margin-left: auto;
+  /* Keep the face against the widget's end edge when a longer date widens the box. */
+  margin-inline-start: auto;
 }
 
 .analog svg {

@@ -9,10 +9,10 @@ export type PluralKey = {
   [K in MessageKey]: K extends `${infer Base}_${PluralSuffix}` ? Base : never;
 }[MessageKey];
 
-/** Language of the bundled catalogue; add locale detection here when `src/i18n/locales` gains a language. */
-export const MESSAGE_LOCALE = "en";
+/** Right-to-left languages among the bundled locales. */
+const RTL_LANGUAGES = new Set(["ar", "ur"]);
 
-const PLURAL_RULES = new Intl.PluralRules(MESSAGE_LOCALE);
+const pluralRulesCache = new Map<string, Intl.PluralRules>();
 
 interface I18nApi {
   getMessage(key: string, substitutions?: string | string[]): string;
@@ -35,6 +35,19 @@ export function language(): string {
   return uiLocale().split(/[-_]/)[0] || "en";
 }
 
+/** Whether the UI language is written right to left. */
+export function isRtl(locale = uiLocale()): boolean {
+  return RTL_LANGUAGES.has(locale.split(/[-_]/)[0].toLowerCase());
+}
+
+function pluralRules(locale: string): Intl.PluralRules {
+  const cached = pluralRulesCache.get(locale);
+  if (cached) return cached;
+  const rules = new Intl.PluralRules(locale);
+  pluralRulesCache.set(locale, rules);
+  return rules;
+}
+
 function message(key: string, substitutions: string[]): string | undefined {
   const translated = i18n()?.getMessage(key, substitutions);
   if (translated) return translated;
@@ -47,10 +60,10 @@ export function t(key: MessageKey, substitutions: string[] = []): string {
   return message(key, substitutions) ?? key;
 }
 
-/** Picks the message variant for the catalogue's plural category, falling back to `other`. */
+/** Picks the message variant for the UI locale's plural category, falling back to `other`. */
 export function plural(key: PluralKey, count: number, substitutions: string[] = []): string {
   const values = [String(count), ...substitutions];
-  const category = PLURAL_RULES.select(count);
+  const category = pluralRules(uiLocale()).select(count);
   return message(`${key}_${category}`, values) ?? message(`${key}_other`, values) ?? String(count);
 }
 

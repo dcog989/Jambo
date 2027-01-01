@@ -189,7 +189,7 @@ function importSelected() {
 }
 
 .check .count {
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--text-muted);
   font-size: 0.75rem;
 }

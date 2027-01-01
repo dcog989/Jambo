@@ -223,8 +223,8 @@ let zoneError = $state<string | null>(null);
 }
 
 .zone-field .zone-input {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
 }
 </style>
 

@@ -4,5 +4,7 @@
 # assets/ holds screenshots; their compressed bytes look like words to the checker.
 # src/quotes/corpus/ is reproduced verbatim: period spellings, transliterations such
 # as "Tsze-hsi", and apostrophes the checker splits ("Heav'nly" into "nly").
+# src/i18n/locales/ holds UI translations: legitimate words in other languages
+# collide with the English typo dictionary (e.g. German "oder", French "sur").
 [files]
-extend-exclude = ["CHANGELOG.md", "assets/", "src/quotes/corpus/"]
+extend-exclude = ["CHANGELOG.md", "assets/", "src/i18n/locales/", "src/quotes/corpus/"]

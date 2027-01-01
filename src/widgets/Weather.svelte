@@ -456,7 +456,7 @@ $effect(() => {
 
 .weekday {
   min-width: 2.9em;
-  text-align: right;
+  text-align: end;
 }
 
 .range {

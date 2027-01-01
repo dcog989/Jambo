@@ -322,8 +322,8 @@ async function stop() {
 .path-input {
   width: 100%;
   cursor: pointer;
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
 }
 
 .folders {
@@ -347,7 +347,7 @@ async function stop() {
   justify-content: space-between;
   gap: 0.75rem;
   min-width: 0;
-  text-align: left;
+  text-align: start;
 }
 
 .folder.active {

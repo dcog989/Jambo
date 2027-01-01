@@ -373,7 +373,7 @@ onMount(() => session.start());
 }
 
 .board-area.x-left {
-  justify-content: flex-start;
+  justify-content: left;
 }
 
 .board-area.x-centre {
@@ -381,7 +381,7 @@ onMount(() => session.start());
 }
 
 .board-area.x-right {
-  justify-content: flex-end;
+  justify-content: right;
 }
 
 .board-area.y-top {
@@ -514,7 +514,7 @@ onMount(() => session.start());
     flex-wrap: wrap;
     justify-content: flex-end;
     /* Keeps the weather and clock on the right on their own line after a wrap. */
-    margin-left: auto;
+    margin-inline-start: auto;
     pointer-events: auto;
   }
 }

@@ -3,12 +3,13 @@ import App from "./App.svelte";
 import "./app.css";
 import { rgbCss } from "./contrast/apca";
 import { uiTheme } from "./contrast/theme";
-import { MESSAGE_LOCALE, t } from "./i18n";
+import { isRtl, t, uiLocale } from "./i18n";
 import { DEFAULT_UI_COLOR } from "./model/types";
 import { isLoggingEnabled, logger } from "./platform/log";
 import { cachedTheme } from "./platform/theme-cache";
 
-document.documentElement.lang = MESSAGE_LOCALE;
+document.documentElement.lang = uiLocale();
+document.documentElement.dir = isRtl() ? "rtl" : "ltr";
 document.title = t("pageTitle");
 
 // The stored theme paints the frame before settings load, so the first paint is not the default.

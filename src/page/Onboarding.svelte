@@ -149,6 +149,6 @@ h1 {
 .bookmarks,
 .sync {
   width: min(24rem, 90vw);
-  text-align: left;
+  text-align: start;
 }
 </style>
