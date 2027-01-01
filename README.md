@@ -121,7 +121,16 @@ Jambo sets the homepage on desktop. If Firefox does not keep it, set it manually
 
 ### Localisation
 
-UI strings live in `src/i18n/locales/en.json`. The build copies every locale file to `_locales/<locale>/messages.json`, and the manifest uses `__MSG_*__` keys. Copy the English file to add a language, adding plural variants for the language's CLDR categories; missing keys fall back to English. Arabic and Urdu set `dir="rtl"` on the root. Quote texts stay in their published language; only the UI chrome is translated.
+UI strings live in `src/i18n/locales/en.json`. The build copies every locale file to `_locales/<locale>/messages.json`, and the manifest uses `__MSG_*__` keys. Missing keys fall back to English. Quote texts stay in their published language; only the UI chrome is translated.
+
+#### Contributing translations
+
+1. Copy `src/i18n/locales/en.json` to `src/i18n/locales/<locale>.json` using the WebExtension locale code (`de`, `fr`, `pt_BR`, `zh_CN`), or edit the existing file.
+2. Translate every `message` value, keeping keys, JSON structure and `$1`, `$2` placeholders unchanged.
+3. Leave brand and service names untranslated.
+4. For `linkCount`, `folderCount`, `groupCount` and `daysLeft`, provide one variant per plural category for the language (`Intl.PluralRules(<locale>).resolvedOptions().pluralCategories`) using the `_zero`, `_one`, `_two`, `_few`, `_many` and `_other` suffixes.
+5. Add any new right-to-left language code to `RTL_LANGUAGES` in `src/i18n/index.ts`, and use logical CSS properties for layout changes.
+6. Run `just run` to test in Firefox and `just check` before submitting.
 
 ### Build & Run
 
