@@ -118,9 +118,8 @@ lint-web-ext: build
     bunx web-ext lint --source-dir dist/firefox
 
 #----------------------------------------------------------------------
-# Build the unsigned AMO zip and source archive into dist/.
+# Build the unsigned browser zips and AMO source archive into dist/.
 package: build
-    bunx web-ext build --source-dir dist/firefox --artifacts-dir dist --overwrite-dest
     bun scripts/source-zip.mjs
 
 #----------------------------------------------------------------------

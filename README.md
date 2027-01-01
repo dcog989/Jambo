@@ -152,10 +152,10 @@ Common recipes:
 - `just build` — build both browsers to `dist/firefox/` and `dist/chrome/` plus `dist/jambo-firefox.zip` and `dist/jambo-chrome.zip`.
 - `just icons` — regenerate the PNG icons from `assets/logo.svg`.
 - `just run` — build and load a temporary add-on in Firefox.
-- `just package` — write the unsigned AMO zip `dist/jambo-<version>.zip` and the AMO source archive `dist/jambo-source.zip`.
+- `just package` — write the unsigned Firefox zip `dist/jambo-firefox.zip`, the Chrome zip `dist/jambo-chrome.zip` and the AMO source archive `dist/jambo-source.zip`.
 - `just sign` — submit the build to AMO when `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` are set.
 
-Upload the packaged zip to AMO with `dist/jambo-source.zip`; AMO signs it and returns the installable `.xpi`. Chrome users install `dist/chrome/` or the packaged `dist/jambo-chrome.zip` with *Load unpacked*.
+Upload `dist/jambo-firefox.zip` to AMO with `dist/jambo-source.zip`; AMO signs it and returns the installable `.xpi`. Chrome users install `dist/chrome/` or the packaged `dist/jambo-chrome.zip` with *Load unpacked*.
 
 #### Run from source
 
