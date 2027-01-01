@@ -3,6 +3,30 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v0.19.0 - 2027-01-01
+#### Features
+- (**chrome**) add Chromium build and manual-install package - (fe982ad) - dcog989
+- (**i18n**) add nine locales and RTL and plural support - (e01b511) - dcog989
+- (**settings**) label the clock date control as date format - (3d745ad) - dcog989
+- (**settings**) reorder Data tab - (05a62c3) - dcog989
+- timestamp Jambo backup filenames - (ee3c5d3) - dcog989
+#### Bug Fixes
+- (**layout**) clear settings column in RTL - (d363811) - dcog989
+- (**layout**) keep the board and widgets clear of the settings column - (f3599b5) - dcog989
+- (**layout**) align page chrome to the page inset - (9521b78) - dcog989
+- (**manifests**) raise minimum browser versions for CSS support - (b560874) - dcog989
+- (**settings**) restore compact width of field clear buttons - (308ad30) - dcog989
+#### Documentation
+- (**readme**) add locale contribution instructions - (b9a8b7c) - dcog989
+#### Tests
+- (**i18n**) cover locale plural rules and catalogues - (c3fe165) - dcog989
+#### Refactoring
+- (**ui**) fold duplicated styles into the shared base - (5976c75) - dcog989
+#### Style
+- format existing files - (403351e) - dcog989
+
+- - -
+
 ## v0.18.0 - 2026-12-31
 #### Features
 - (**board**) cap icon group width by its link count - (0ec74e5) - dcog989
