@@ -191,6 +191,10 @@ blockquote {
     transform-origin: left bottom;
     pointer-events: auto;
   }
+
+  :global(html[dir="rtl"]) .quote {
+    transform-origin: right bottom;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

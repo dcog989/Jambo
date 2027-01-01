@@ -8,7 +8,7 @@ import Night from "./bg/Night.svelte";
 import { isLightColour, parseHex, readableAccent, rgbCss } from "./contrast/apca";
 import { widgetRegion } from "./contrast/sample";
 import { uiTheme, uiThemeStyle } from "./contrast/theme";
-import { t } from "./i18n";
+import { isRtl, t } from "./i18n";
 import { isBedtime, nextBedtimeChange } from "./model/bedtime";
 import { isSyncedGroup, PROFILE_IDS } from "./model/types";
 import BoardView from "./page/Board.svelte";
@@ -171,7 +171,7 @@ const pageStyle = $derived(
     ` --weather-size: ${settings.weather.size};` +
     ` --search-size: ${settings.search.size};` +
     ` --quote-size: ${settings.quote.size};` +
-    layoutVars(settings.alignment, profileCount),
+    layoutVars(settings.alignment, profileCount, isRtl()),
 );
 
 /** Touch devices have no hover, so a low reveal setting would hide the page with no way back. */
