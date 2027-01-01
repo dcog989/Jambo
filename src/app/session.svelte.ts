@@ -597,7 +597,7 @@ export class Session {
   exportBackup = (): void => {
     const text = serializeBackup(buildBackup(this.settings, this.board, this.profiles));
     assertBackupSize(new Blob([text]).size);
-    downloadJson(text, datedFilename("jambo-backup"));
+    downloadJson(text, datedFilename("Jambo-backup"));
   };
 
   /** Offers the copy kept when the stored board could not be read back into the app. */
