@@ -159,7 +159,7 @@
   "seconds": { "message": "الثواني" },
   "tick": { "message": "نقرة" },
   "sweep": { "message": "انسياب" },
-  "date": { "message": "التاريخ" },
+  "date": { "message": "تنسيق التاريخ" },
   "dateFormatSystem": { "message": "النظام" },
   "dayOfYear": { "message": "اليوم $1 من $2" },
   "daysLeft_zero": { "message": "$1 أيام متبقية من $2" },

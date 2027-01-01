@@ -147,7 +147,7 @@
   "seconds": { "message": "Seconds" },
   "tick": { "message": "Tick" },
   "sweep": { "message": "Sweep" },
-  "date": { "message": "Date" },
+  "date": { "message": "Date format" },
   "dateFormatSystem": { "message": "System" },
   "dayOfYear": { "message": "Day $1 of $2" },
   "daysLeft_one": { "message": "$1 day left of $2" },

@@ -154,7 +154,7 @@
   "seconds": { "message": "Secondes" },
   "tick": { "message": "Tic-tac" },
   "sweep": { "message": "Balayage" },
-  "date": { "message": "Date" },
+  "date": { "message": "Format de date" },
   "dateFormatSystem": { "message": "Système" },
   "dayOfYear": { "message": "Jour $1 sur $2" },
   "daysLeft_one": { "message": "$1 jour restant sur $2" },

@@ -147,7 +147,7 @@
   "seconds": { "message": "سیکنڈ" },
   "tick": { "message": "ٹک" },
   "sweep": { "message": "سویپ" },
-  "date": { "message": "تاریخ" },
+  "date": { "message": "تاریخ کی شکل" },
   "dateFormatSystem": { "message": "سسٹم" },
   "dayOfYear": { "message": "دن $1 از $2" },
   "daysLeft_one": { "message": "$2 میں سے $1 دن باقی" },

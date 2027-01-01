@@ -152,7 +152,7 @@
   "seconds": { "message": "Segundos" },
   "tick": { "message": "Tic" },
   "sweep": { "message": "Continuo" },
-  "date": { "message": "Fecha" },
+  "date": { "message": "Formato de fecha" },
   "dateFormatSystem": { "message": "Sistema" },
   "dayOfYear": { "message": "Día $1 de $2" },
   "daysLeft_one": { "message": "Queda $1 día de $2" },

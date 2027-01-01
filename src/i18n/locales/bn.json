@@ -147,7 +147,7 @@
   "seconds": { "message": "সেকেন্ড" },
   "tick": { "message": "টিক" },
   "sweep": { "message": "সুইপ" },
-  "date": { "message": "তারিখ" },
+  "date": { "message": "তারিখের বিন্যাস" },
   "dateFormatSystem": { "message": "সিস্টেম" },
   "dayOfYear": { "message": "$2-এর $1তম দিন" },
   "daysLeft_one": { "message": "$2-এর মধ্যে $1 দিন বাকি" },

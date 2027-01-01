@@ -147,7 +147,7 @@
   "seconds": { "message": "सेकंड" },
   "tick": { "message": "टिक" },
   "sweep": { "message": "स्वीप" },
-  "date": { "message": "तारीख" },
+  "date": { "message": "दिनांक प्रारूप" },
   "dateFormatSystem": { "message": "सिस्टम" },
   "dayOfYear": { "message": "दिन $1 / $2" },
   "daysLeft_one": { "message": "$1 दिन शेष / $2" },

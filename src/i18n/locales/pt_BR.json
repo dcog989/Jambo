@@ -150,7 +150,7 @@
   "seconds": { "message": "Segundos" },
   "tick": { "message": "Salto" },
   "sweep": { "message": "Varredura" },
-  "date": { "message": "Data" },
+  "date": { "message": "Formato da data" },
   "dateFormatSystem": { "message": "Sistema" },
   "dayOfYear": { "message": "Dia $1 de $2" },
   "daysLeft_one": { "message": "$1 dia restante de $2" },

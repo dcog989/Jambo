@@ -144,7 +144,7 @@
   "seconds": { "message": "Detik" },
   "tick": { "message": "Tick" },
   "sweep": { "message": "Sapu" },
-  "date": { "message": "Tanggal" },
+  "date": { "message": "Format tanggal" },
   "dateFormatSystem": { "message": "Sistem" },
   "dayOfYear": { "message": "Hari $1 dari $2" },
   "daysLeft_other": { "message": "$1 hari tersisa dari $2" },
