@@ -43,10 +43,10 @@ function clearance(profileCount: number): string {
   return profileCount === 0 ? CLEARANCE : `calc(${CLEARANCE} + ${profileCount} * ${PROFILE_STEP})`;
 }
 
-function widgetsBox(corner: WidgetCorner, top: string): string {
+function widgetsBox(corner: WidgetCorner): string {
   if (corner === "bottomRight") return box("widgets", { bottom: GAP, right: GAP, origin: "right bottom" });
   if (corner === "bottomLeft") return box("widgets", { bottom: GAP, left: GAP, origin: "left bottom" });
-  return box("widgets", { top, right: GAP, origin: "right top" });
+  return box("widgets", { top: GAP, right: CLEARANCE, origin: "right top" });
 }
 
 /** Widgets sit opposite the groups; a centred board leaves them bottom-right. */
@@ -66,7 +66,7 @@ export function widgetCorner({ horizontal, vertical }: Alignment): WidgetCorner 
 export function layoutVars(alignment: Alignment, profileCount = 0): string {
   const { horizontal, vertical } = alignment;
   const top = clearance(profileCount);
-  const widgets = widgetsBox(widgetCorner(alignment), top);
+  const widgets = widgetsBox(widgetCorner(alignment));
   if (vertical === "top") return QUOTE_BOTTOM_LEFT + widgets + SEARCH_BOTTOM;
   if (vertical === "bottom") return QUOTE_TOP_LEFT + widgets + SEARCH_TOP;
   if (horizontal === "left") return quoteTopRight(top) + widgets + SEARCH_RIGHT;

@@ -396,6 +396,11 @@ onMount(() => session.start());
   align-items: flex-end;
 }
 
+/* Keep the board, including its add-group button, beside the settings button rather than beneath it. */
+.board-area.y-top {
+  padding-inline-end: calc(var(--gear-size) + 1rem);
+}
+
 @media (max-width: 720px) {
   .board-area.x-centre,
   .board-area.x-right {
