@@ -4,7 +4,7 @@
   "version": "__VERSION__",
   "description": "__MSG_extensionDescription__",
   "default_locale": "en",
-  "minimum_chrome_version": "123",
+  "minimum_chrome_version": "133",
   "background": {
     "service_worker": "background.js"
   },

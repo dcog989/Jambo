@@ -90,7 +90,7 @@ On Firefox desktop, Jambo sets the homepage as well as the new tab. Chrome uses 
 3. Use the top-right settings button for layout, backgrounds, clock, weather, quotes, backup and reset.
 
 > [!NOTE]
-> Jambo targets Firefox 153 or newer on desktop and Android, and Chrome 123 or newer on desktop. On Firefox desktop it sets the homepage and new tab; on Chrome it overrides only the new tab. Firefox for Android has no homepage or new-tab override, so Jambo redirects a blank new tab to its page. Local file links need file URL access: grant it in the add-on's permissions on Firefox, or enable *Allow access to file URLs* on the extension's details page in Chrome.
+> Jambo targets Firefox 154 or newer on desktop and Android, and Chrome 133 or newer on desktop. On Firefox desktop it sets the homepage and new tab; on Chrome it overrides only the new tab. Firefox for Android has no homepage or new-tab override, so Jambo redirects a blank new tab to its page. Local file links need file URL access: grant it in the add-on's permissions on Firefox, or enable *Allow access to file URLs* on the extension's details page in Chrome.
 
 ## Privacy
 

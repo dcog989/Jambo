@@ -7,14 +7,14 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "{fe2e82b5-2704-4c2a-bc42-f0ade0eb0d21}",
-      "strict_min_version": "153.0",
+      "strict_min_version": "154.0",
       "data_collection_permissions": {
         "required": ["none"],
         "optional": ["browsingActivity"]
       }
     },
     "gecko_android": {
-      "strict_min_version": "153.0"
+      "strict_min_version": "154.0"
     }
   },
   "background": {
