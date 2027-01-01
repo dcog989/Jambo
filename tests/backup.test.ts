@@ -7,9 +7,7 @@ import { datedFilename } from "../src/platform/filename";
 
 describe("backup file", () => {
   it("names the file by local date and time", () => {
-    expect(datedFilename("Jambo-backup", new Date(2027, 0, 1, 14, 12, 29))).toBe(
-      "Jambo-backup-20270101141229.json",
-    );
+    expect(datedFilename("Jambo-backup", new Date(2027, 0, 1, 14, 12, 29))).toBe("Jambo-backup-20270101141229.json");
   });
 
   it("round-trips through parseBackup", () => {

@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { DAILY_ORIGINS } from "../src/bg/daily";
 import { defaultSettings } from "../src/model/types";
-import { browserApi } from "../src/platform/browser-api";
 import {
   hasIconAccess,
   releaseIconAccess,
@@ -12,6 +11,7 @@ import {
   requestSettingsAccess,
   requestWeatherAccess,
 } from "../src/platform/browser";
+import { browserApi } from "../src/platform/browser-api";
 
 interface PermissionRequest {
   origins?: string[];

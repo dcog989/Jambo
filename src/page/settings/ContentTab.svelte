@@ -388,11 +388,9 @@ let zoneError = $state<string | null>(null);
     <select value={searchMode} onchange={setSearchMode}>
       <option value="none">{t("none")}</option>
       <option value="default">{t("defaultSearchEngine")}</option>
-      {#if
-        hasEngines &&
+      {#if hasEngines &&
         settings.search.engine &&
-        !engineOptions.some((engine) => engine.name === settings.search.engine)
-      }
+        !engineOptions.some((engine) => engine.name === settings.search.engine)}
         <option value={settings.search.engine}>{settings.search.engine}</option>
       {/if}
       {#each engineOptions as engine (engine.name)}
