@@ -1,4 +1,16 @@
-/** Firefox exposes `browser` in extension pages; `vite dev` has no extension API. */
+interface ExtensionGlobals<T> {
+  browser?: T;
+  chrome?: T;
+}
+
+/** Chrome exposes `chrome` (and `browser` from Chrome 148); Firefox exposes `browser`; `vite dev` has neither. */
 export function browserApi<T>(): T | undefined {
-  return (globalThis as { browser?: T }).browser;
+  const globals = globalThis as ExtensionGlobals<T>;
+  return globals.browser ?? globals.chrome;
+}
+
+/** Firefox-only permissions such as `data_collection` have no Chrome equivalent. */
+export function isFirefox(): boolean {
+  const runtime = browserApi<{ runtime?: { getBrowserInfo?: unknown } }>()?.runtime;
+  return typeof runtime?.getBrowserInfo === "function";
 }

@@ -22,16 +22,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check the tag matches the project versions
+      - name: Check the tag matches the project version
         run: |
 
           version="$(grep -m1 -oE '"version"[[:space:]]*:[[:space:]]*"[^"]*"' package.json | sed -E 's/.*"([^"]*)"$/\1/')"
-          manifest="$(grep -m1 -oE '"version"[[:space:]]*:[[:space:]]*"[^"]*"' src/manifest.json | sed -E 's/.*"([^"]*)"$/\1/')"
-
-          if [ "${version}" != "${manifest}" ]; then
-            echo "package.json is ${version} but src/manifest.json is ${manifest}: run 'cog bump'" >&2
-            exit 1
-          fi
 
           if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
             echo "tag ${GITHUB_REF_NAME} does not match the project version v${version}: run 'cog bump'" >&2

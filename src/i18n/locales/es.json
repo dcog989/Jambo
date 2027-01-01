@@ -36,7 +36,7 @@
   "importSettings": { "message": "Importar configuración" },
   "backupAccessTitle": { "message": "¿Permitir acceso para esta copia de seguridad?" },
   "backupAccessPrompt": {
-    "message": "Esta copia de seguridad usa iconos remotos, el clima o un servicio de imágenes. Firefox pedirá permiso para cargarlos."
+    "message": "Esta copia de seguridad usa iconos remotos, el clima o un servicio de imágenes. El navegador pedirá permiso para cargarlos."
   },
   "backupAccessDeclined": {
     "message": "Se denegó el acceso; es posible que algunos ajustes restaurados no se carguen."
@@ -167,7 +167,7 @@
   "searchHint": { "message": "La barra de búsqueda opcional y su motor." },
   "searchBar": { "message": "Barra de búsqueda" },
   "searchEngine": { "message": "Motor de búsqueda" },
-  "defaultSearchEngine": { "message": "Predeterminado de Firefox" },
+  "defaultSearchEngine": { "message": "Predeterminado del navegador" },
   "searchPlaceholder": { "message": "Buscar…" },
   "searchFailed": { "message": "La búsqueda falló." },
   "temperature": { "message": "Temperatura" },
@@ -357,7 +357,7 @@
   "gusts": { "message": "Rachas $1" },
   "bookmarkSync": { "message": "Sincronización de marcadores" },
   "bookmarkSyncHint": {
-    "message": "Refleja una carpeta de marcadores y sus subcarpetas. Los grupos sincronizados están bloqueados y siguen los marcadores de Firefox; elegir una carpeta reemplaza los grupos manuales."
+    "message": "Refleja una carpeta de marcadores y sus subcarpetas. Los grupos sincronizados están bloqueados y siguen los marcadores del navegador; elegir una carpeta reemplaza los grupos manuales."
   },
   "syncBookmarkFolder": { "message": "Elegir carpeta de marcadores" },
   "stopBookmarkSync": { "message": "Dejar de sincronizar" },

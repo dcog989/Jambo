@@ -20,9 +20,19 @@ import? 'format.just'
 default: check
 
 #----------------------------------------------------------------------
-# Bundle the extension into dist/.
+# Bundle both browser builds and archives into dist/.
 build:
     bun run build
+
+#----------------------------------------------------------------------
+# Bundle the Chrome build and archive into dist/.
+build-chrome:
+    bun run build:chrome
+
+#----------------------------------------------------------------------
+# Bundle the Firefox build and archive into dist/.
+build-firefox:
+    bun run build:firefox
 
 #----------------------------------------------------------------------
 # Print the changelog for a tag (`just changelog v1.2.3`).
@@ -103,14 +113,14 @@ lint-typos-staged *files:
     typos --force-exclude {{ files }}
 
 #----------------------------------------------------------------------
-# Lint the built extension with addons-linter.
+# Lint the built Firefox extension with addons-linter.
 lint-web-ext: build
-    bunx web-ext lint --source-dir dist
+    bunx web-ext lint --source-dir dist/firefox
 
 #----------------------------------------------------------------------
-# Build an unsigned .xpi and the AMO source archive into dist/.
+# Build the unsigned AMO zip and source archive into dist/.
 package: build
-    bunx web-ext build --source-dir dist --artifacts-dir dist --overwrite-dest
+    bunx web-ext build --source-dir dist/firefox --artifacts-dir dist --overwrite-dest
     bun scripts/source-zip.mjs
 
 #----------------------------------------------------------------------
@@ -125,22 +135,22 @@ release:
     just package
 
 #----------------------------------------------------------------------
-# Run the built extension in a temporary Firefox profile, rebuilding on change.
+# Run the built Firefox extension in a temporary profile, rebuilding on change.
 run: build
     #!/bin/sh
     # web-ext needs a complete manifest, so wait for the watch build's first pass.
-    rm -f dist/manifest.json
-    bunx vite build --watch &
+    rm -f dist/firefox/manifest.json
+    JAMBO_BROWSER=firefox bunx vite build --watch &
     builder=$!
     trap 'kill "$builder" 2>/dev/null' EXIT
-    while [ ! -f dist/manifest.json ]; do
+    while [ ! -f dist/firefox/manifest.json ]; do
         if ! kill -0 "$builder" 2>/dev/null; then
-            echo "watch build exited before writing dist" >&2
+            echo "watch build exited before writing dist/firefox" >&2
             exit 1
         fi
         sleep 0.2
     done
-    bunx web-ext run --source-dir dist
+    bunx web-ext run --source-dir dist/firefox
 
 #----------------------------------------------------------------------
 # Install git hooks and report missing tools.
@@ -150,7 +160,7 @@ setup:
 #----------------------------------------------------------------------
 # Submit the packaged extension to AMO (needs WEB_EXT_API_KEY and WEB_EXT_API_SECRET).
 sign: package
-    bunx web-ext sign --source-dir dist --channel=listed --artifacts-dir dist
+    bunx web-ext sign --source-dir dist/firefox --channel=listed --artifacts-dir dist
 
 #----------------------------------------------------------------------
 # Test suite.

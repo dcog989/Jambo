@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { DAILY_ORIGINS } from "../src/bg/daily";
 import { defaultSettings } from "../src/model/types";
+import { browserApi } from "../src/platform/browser-api";
 import {
+  hasIconAccess,
   releaseIconAccess,
   releaseUnusedAccess,
   releaseWeatherAccess,
   requestDailyAccess,
+  requestIconAccess,
   requestSettingsAccess,
   requestWeatherAccess,
 } from "../src/platform/browser";
@@ -13,13 +16,23 @@ import {
 interface PermissionRequest {
   origins?: string[];
   data_collection?: string[];
+  permissions?: string[];
+}
+
+interface StubOptions {
+  firefox?: boolean;
+  granted?: { origins?: string[]; data_collection?: string[] };
 }
 
 const requests: PermissionRequest[] = [];
 const removals: PermissionRequest[] = [];
 
-function stubBrowser(request: (permissions: PermissionRequest) => Promise<boolean> = async () => true) {
+function stubBrowser(
+  request: (permissions: PermissionRequest) => Promise<boolean> = async () => true,
+  { firefox = true, granted = { origins: [] } }: StubOptions = {},
+) {
   (globalThis as { browser?: unknown }).browser = {
+    runtime: firefox ? { getBrowserInfo: async () => ({ name: "Firefox" }) } : {},
     permissions: {
       request,
       remove: async (permissions: PermissionRequest) => {
@@ -27,15 +40,26 @@ function stubBrowser(request: (permissions: PermissionRequest) => Promise<boolea
         return true;
       },
       contains: async () => true,
-      getAll: async () => ({ origins: [] }),
+      getAll: async () => granted,
     },
   };
 }
 
 afterEach(() => {
   delete (globalThis as { browser?: unknown }).browser;
+  delete (globalThis as { chrome?: unknown }).chrome;
   requests.length = 0;
   removals.length = 0;
+});
+
+describe("browserApi", () => {
+  it("uses browser when present and falls back to chrome", () => {
+    (globalThis as { chrome?: unknown }).chrome = { marker: "chrome" };
+    expect(browserApi<{ marker: string }>()?.marker).toBe("chrome");
+
+    (globalThis as { browser?: unknown }).browser = { marker: "browser" };
+    expect(browserApi<{ marker: string }>()?.marker).toBe("browser");
+  });
 });
 
 describe("requestDailyAccess", () => {
@@ -137,6 +161,49 @@ describe("releaseIconAccess", () => {
         "https://github.githubassets.com/*",
       ]),
     );
+  });
+});
+
+describe("Chrome permissions", () => {
+  it("requests icon hosts without the Firefox data-collection permission", async () => {
+    stubBrowser(
+      async (permissions) => {
+        requests.push(permissions);
+        return true;
+      },
+      { firefox: false },
+    );
+
+    expect(await requestIconAccess()).toBe(true);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.data_collection).toBeUndefined();
+    expect(requests[0]?.origins).toContain("https://icons.duckduckgo.com/*");
+  });
+
+  it("reads icon access from granted hosts alone", async () => {
+    stubBrowser(undefined, { firefox: false, granted: { origins: ["https://icons.duckduckgo.com/*"] } });
+    expect(await hasIconAccess()).toBe(true);
+  });
+
+  it("releases icon hosts without data_collection", async () => {
+    stubBrowser(undefined, { firefox: false });
+    await releaseIconAccess();
+    expect(removals[0]?.data_collection).toBeUndefined();
+    expect(removals[0]?.origins).toContain("https://icons.duckduckgo.com/*");
+  });
+
+  it("requests settings access without data_collection for icons", async () => {
+    stubBrowser(
+      async (permissions) => {
+        requests.push(permissions);
+        return true;
+      },
+      { firefox: false },
+    );
+
+    expect(await requestSettingsAccess(defaultSettings(), true)).toBe(true);
+    expect(requests[0]?.data_collection).toBeUndefined();
+    expect(requests[0]?.origins).toContain("https://icons.duckduckgo.com/*");
   });
 });
 

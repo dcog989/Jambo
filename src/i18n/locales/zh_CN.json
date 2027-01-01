@@ -30,7 +30,7 @@
   "importSettings": { "message": "导入设置" },
   "backupAccessTitle": { "message": "允许访问此备份？" },
   "backupAccessPrompt": {
-    "message": "此备份使用了远程图标、天气或图片服务。Firefox 将请求权限以加载它们。"
+    "message": "此备份使用了远程图标、天气或图片服务。浏览器将请求权限以加载它们。"
   },
   "backupAccessDeclined": { "message": "访问权限被拒绝，部分恢复的设置可能无法加载。" },
   "allow": { "message": "允许" },
@@ -157,7 +157,7 @@
   "searchHint": { "message": "可选的搜索栏及其搜索引擎。" },
   "searchBar": { "message": "搜索栏" },
   "searchEngine": { "message": "搜索引擎" },
-  "defaultSearchEngine": { "message": "Firefox 默认" },
+  "defaultSearchEngine": { "message": "浏览器默认" },
   "searchPlaceholder": { "message": "搜索…" },
   "searchFailed": { "message": "搜索失败。" },
   "temperature": { "message": "温度" },
@@ -347,7 +347,7 @@
   "gusts": { "message": "阵风 $1" },
   "bookmarkSync": { "message": "书签同步" },
   "bookmarkSyncHint": {
-    "message": "镜像一个书签文件夹及其子文件夹。同步的分组会被锁定并跟随 Firefox 书签；选择文件夹会替换手动分组。"
+    "message": "镜像一个书签文件夹及其子文件夹。同步的分组会被锁定并跟随浏览器书签；选择文件夹会替换手动分组。"
   },
   "syncBookmarkFolder": { "message": "选择书签文件夹" },
   "stopBookmarkSync": { "message": "停止同步" },

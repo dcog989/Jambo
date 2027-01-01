@@ -3,20 +3,31 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig, type Plugin } from "vite";
+import chromeManifest from "./manifests/chrome.json";
+import firefoxManifest from "./manifests/firefox.json";
+import packageJson from "./package.json";
 import { rgbCss } from "./src/contrast/apca";
 import { uiTheme } from "./src/contrast/theme";
-import manifest from "./src/manifest.json";
 import { DEFAULT_UI_COLOR } from "./src/model/types";
 
 const LOCALES_DIR = fileURLToPath(new URL("./src/i18n/locales", import.meta.url));
 const JSON_SUFFIX = ".json";
+const BROWSERS = ["firefox", "chrome"] as const;
+type Browser = (typeof BROWSERS)[number];
+
+const requested = process.env.JAMBO_BROWSER ?? "firefox";
+if (!(BROWSERS as readonly string[]).includes(requested)) {
+  throw new Error(`Unknown JAMBO_BROWSER "${requested}"; expected one of: ${BROWSERS.join(", ")}`);
+}
+const browser = requested as Browser;
+const manifest = { ...(browser === "chrome" ? chromeManifest : firefoxManifest), version: packageJson.version };
 
 // geotiff bundles a decoder per compression; wallpapers never use these two GIS codecs.
 const TIFF_CODEC_STUB = fileURLToPath(new URL("./src/platform/tiff-codec-stub.ts", import.meta.url));
 // pako's ESM entry exports deflate too, which the bundler no longer drops; TIFFs only need inflate.
 const PAKO_INFLATE = fileURLToPath(new URL("./node_modules/pako/lib/inflate.js", import.meta.url));
 
-// The manifest lives with the source; Firefox needs it at the root of dist.
+// Each browser gets its own manifest at the root of its build directory.
 function copyManifest(): Plugin {
   return {
     name: "jambo-manifest",
@@ -58,6 +69,7 @@ function defaultUiColor(): Plugin {
 
 export default defineConfig({
   base: "./",
+  build: { outDir: `dist/${browser}`, emptyOutDir: true },
   plugins: [svelte(), copyManifest(), copyLocales(), defaultUiColor()],
   resolve: {
     alias: [

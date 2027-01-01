@@ -30,7 +30,7 @@
   "importSettings": { "message": "Impor pengaturan" },
   "backupAccessTitle": { "message": "Izinkan akses untuk cadangan ini?" },
   "backupAccessPrompt": {
-    "message": "Cadangan ini menggunakan ikon jarak jauh, cuaca, atau layanan gambar. Firefox akan meminta izin untuk memuatnya."
+    "message": "Cadangan ini menggunakan ikon jarak jauh, cuaca, atau layanan gambar. Browser akan meminta izin untuk memuatnya."
   },
   "backupAccessDeclined": { "message": "Akses ditolak; sebagian pengaturan yang dipulihkan mungkin tidak dimuat." },
   "allow": { "message": "Izinkan" },
@@ -157,7 +157,7 @@
   "searchHint": { "message": "Bilah pencarian opsional dan mesinnya." },
   "searchBar": { "message": "Bilah pencarian" },
   "searchEngine": { "message": "Mesin pencari" },
-  "defaultSearchEngine": { "message": "Bawaan Firefox" },
+  "defaultSearchEngine": { "message": "Bawaan browser" },
   "searchPlaceholder": { "message": "Cari…" },
   "searchFailed": { "message": "Pencarian gagal." },
   "temperature": { "message": "Suhu" },
@@ -347,7 +347,7 @@
   "gusts": { "message": "Hembusan $1" },
   "bookmarkSync": { "message": "Sinkronisasi markah" },
   "bookmarkSyncHint": {
-    "message": "Cerminkan satu folder markah dan subfoldernya. Grup yang disinkronkan terkunci dan mengikuti markah Firefox; memilih folder mengganti grup manual."
+    "message": "Cerminkan satu folder markah dan subfoldernya. Grup yang disinkronkan terkunci dan mengikuti markah browser; memilih folder mengganti grup manual."
   },
   "syncBookmarkFolder": { "message": "Pilih folder markah" },
   "stopBookmarkSync": { "message": "Hentikan sinkronisasi" },

@@ -76,7 +76,7 @@ const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const HOUR_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 /** Ids reach HTML attributes and a CSS anchor name; keep them to the app's UUID alphabet. */
 const ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
-/** Firefox bookmark folder ids are short GUID strings with underscores. */
+/** Firefox bookmark folder ids are short GUID strings; Chrome uses numeric ids. */
 const BOOKMARK_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 function bookmarkFolderId(value: unknown): string | undefined {

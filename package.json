@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build",
+    "build": "bun run build:firefox && bun run build:chrome",
+    "build:firefox": "JAMBO_BROWSER=firefox vite build && bun scripts/zip-browser.mjs firefox",
+    "build:chrome": "JAMBO_BROWSER=chrome vite build && bun scripts/zip-browser.mjs chrome",
     "preview": "vite preview",
     "test": "bun test tests"
   },

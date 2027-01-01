@@ -200,10 +200,14 @@ function setSearchSize(event: Event) {
 /** Saves the value a slider moved to on release; dragging only updates the preview. */
 const commit = () => commitChange(settings, onchange);
 
-const searchMode = $derived(!settings.search.enabled ? "none" : (settings.search.engine ?? "default"));
 /** Engine options by name; the browser's default engine sorts with the rest. */
 const engineOptions = $derived(
   [...engines].sort((left, right) => left.name.localeCompare(right.name, uiLocale(), { sensitivity: "base" })),
+);
+/** Chrome only offers its default engine, so a stored Firefox engine name has no effect there. */
+const hasEngines = $derived(engineOptions.length > 0);
+const searchMode = $derived(
+  !settings.search.enabled ? "none" : hasEngines && settings.search.engine ? settings.search.engine : "default",
 );
 /** Date options by their visible sample; a newer locale or preview day re-sorts them. */
 const dateFormats = $derived(
@@ -384,7 +388,11 @@ let zoneError = $state<string | null>(null);
     <select value={searchMode} onchange={setSearchMode}>
       <option value="none">{t("none")}</option>
       <option value="default">{t("defaultSearchEngine")}</option>
-      {#if settings.search.engine && !engineOptions.some((engine) => engine.name === settings.search.engine)}
+      {#if
+        hasEngines &&
+        settings.search.engine &&
+        !engineOptions.some((engine) => engine.name === settings.search.engine)
+      }
         <option value={settings.search.engine}>{settings.search.engine}</option>
       {/if}
       {#each engineOptions as engine (engine.name)}

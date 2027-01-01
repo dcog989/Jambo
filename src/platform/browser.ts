@@ -3,7 +3,7 @@ import type { BookmarkNode } from "../import/bookmarks";
 import type { Background, DailySource, Profiles, Settings } from "../model/types";
 import type { StorageArea } from "../storage/area";
 import { AIR_QUALITY_ORIGIN } from "../weather/air";
-import { browserApi } from "./browser-api";
+import { browserApi, isFirefox } from "./browser-api";
 import { logger } from "./log";
 import { MemoryStorage } from "./memory";
 
@@ -54,7 +54,7 @@ const ICON_DATA = "browsingActivity";
 /** Every image service host; a service stays granted once approved, so switching back never re-prompts. */
 const DAILY_ACCESS_ORIGINS = new Set(Object.values(DAILY_ORIGINS).flat());
 
-/** Firefox exposes `browser` in extension pages; `vite dev` has no extension API. */
+/** Extension pages expose storage; `vite dev` has no extension API. */
 export function pageStorage(): StorageArea {
   const api = browserApi<BrowserApi>();
   return api?.storage?.local ?? new MemoryStorage();
@@ -113,14 +113,14 @@ export async function requestDailyAccess(source: DailySource): Promise<boolean> 
 
 /**
  * Requests every host a restored backup or saved profile needs, from its button click.
- * One call keeps Firefox's user gesture: an awaited request loses it.
+ * One call keeps the user gesture: an awaited request loses it.
  */
 export async function requestSettingsAccess(settings: Settings, icons = false, bookmarks = false): Promise<boolean> {
   const api = browserApi<BrowserApi>();
   if (!api?.permissions) return true;
 
   const origins = [...new Set([...settingsOrigins(settings), ...(icons ? ICON_ORIGINS : [])])];
-  const dataCollection = icons ? [ICON_DATA] : [];
+  const dataCollection = icons && isFirefox() ? [ICON_DATA] : [];
   const permissions = bookmarks ? ["bookmarks"] : [];
   if (origins.length === 0 && dataCollection.length === 0 && permissions.length === 0) return true;
 
@@ -202,7 +202,10 @@ export async function releaseAllAccess(): Promise<void> {
 
   try {
     const granted = await api.permissions.getAll();
-    await api.permissions.remove({ data_collection: [ICON_DATA], origins: granted.origins ?? [] });
+    await api.permissions.remove({
+      ...(isFirefox() ? { data_collection: [ICON_DATA] } : {}),
+      origins: granted.origins ?? [],
+    });
   } catch (error) {
     logger.warn("permissions", "could not release access", error);
   }
@@ -215,7 +218,10 @@ export async function requestIconAccess(): Promise<boolean> {
   if (!api?.permissions) return true;
 
   try {
-    return await api.permissions.request({ data_collection: [ICON_DATA], origins: ICON_ORIGINS });
+    return await api.permissions.request({
+      ...(isFirefox() ? { data_collection: [ICON_DATA] } : {}),
+      origins: ICON_ORIGINS,
+    });
   } catch (error) {
     logger.warn("permissions", "icon access request failed", error);
     return false;
@@ -227,8 +233,10 @@ export async function hasIconAccess(): Promise<boolean> {
   if (!api?.permissions) return true;
 
   try {
-    const granted = await api.permissions.getAll();
-    if (!(granted.data_collection?.includes(ICON_DATA) ?? false)) return false;
+    if (isFirefox()) {
+      const granted = await api.permissions.getAll();
+      if (!(granted.data_collection?.includes(ICON_DATA) ?? false)) return false;
+    }
     return await api.permissions.contains({ origins: ICON_ORIGINS });
   } catch (error) {
     logger.warn("permissions", "could not read granted permissions", error);
@@ -241,7 +249,10 @@ export async function releaseIconAccess(): Promise<void> {
   if (!api?.permissions) return;
 
   try {
-    await api.permissions.remove({ data_collection: [ICON_DATA], origins: ICON_ORIGINS });
+    await api.permissions.remove({
+      ...(isFirefox() ? { data_collection: [ICON_DATA] } : {}),
+      origins: ICON_ORIGINS,
+    });
   } catch (error) {
     logger.warn("permissions", "could not release icon access", error);
   }

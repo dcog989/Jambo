@@ -100,7 +100,7 @@ function isTiff(file: File): boolean {
   return file.type === "image/tiff" || file.type === "image/x-tiff" || /\.tiff?$/i.test(file.name);
 }
 
-/** Firefox cannot paint TIFF, so decode it to WebP before storing it. */
+/** Browsers cannot paint TIFF, so decode it to WebP before storing it. */
 async function prepareImage(file: File): Promise<Blob | null> {
   if (!isTiff(file)) return (await canDecode(file)) ? file : null;
   try {

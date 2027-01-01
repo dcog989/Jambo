@@ -7,7 +7,7 @@ const RGBA_COMPONENTS = 4;
 const PHOTOMETRIC_RGB = 2;
 const FLOAT_SAMPLE_FORMAT = 3;
 
-/** Converts the first page of a TIFF to WebP; Firefox cannot decode TIFF in an image element. */
+/** Converts the first page of a TIFF to WebP; browsers cannot decode TIFF in an image element. */
 export async function tiffToWebp(file: File): Promise<Blob> {
   const tiff = await fromArrayBuffer(await file.arrayBuffer());
   const image = await tiff.getImage();

@@ -16,7 +16,7 @@ Respects your privacy: all settings stored locally, no cloud storage, no remote 
 
 ### Links and groups
 
-- Add links manually, import from Firefox bookmarks or HTML file, or live-sync a bookmark folder and its subfolders.
+- Add links manually, import from browser bookmarks or HTML file, or live-sync a bookmark folder and its subfolders.
 - Sort links manually (drag/drop), A–Z, most-used or recently-used.
 - Resize and reorder groups (drag/drop) or keyboard.
 - Display link text, icon+link text, or large icons using favicon or letters.
@@ -50,7 +50,7 @@ Respects your privacy: all settings stored locally, no cloud storage, no remote 
 
 ### Search and quotes
 
-- Optional search bar using Firefox's own search engines.
+- Optional search bar using the browser's search engine: pick an installed engine on Firefox, or use the default engine on Chrome.
 - Optional quotes from included public-domain sources.
 
 ### Backup, profiles, privacy and extras
@@ -68,14 +68,20 @@ Install from [Add-ons for Firefox](https://addons.mozilla.org/en-US/firefox/addo
 
 ### Chrome
 
-Coming soon!
+Chrome and Chromium require manual install as Jambo is not published to the Chrome Web Store:
+
+1. Download `jambo-chrome.zip` from the [latest release](https://github.com/dcog989/jambo/releases).
+2. Extract the zip archive to a permanent location.
+3. Open `chrome://extensions` then turn on *Developer mode* (toggle in the top-right corner).
+4. Click *Load unpacked* (top left) and select the unzipped folder.
+5. Reload any open new-tab pages.
 
 ### Homepage (optional)
 
-Jambo sets the homepage on desktop. If Firefox does not keep it, set it manually:
+On Firefox desktop, Jambo sets the homepage as well as the new tab. Chrome uses the new-tab override only. To set the homepage manually in either browser:
 
-1. Open a new tab and copy the `moz-extension://…/index.html` address from the address bar.
-2. Open Settings → Home and set *Homepage and new windows* to that address.
+1. Open a new tab and copy the extension address from the address bar (`moz-extension://…/index.html` on Firefox, `chrome-extension://…/index.html` on Chrome).
+2. Open the browser's home settings and set *Homepage and new windows* to that address.
 
 ## Usage
 
@@ -84,12 +90,12 @@ Jambo sets the homepage on desktop. If Firefox does not keep it, set it manually
 3. Use the top-right settings button for layout, backgrounds, clock, weather, quotes, backup and reset.
 
 > [!NOTE]
-> Jambo targets Firefox 153 or newer on desktop and Android. On desktop it sets the homepage and new tab. Firefox for Android has no homepage or new-tab override, so Jambo redirects a blank new tab to its page. Local file links also need file URL access granted in the add-on's permissions.
+> Jambo targets Firefox 153 or newer on desktop and Android, and Chrome 123 or newer on desktop. On Firefox desktop it sets the homepage and new tab; on Chrome it overrides only the new tab. Firefox for Android has no homepage or new-tab override, so Jambo redirects a blank new tab to its page. Local file links need file URL access: grant it in the add-on's permissions on Firefox, or enable *Allow access to file URLs* on the extension's details page in Chrome.
 
 ## Privacy
 
 > [!NOTE]
-> Fetching link icons asks for the optional *browsing activity* permission, which Firefox labels *“Share browsing activity with extension developer”*. The label is generic: only the host of each saved link is sent to DuckDuckGo, Google or the link's own site to fetch its icon, and never to the Jambo developer. Switch *Icon source* to monogram or revoke the permission in the add-on's permissions to turn it off.
+> On Firefox, fetching link icons asks for the optional *browsing activity* permission, which Firefox labels *“Share browsing activity with extension developer”*. The label is generic: only the host of each saved link is sent to DuckDuckGo, Google or the link's own site to fetch its icon, and never to the Jambo developer. On Chrome, the browser asks for access to those icon service hosts instead. Switch *Icon source* to monogram or revoke the permission to turn it off.
 
 ---
 
@@ -97,6 +103,7 @@ Jambo sets the homepage on desktop. If Firefox does not keep it, set it manually
 
 - `.github/` — CI, tag-driven release and Dependabot
 - `.docs/` — local architecture and planning notes, not committed
+- `manifests/` — Firefox and Chrome extension manifests
 - `public/` — static extension files, including icons and the Android new-tab redirect
 - `scripts/` — setup and utility scripts
 - `src/` — source code
@@ -130,7 +137,7 @@ UI strings live in `src/i18n/locales/en.json`. The build copies every locale fil
 3. Leave brand and service names untranslated.
 4. For `linkCount`, `folderCount`, `groupCount` and `daysLeft`, provide one variant per plural category for the language (`Intl.PluralRules(<locale>).resolvedOptions().pluralCategories`) using the `_zero`, `_one`, `_two`, `_few`, `_many` and `_other` suffixes.
 5. Add any new right-to-left language code to `RTL_LANGUAGES` in `src/i18n/index.ts`, and use logical CSS properties for layout changes.
-6. Run `just run` to test in Firefox and `just check` before submitting.
+6. Run `just run` to test in Firefox, load `dist/chrome` in Chrome for Chrome checks, and run `just check` before submitting.
 
 ### Build & Run
 
@@ -142,12 +149,13 @@ Common recipes:
 
 - `just typecheck` — check TypeScript and Svelte component types.
 - `just dev` — Vite dev server without extension APIs.
+- `just build` — build both browsers to `dist/firefox/` and `dist/chrome/` plus `dist/jambo-firefox.zip` and `dist/jambo-chrome.zip`.
 - `just icons` — regenerate the PNG icons from `assets/logo.svg`.
 - `just run` — build and load a temporary add-on in Firefox.
-- `just package` — write `dist/jambo-<version>.zip` and the AMO source archive `dist/jambo-source.zip`.
+- `just package` — write the unsigned AMO zip `dist/jambo-<version>.zip` and the AMO source archive `dist/jambo-source.zip`.
 - `just sign` — submit the build to AMO when `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` are set.
 
-Upload the packaged zip to AMO with `dist/jambo-source.zip`; AMO signs it and returns the installable `.xpi`.
+Upload the packaged zip to AMO with `dist/jambo-source.zip`; AMO signs it and returns the installable `.xpi`. Chrome users install `dist/chrome/` or the packaged `dist/jambo-chrome.zip` with *Load unpacked*.
 
 #### Run from source
 
@@ -162,6 +170,8 @@ just setup     # install git hooks
 just run
 ```
 
+For Chrome, run `just build-chrome`, open `chrome://extensions`, enable *Developer mode*, click *Load unpacked* and choose `dist/chrome`.
+
 ### Building from source
 
 The source archive holds every tracked file plus the lockfile, so a reviewer can rebuild the upload:
@@ -170,6 +180,8 @@ The source archive holds every tracked file plus the lockfile, so a reviewer can
 bun install --frozen-lockfile
 just package
 ```
+
+Both browser builds take their version from `package.json` when `just build` runs.
 
 ---
 

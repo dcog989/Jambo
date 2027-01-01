@@ -1,6 +1,6 @@
 <script lang="ts">
+import packageJson from "../../../package.json";
 import { t } from "../../i18n";
-import manifest from "../../manifest.json";
 
 const REPOSITORY = "https://github.com/dcog989/jambo";
 const ISSUES = `${REPOSITORY}/issues/new`;
@@ -11,7 +11,7 @@ const year = new Date().getFullYear();
   <img src="./icons/icon.svg" alt="" width="144" height="144">
   <h3>{t("extensionName")}</h3>
   <p class="tagline">{t("aboutTagline")}</p>
-  <p class="version">{t("aboutVersion", [manifest.version])}</p>
+  <p class="version">{t("aboutVersion", [packageJson.version])}</p>
   <div class="links">
     <a class="link-button" href={REPOSITORY} target="_blank" rel="noreferrer">{t("github")}</a>
     <a class="link-button" href={ISSUES} target="_blank" rel="noreferrer">{t("reportIssue")}</a>

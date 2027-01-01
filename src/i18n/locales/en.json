@@ -33,7 +33,7 @@
   "importSettings": { "message": "Import settings" },
   "backupAccessTitle": { "message": "Allow access for this backup?" },
   "backupAccessPrompt": {
-    "message": "This backup uses remote icons, weather or an image service. Firefox will ask for permission to load them."
+    "message": "This backup uses remote icons, weather or an image service. The browser will ask for permission to load them."
   },
   "backupAccessDeclined": { "message": "Access was declined; some restored settings may not load." },
   "allow": { "message": "Allow" },
@@ -161,7 +161,7 @@
   "searchHint": { "message": "The optional search bar and its engine." },
   "searchBar": { "message": "Search bar" },
   "searchEngine": { "message": "Search engine" },
-  "defaultSearchEngine": { "message": "Firefox default" },
+  "defaultSearchEngine": { "message": "Browser default" },
   "searchPlaceholder": { "message": "Search…" },
   "searchFailed": { "message": "Search failed." },
   "temperature": { "message": "Temperature" },
@@ -351,7 +351,7 @@
   "gusts": { "message": "Gusts $1" },
   "bookmarkSync": { "message": "Bookmark sync" },
   "bookmarkSyncHint": {
-    "message": "Mirror one bookmark folder and its subfolders. Synced groups are locked and follow Firefox bookmarks; choosing a folder replaces manual groups."
+    "message": "Mirror one bookmark folder and its subfolders. Synced groups are locked and follow browser bookmarks; choosing a folder replaces manual groups."
   },
   "syncBookmarkFolder": { "message": "Choose bookmark folder" },
   "stopBookmarkSync": { "message": "Stop syncing" },

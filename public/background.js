@@ -1,5 +1,6 @@
 // Firefox for Android has no new-tab override, so redirect a blank new tab to Jambo instead.
-const api = globalThis.browser;
+// Chrome/Chromium exposes `chrome` (and `browser` from Chrome 148); Firefox exposes `browser`.
+const api = globalThis.browser ?? globalThis.chrome;
 const JAMBO_URL = api.runtime.getURL("index.html");
 const NEW_TAB_URLS = new Set(["about:blank", "about:newtab", "about:home"]);
 const platform = api.runtime.getPlatformInfo().catch(() => ({ os: "" }));

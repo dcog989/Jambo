@@ -18,7 +18,7 @@
 - `src/app/session.svelte.ts` — board, settings and profile lifecycle, permissions
 - `src/model/types.ts` — schema, defaults and `PROFILE_IDS`
 - `src/storage/state.ts` — persisted board, settings and schema version
-- `src/manifest.json` — extension manifest
+- `manifests/firefox.json`, `manifests/chrome.json` — browser manifests (version stamped from `package.json` at build)
 - `tests/` — Bun unit tests
 
 ### Workflow

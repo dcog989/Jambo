@@ -36,7 +36,7 @@
   "importSettings": { "message": "Importer les paramètres" },
   "backupAccessTitle": { "message": "Autoriser l'accès pour cette sauvegarde ?" },
   "backupAccessPrompt": {
-    "message": "Cette sauvegarde utilise des icônes distantes, la météo ou un service d'images. Firefox demandera l'autorisation de les charger."
+    "message": "Cette sauvegarde utilise des icônes distantes, la météo ou un service d'images. Le navigateur demandera l'autorisation de les charger."
   },
   "backupAccessDeclined": {
     "message": "L'accès a été refusé ; certains paramètres restaurés pourraient ne pas se charger."
@@ -169,7 +169,7 @@
   "searchHint": { "message": "La barre de recherche facultative et son moteur." },
   "searchBar": { "message": "Barre de recherche" },
   "searchEngine": { "message": "Moteur de recherche" },
-  "defaultSearchEngine": { "message": "Par défaut de Firefox" },
+  "defaultSearchEngine": { "message": "Par défaut du navigateur" },
   "searchPlaceholder": { "message": "Rechercher…" },
   "searchFailed": { "message": "Échec de la recherche." },
   "temperature": { "message": "Température" },
@@ -361,7 +361,7 @@
   "gusts": { "message": "Rafales $1" },
   "bookmarkSync": { "message": "Synchronisation des marque-pages" },
   "bookmarkSyncHint": {
-    "message": "Synchroniser un dossier de marque-pages et ses sous-dossiers. Les groupes synchronisés sont verrouillés et suivent les marque-pages Firefox ; choisir un dossier remplace les groupes manuels."
+    "message": "Synchroniser un dossier de marque-pages et ses sous-dossiers. Les groupes synchronisés sont verrouillés et suivent les marque-pages du navigateur ; choisir un dossier remplace les groupes manuels."
   },
   "syncBookmarkFolder": { "message": "Choisir un dossier de marque-pages" },
   "stopBookmarkSync": { "message": "Arrêter la synchronisation" },

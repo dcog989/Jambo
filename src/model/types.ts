@@ -277,7 +277,7 @@ export interface QuoteSettings {
 
 export interface SearchSettings {
   enabled: boolean;
-  /** Name of an installed Firefox search engine; absent uses the Firefox default. */
+  /** Name of an installed Firefox search engine; absent uses the browser default (always on Chrome). */
   engine?: string;
   size: number;
 }

@@ -7,7 +7,13 @@ interface SearchCall {
   disposition?: string;
 }
 
+interface ChromeQueryCall {
+  text: string;
+  disposition?: string;
+}
+
 const calls: SearchCall[] = [];
+const queries: ChromeQueryCall[] = [];
 
 function stubSearch(
   options: { get?: () => Promise<SearchEngine[]>; search?: (details: SearchCall) => Promise<void> } = {},
@@ -23,9 +29,21 @@ function stubSearch(
   };
 }
 
+function stubChromeSearch(query: () => Promise<void> = async () => {}) {
+  (globalThis as { browser?: unknown }).browser = {
+    search: {
+      query: async (details: ChromeQueryCall) => {
+        queries.push(details);
+        await query();
+      },
+    },
+  };
+}
+
 afterEach(() => {
   delete (globalThis as { browser?: unknown }).browser;
   calls.length = 0;
+  queries.length = 0;
 });
 
 describe("loadEngines", () => {
@@ -58,5 +76,27 @@ describe("runSearch", () => {
 
     expect(await runSearch("   ")).toBe(true);
     expect(calls).toEqual([]);
+  });
+});
+
+describe("Chrome search", () => {
+  it("has no engine list", async () => {
+    stubChromeSearch();
+    expect(await loadEngines()).toEqual([]);
+  });
+
+  it("queries the default engine in the current tab", async () => {
+    stubChromeSearch();
+
+    expect(await runSearch("cats", "Google")).toBe(true);
+    expect(queries).toEqual([{ text: "cats", disposition: "CURRENT_TAB" }]);
+  });
+
+  it("reports a failed query", async () => {
+    stubChromeSearch(async () => {
+      throw new Error("no default engine");
+    });
+
+    expect(await runSearch("cats")).toBe(false);
   });
 });

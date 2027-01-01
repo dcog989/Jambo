@@ -23,7 +23,7 @@ function i18n(): I18nApi | undefined {
   return browserApi<{ i18n?: I18nApi }>()?.i18n;
 }
 
-/** Firefox UI language, or the page language in `vite dev` and tests. */
+/** Browser UI language, or the page language in `vite dev` and tests. */
 export function uiLocale(): string {
   const api = i18n();
   const tag = api ? api.getUILanguage() : typeof navigator === "undefined" ? "" : navigator.language;

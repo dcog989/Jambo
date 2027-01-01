@@ -33,7 +33,7 @@
   "importSettings": { "message": "Einstellungen importieren" },
   "backupAccessTitle": { "message": "Zugriff für diese Sicherung erlauben?" },
   "backupAccessPrompt": {
-    "message": "Diese Sicherung verwendet Remote-Symbole, Wetter oder einen Bilderdienst. Firefox fragt nach der Berechtigung zum Laden."
+    "message": "Diese Sicherung verwendet Remote-Symbole, Wetter oder einen Bilderdienst. Der Browser fragt nach der Berechtigung zum Laden."
   },
   "backupAccessDeclined": {
     "message": "Zugriff abgelehnt; einige wiederhergestellte Einstellungen laden möglicherweise nicht."
@@ -163,7 +163,7 @@
   "searchHint": { "message": "Die optionale Suchleiste und ihre Suchmaschine." },
   "searchBar": { "message": "Suchleiste" },
   "searchEngine": { "message": "Suchmaschine" },
-  "defaultSearchEngine": { "message": "Firefox-Standard" },
+  "defaultSearchEngine": { "message": "Browser-Standard" },
   "searchPlaceholder": { "message": "Suchen…" },
   "searchFailed": { "message": "Suche fehlgeschlagen." },
   "temperature": { "message": "Temperatur" },
@@ -355,7 +355,7 @@
   "gusts": { "message": "Böen $1" },
   "bookmarkSync": { "message": "Lesezeichen-Synchronisierung" },
   "bookmarkSyncHint": {
-    "message": "Einen Lesezeichenordner mit seinen Unterordnern abbilden. Synchronisierte Gruppen sind gesperrt und folgen den Firefox-Lesezeichen; die Wahl eines Ordners ersetzt manuelle Gruppen."
+    "message": "Einen Lesezeichenordner mit seinen Unterordnern abbilden. Synchronisierte Gruppen sind gesperrt und folgen den Browser-Lesezeichen; die Wahl eines Ordners ersetzt manuelle Gruppen."
   },
   "syncBookmarkFolder": { "message": "Lesezeichenordner wählen" },
   "stopBookmarkSync": { "message": "Synchronisierung beenden" },

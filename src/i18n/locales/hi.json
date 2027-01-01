@@ -33,7 +33,7 @@
   "importSettings": { "message": "सेटिंग्स आयात करें" },
   "backupAccessTitle": { "message": "इस बैकअप के लिए पहुँच दें?" },
   "backupAccessPrompt": {
-    "message": "यह बैकअप रिमोट आइकन, मौसम या छवि सेवा का उपयोग करता है। Firefox उन्हें लोड करने की अनुमति माँगेगा।"
+    "message": "यह बैकअप रिमोट आइकन, मौसम या छवि सेवा का उपयोग करता है। ब्राउज़र उन्हें लोड करने की अनुमति माँगेगा।"
   },
   "backupAccessDeclined": { "message": "पहुँच अस्वीकृत कर दी गई; कुछ पुनर्स्थापित सेटिंग्स लोड नहीं होंगी।" },
   "allow": { "message": "अनुमति दें" },
@@ -161,7 +161,7 @@
   "searchHint": { "message": "वैकल्पिक खोज बार और उसका इंजन।" },
   "searchBar": { "message": "खोज बार" },
   "searchEngine": { "message": "खोज इंजन" },
-  "defaultSearchEngine": { "message": "Firefox डिफ़ॉल्ट" },
+  "defaultSearchEngine": { "message": "ब्राउज़र डिफ़ॉल्ट" },
   "searchPlaceholder": { "message": "खोजें…" },
   "searchFailed": { "message": "खोज विफल।" },
   "temperature": { "message": "तापमान" },
@@ -351,7 +351,7 @@
   "gusts": { "message": "झोंके $1" },
   "bookmarkSync": { "message": "बुकमार्क सिंक" },
   "bookmarkSyncHint": {
-    "message": "एक बुकमार्क फ़ोल्डर और उसके उपफ़ोल्डर मिरर करें। सिंक किए गए समूह लॉक रहते हैं और Firefox बुकमार्क का अनुसरण करते हैं; फ़ोल्डर चुनने पर मैनुअल समूह बदल जाते हैं।"
+    "message": "एक बुकमार्क फ़ोल्डर और उसके उपफ़ोल्डर मिरर करें। सिंक किए गए समूह लॉक रहते हैं और ब्राउज़र बुकमार्क का अनुसरण करते हैं; फ़ोल्डर चुनने पर मैनुअल समूह बदल जाते हैं।"
   },
   "syncBookmarkFolder": { "message": "बुकमार्क फ़ोल्डर चुनें" },
   "stopBookmarkSync": { "message": "सिंक रोकें" },

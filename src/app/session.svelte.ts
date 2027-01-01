@@ -699,7 +699,7 @@ export class Session {
       if (usesRemoteIconsIn(previousSettings, previousProfiles) && !usesRemoteIconsIn(nextSettings, nextProfiles)) {
         await releaseIconAccess();
       }
-      // Firefox only prompts from a click, and the file picker's change event is not one.
+      // Browsers only prompt from a click, and the file picker's change event is not one.
       if (offerAccess) {
         this.restoreIcons = await this.needsIconConsent(backup.settings);
         this.restoreBookmarks = usesBookmarksIn(nextSettings, nextProfiles) && !(await hasBookmarkAccess());

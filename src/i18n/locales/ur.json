@@ -33,7 +33,7 @@
   "importSettings": { "message": "ترتیبات درآمد کریں" },
   "backupAccessTitle": { "message": "اس بیک اپ کے لیے رسائی کی اجازت دیں؟" },
   "backupAccessPrompt": {
-    "message": "یہ بیک اپ ریموٹ آئیکنز، موسم یا تصویری سروس استعمال کرتا ہے۔ Firefox انہیں لوڈ کرنے کی اجازت مانگے گا۔"
+    "message": "یہ بیک اپ ریموٹ آئیکنز، موسم یا تصویری سروس استعمال کرتا ہے۔ براؤزر انہیں لوڈ کرنے کی اجازت مانگے گا۔"
   },
   "backupAccessDeclined": { "message": "رسائی مسترد کر دی گئی؛ کچھ بحال شدہ ترتیبات لوڈ نہ ہو سکتی ہیں۔" },
   "allow": { "message": "اجازت دیں" },
@@ -161,7 +161,7 @@
   "searchHint": { "message": "اختیاری تلاش بار اور اس کا انجن۔" },
   "searchBar": { "message": "تلاش بار" },
   "searchEngine": { "message": "تلاش انجن" },
-  "defaultSearchEngine": { "message": "Firefox ڈیفالٹ" },
+  "defaultSearchEngine": { "message": "براؤزر ڈیفالٹ" },
   "searchPlaceholder": { "message": "تلاش کریں…" },
   "searchFailed": { "message": "تلاش ناکام ہو گئی۔" },
   "temperature": { "message": "درجہ حرارت" },
@@ -351,7 +351,7 @@
   "gusts": { "message": "جھکڑ $1" },
   "bookmarkSync": { "message": "بک مارک ہم آہنگی" },
   "bookmarkSyncHint": {
-    "message": "ایک بک مارک فولڈر اور اس کے ذیلی فولڈرز کی نقل بنائیں۔ ہم آہنگ گروپس مقفل ہوتے ہیں اور Firefox بک مارکس کی پیروی کرتے ہیں؛ فولڈر منتخب کرنا دستی گروپس کو بدل دیتا ہے۔"
+    "message": "ایک بک مارک فولڈر اور اس کے ذیلی فولڈرز کی نقل بنائیں۔ ہم آہنگ گروپس مقفل ہوتے ہیں اور براؤزر بک مارکس کی پیروی کرتے ہیں؛ فولڈر منتخب کرنا دستی گروپس کو بدل دیتا ہے۔"
   },
   "syncBookmarkFolder": { "message": "بک مارک فولڈر منتخب کریں" },
   "stopBookmarkSync": { "message": "ہم آہنگی روکیں" },

@@ -36,7 +36,7 @@
   "importSettings": { "message": "Importar configurações" },
   "backupAccessTitle": { "message": "Permitir acesso para este backup?" },
   "backupAccessPrompt": {
-    "message": "Este backup usa ícones remotos, clima ou um serviço de imagens. O Firefox solicitará permissão para carregá-los."
+    "message": "Este backup usa ícones remotos, clima ou um serviço de imagens. O navegador solicitará permissão para carregá-los."
   },
   "backupAccessDeclined": { "message": "O acesso foi negado; algumas configurações restauradas podem não carregar." },
   "allow": { "message": "Permitir" },
@@ -165,7 +165,7 @@
   "searchHint": { "message": "A barra de pesquisa opcional e seu mecanismo." },
   "searchBar": { "message": "Barra de pesquisa" },
   "searchEngine": { "message": "Mecanismo de pesquisa" },
-  "defaultSearchEngine": { "message": "Padrão do Firefox" },
+  "defaultSearchEngine": { "message": "Padrão do navegador" },
   "searchPlaceholder": { "message": "Pesquisar…" },
   "searchFailed": { "message": "Falha na pesquisa." },
   "temperature": { "message": "Temperatura" },
@@ -355,7 +355,7 @@
   "gusts": { "message": "Rajadas $1" },
   "bookmarkSync": { "message": "Sincronização de favoritos" },
   "bookmarkSyncHint": {
-    "message": "Espelha uma pasta de favoritos e suas subpastas. Grupos sincronizados ficam bloqueados e acompanham os favoritos do Firefox; escolher uma pasta substitui os grupos manuais."
+    "message": "Espelha uma pasta de favoritos e suas subpastas. Grupos sincronizados ficam bloqueados e acompanham os favoritos do navegador; escolher uma pasta substitui os grupos manuais."
   },
   "syncBookmarkFolder": { "message": "Escolher pasta de favoritos" },
   "stopBookmarkSync": { "message": "Parar sincronização" },

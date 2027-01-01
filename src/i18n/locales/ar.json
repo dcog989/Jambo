@@ -45,7 +45,7 @@
   "importSettings": { "message": "استيراد الإعدادات" },
   "backupAccessTitle": { "message": "هل تريد السماح بالوصول لهذه النسخة الاحتياطية؟" },
   "backupAccessPrompt": {
-    "message": "تستخدم هذه النسخة الاحتياطية أيقونات بعيدة أو الطقس أو خدمة صور. سيطلب Firefox الإذن لتحميلها."
+    "message": "تستخدم هذه النسخة الاحتياطية أيقونات بعيدة أو الطقس أو خدمة صور. سيطلب المتصفح الإذن لتحميلها."
   },
   "backupAccessDeclined": { "message": "تم رفض الوصول؛ قد لا تُحمّل بعض الإعدادات المستعادة." },
   "allow": { "message": "سماح" },
@@ -177,7 +177,7 @@
   "searchHint": { "message": "شريط البحث الاختياري ومحركه." },
   "searchBar": { "message": "شريط البحث" },
   "searchEngine": { "message": "محرك البحث" },
-  "defaultSearchEngine": { "message": "افتراضي Firefox" },
+  "defaultSearchEngine": { "message": "افتراضي المتصفح" },
   "searchPlaceholder": { "message": "بحث…" },
   "searchFailed": { "message": "فشل البحث." },
   "temperature": { "message": "درجة الحرارة" },
@@ -367,7 +367,7 @@
   "gusts": { "message": "الهبات $1" },
   "bookmarkSync": { "message": "مزامنة الإشارات المرجعية" },
   "bookmarkSyncHint": {
-    "message": "يعكس مجلد إشارات مرجعية واحدًا ومجلداته الفرعية. المجموعات المزامنة مقفلة وتتبع إشارات Firefox المرجعية؛ اختيار مجلد يستبدل المجموعات اليدوية."
+    "message": "يعكس مجلد إشارات مرجعية واحدًا ومجلداته الفرعية. المجموعات المزامنة مقفلة وتتبع إشارات المتصفح المرجعية؛ اختيار مجلد يستبدل المجموعات اليدوية."
   },
   "syncBookmarkFolder": { "message": "اختر مجلد الإشارات المرجعية" },
   "stopBookmarkSync": { "message": "إيقاف المزامنة" },
