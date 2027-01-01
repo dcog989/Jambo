@@ -241,34 +241,6 @@ async function deleteProfile(id: ProfileId) {
 </script>
 
 <fieldset>
-  <Legend title={t("diagnostics")} hint={t("diagnosticsHint")} />
-  <label class="row">
-    <span>{t("debugLogging")}</span>
-    <input type="checkbox" checked={settings.debugLog} onchange={toggleDebugLog}>
-  </label>
-  <div class="backup-actions">
-    <button type="button" onclick={exportLog}>{t("exportLog")}</button>
-    <button type="button" onclick={clearLogEntries}>{t("clearLog")}</button>
-  </div>
-  {#if logStatus}
-    <p class="hint" role="status">{logStatus}</p>
-  {/if}
-  {#if logError}
-    <p class="error" role="alert">{logError}</p>
-  {/if}
-</fieldset>
-
-<fieldset>
-  <Legend title={t("cache")} hint={t("cacheHint")} />
-  <div class="backup-actions">
-    <button type="button" onclick={clearIcons}>{t("clearIconCache")}</button>
-  </div>
-  {#if iconCacheMessage}
-    <p class="hint" role="status">{iconCacheMessage}</p>
-  {/if}
-</fieldset>
-
-<fieldset>
   <Legend title={t("bookmarkSync")} hint={t("bookmarkSyncHint")} />
   <BookmarkSync
     folder={settings.bookmarkFolder}
@@ -310,6 +282,24 @@ async function deleteProfile(id: ProfileId) {
 </fieldset>
 
 <fieldset>
+  <Legend title={t("diagnostics")} hint={t("diagnosticsHint")} />
+  <label class="row">
+    <span>{t("debugLogging")}</span>
+    <input type="checkbox" checked={settings.debugLog} onchange={toggleDebugLog}>
+  </label>
+  <div class="backup-actions">
+    <button type="button" onclick={exportLog}>{t("exportLog")}</button>
+    <button type="button" onclick={clearLogEntries}>{t("clearLog")}</button>
+  </div>
+  {#if logStatus}
+    <p class="hint" role="status">{logStatus}</p>
+  {/if}
+  {#if logError}
+    <p class="error" role="alert">{logError}</p>
+  {/if}
+</fieldset>
+
+<fieldset>
   <Legend title={t("backup")} hint={t("backupHint")} />
   <div class="backup-actions">
     <button type="button" onclick={exportBackup}>{t("exportSettings")}</button>
@@ -323,6 +313,16 @@ async function deleteProfile(id: ProfileId) {
   {/if}
   {#if backupError && !pendingBackup}
     <p class="error" role="alert">{backupError}</p>
+  {/if}
+</fieldset>
+
+<fieldset>
+  <Legend title={t("cache")} hint={t("cacheHint")} />
+  <div class="backup-actions">
+    <button type="button" onclick={clearIcons}>{t("clearIconCache")}</button>
+  </div>
+  {#if iconCacheMessage}
+    <p class="hint" role="status">{iconCacheMessage}</p>
   {/if}
 </fieldset>
 
